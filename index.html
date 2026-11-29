@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1795938168807">
+<link rel="stylesheet" href="app.css?v=1795941301584">
 </head>
 <body>
 <header>
@@ -52,7 +52,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1795938168808"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1795941301585"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -103,6 +103,8 @@
       <p class="muted small" id="capMore"></p>
       <label class="small muted">První komentář pod příspěvek (napiš ho hned po zveřejnění — rozjede diskuzi)
         <textarea id="capComment" rows="2"></textarea></label>
+      <label class="small muted">Alternativní text (Instagram → Upřesnit nastavení → Alt text; pomáhá i vyhledávání)
+        <textarea id="capAlt" rows="2"></textarea></label>
       <div class="row">
         <button id="capNext" class="pill small">↻ Jiná varianta</button>
         <button id="capAi" class="pill small">✨ Přepsat (AI, gemma4)</button>
@@ -170,7 +172,7 @@
   <div class="row"><button id="pickGo" class="pill red">Vytvořit</button><button id="pickCancel" class="pill ghost">Zrušit</button></div>
 </dialog>
 <div id="toast"></div>
-<script type="module" src="local/local-api.js?v=1795938168807"></script>
-<script type="module" src="app.js?v=1795938168807"></script>
+<script type="module" src="local/local-api.js?v=1795941301584"></script>
+<script type="module" src="app.js?v=1795941301584"></script>
 </body>
 </html>

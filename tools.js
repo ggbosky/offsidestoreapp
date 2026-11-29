@@ -3,7 +3,7 @@
 // Rule-based out of the box; with a Gemini key (Nastavení) every tool also has an ✨ AI button.
 import { buildSpec } from "./lib/templates.mjs";
 import { caption } from "./lib/captions.mjs";
-import { HOOKS, COVERS, GOALS, GOAL_FOR } from "./lib/hooks.mjs";
+import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs";
 import { ai, hasAI } from "./ai.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -29,14 +29,15 @@ function show(tool) {
 const aiBtn = (id, label = "✨ Navrhnout s AI") => `<button class="pill small" id="${id}" ${hasAI() ? "" : `title="Vlož Gemini klíč v Nastavení"`}>${label}${hasAI() ? "" : " 🔒"}</button>`;
 
 /* ───────── Reel builder ───────── */
-const R = { goal: "", template: "uhodni-hrace", player: "", items: [], hook: 0, custom: null, aiHooks: [], plan: "", voice: true };
+const R = { goal: "", template: "uhodni-hrace", player: "", items: [], hook: 0, custom: null, aiHooks: [], plan: "", voice: true, kw: "KLUB" };
 function reelBuilder() {
   const T = X.meta().reels, goal = R.goal || GOAL_FOR[R.template] || "nakup";
   const hooks = [...(HOOKS[R.template] || []), ...R.aiHooks];
   const spec = buildSpec("reel", R.template, X.cat(), { seed: 7, player: R.player || Object.keys(X.meta().players)[0], items: R.items });
   const hook = R.custom || hooks[R.hook] || hooks[0];
   if (hook) Object.assign(spec.scenes[0], { text: hook.text, say: hook.say });
-  const cta = spec.scenes.find((s) => s.type === "cta"); if (cta) cta.say = GOALS[goal].say;
+  const cta = spec.scenes.find((s) => s.type === "cta");
+  if (cta) { if (goal === "dm") Object.assign(cta, keywordCta(R.kw)); else cta.say = GOALS[goal].say; }
   const total = spec.scenes.reduce((a, s) => a + (s.dur || 2), 0);
   $("#toolBody").innerHTML = `
     <div class="tHead"><h2>🎬 Reel builder</h2><p class="muted">Formát → hook → výzva. Vpravo vidíš celý scénář: co je na obrazovce a co říká hlas.</p></div>
@@ -44,12 +45,13 @@ function reelBuilder() {
       <div class="tCol">
         <h4>1 · Cíl videa</h4>
         <div class="chips">${Object.entries(GOALS).map(([k, g]) => `<button data-goal="${k}" class="${goal === k ? "on" : ""}">${g.name}</button>`).join("")}</div>
+        ${goal === "dm" ? `<div class="row"><label class="small">Klíčové slovo <input id="rbKw" value="${esc(R.kw)}" style="width:140px"></label><span class="muted small">Krátké, snadno napsatelné. Kdo ho napíše, dostane od tebe odkaz + kód do DM (připraví Komentáře).</span></div>` : ""}
         <h4>2 · Formát</h4>
         <div class="opts">${Object.entries(T).map(([k, v]) => `<button data-t="${k}" class="${R.template === k ? "on" : ""}">${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join("")}</div>
         ${R.template === "uhodni-hrace" ? `<h4>3 · Hráč</h4><select id="rbPlayer"><option value="">🎲 náhodný nepoužitý</option>${Object.entries(X.meta().players).map(([k, p]) => `<option value="${k}" ${R.player === k ? "selected" : ""}>${esc(p.name)} #${p.num}</option>`).join("")}<option value="custom" ${R.player === "custom" ? "selected" : ""}>✏️ vlastní hráč</option></select>`
           : `<h4>3 · Kluby <span class="muted small">(nepovinné)</span></h4><div class="chips">${X.cat().filter((c) => c.type === "naramek").map((c) => `<button data-club="${c.id}" class="${R.items.includes(c.id) ? "on" : ""}">${esc(c.code)}</button>`).join("")}</div>`}
         <h4>4 · Hook <span class="muted small">(první 2 s rozhodnou, jestli divák zůstane)</span></h4>
-        <div class="hooks">${hooks.map((h, i) => `<label class="hk ${!R.custom && R.hook === i ? "on" : ""}"><input type="radio" name="hk" value="${i}" ${!R.custom && R.hook === i ? "checked" : ""}><b>${esc(plain(h.text))}</b><small>🎙 ${esc(h.say)}</small></label>`).join("")}</div>
+        <div class="hooks">${hooks.map((h, i) => `<label class="hk ${!R.custom && R.hook === i ? "on" : ""}"><input type="radio" name="hk" value="${i}" ${!R.custom && R.hook === i ? "checked" : ""}><b>${esc(plain(h.text))}</b><small>🎙 ${esc(h.say)}${h.angle ? ` · <i>${esc(h.angle)}</i>` : ""}</small></label>`).join("")}</div>
         <div class="row">${aiBtn("rbAi", "✨ 5 nových hooků (AI)")}<input id="rbCustom" placeholder="…nebo napiš vlastní hook" value="${esc(R.custom?.text || "")}"></div>
         <h4>5 · Zveřejnění</h4>
         <div class="row"><input type="date" id="rbPlan" value="${R.plan}" style="width:auto"><label class="chk"><input type="checkbox" id="rbVoice" ${R.voice ? "checked" : ""}> rovnou namluvit (Gemini)</label></div>
@@ -69,19 +71,24 @@ function reelBuilder() {
   B.querySelectorAll("[name=hk]").forEach((r) => r.onchange = () => { R.hook = +r.value; R.custom = null; reelBuilder(); });
   $("#rbCustom").onchange = (e) => { const t = e.target.value.trim(); R.custom = t ? { text: t.toUpperCase(), say: t } : null; reelBuilder(); };
   $("#rbPlan").onchange = (e) => (R.plan = e.target.value);
+  $("#rbKw")?.addEventListener("change", (e) => { R.kw = e.target.value.trim().toUpperCase().replace(/[^A-ZÁ-Ž0-9]/g, "") || "KLUB"; reelBuilder(); });
   $("#rbVoice").onchange = (e) => (R.voice = e.target.checked);
   $("#rbAi").onclick = () => X.busy($("#rbAi"), async () => {
     const j = await ai(`Navrhni 5 různých hooků (první věta reelu) pro formát „${T[R.template].name}“ (${T[R.template].desc}). Cíl videa: ${GOALS[goal].name}.
 Každý hook: max 6 slov na obrazovce VELKÝMI PÍSMENY, jedno klíčové slovo obal hvězdičkami *takto* (zvýrazní se červeně), a „say“ = jak to přirozeně řekne hlas (max 10 slov).
-Použij osvědčené vzorce: otázka-výzva, zvědavost, „jen opravdový fanda“, POV, kontrast. Vrať JSON [{"text":"...","say":"..."}].`, { json: true });
+Každý hook z jiného úhlu: ${ANGLES.join("; ")}. Mluv k divákovi (ty / tvůj klub), žádná vata na začátku, první slovo je podmět.
+Hook musí projít: ${HOOK_RULES.join("; ")}. Žádná vymyšlená čísla ani statistiky.
+Vrať JSON [{"text":"...","say":"...","angle":"..."}] seřazené od toho, který bys testoval první.`, { json: true });
     R.aiHooks = (Array.isArray(j) ? j : j.hooks || []).filter((h) => h.text && h.say).slice(0, 5);
     R.hook = (HOOKS[R.template] || []).length; R.custom = null; reelBuilder();
   });
   $("#rbGo").onclick = () => X.busy($("#rbGo"), async () => {
     let p = await X.create({ kind: "reel", template: R.template, player: R.player, items: R.items }, R.plan);
     const sc = p.spec.scenes; if (hook) Object.assign(sc[0], { text: hook.text, say: hook.say });
-    const c = sc.find((s) => s.type === "cta"); if (c) c.say = GOALS[goal].say;
-    p = await X.api("/api/projects/" + p.id, { method: "PUT", body: { spec: p.spec } });
+    const c = sc.find((s) => s.type === "cta");
+    if (c) { if (goal === "dm") { Object.assign(c, keywordCta(R.kw)); p.spec.keyword = R.kw; } else c.say = GOALS[goal].say; }
+    const capFix = goal === "dm" ? { caption: caption(p.spec, X.cat()) } : {};
+    p = await X.api("/api/projects/" + p.id, { method: "PUT", body: { spec: p.spec, ...capFix } });
     if (R.voice && hasAI()) { X.toast("Namlouvám…"); try { p = await X.api(`/api/projects/${p.id}/voice/tts`, { method: "POST" }); } catch (e) { X.toast("Hlas: " + e.message); } }
     X.open(p.id); X.toast("Reel je připravený 🎬");
   });
@@ -93,7 +100,7 @@ function carouselBuilder() {
   const T = X.meta().carousels, goal = C.goal || GOAL_FOR[C.template] || "nakup", covers = COVERS[C.template] || [];
   const spec = buildSpec("carousel", C.template, X.cat(), { seed: 7, player: C.player || Object.keys(X.meta().players)[0] });
   if (covers[C.cover]) spec.slides[0].text = covers[C.cover];
-  const last = spec.slides[spec.slides.length - 1]; if (last.bubble !== undefined) last.bubble = GOALS[goal].bubble;
+  const last = spec.slides[spec.slides.length - 1]; if (last.bubble !== undefined) last.bubble = goal === "dm" ? keywordCta(R.kw).bubble : GOALS[goal].bubble;
   $("#toolBody").innerHTML = `
     <div class="tHead"><h2>🖼 Carousel builder</h2><p class="muted">Obálka zastaví scroll, každý slide drží jednu myšlenku, poslední slide říká, co má divák udělat.</p></div>
     <div class="tGrid">
@@ -108,7 +115,7 @@ function carouselBuilder() {
       </div>
       <div class="tCol script2"><h4>Slidy · ${spec.slides.length}</h4>
         ${spec.slides.map((s, i) => `<div class="sc"><span class="n">${i + 1}</span><div><b>${esc(plain(s.text || ({ grid: "Mřížka klubů", code: "Slevový kód" })[s.type] || s.type))}</b>${s.sub ? `<small>${esc(plain(s.sub))}</small>` : ""}${s.bubble ? `<i>💬 ${esc(s.bubble)}</i>` : ""}</div></div>`).join("")}
-        <p class="muted small">Tip: 6–10 slidů, na obálce max 6 slov, odpověď/pointa až na konci → lidi dojedou až na konec a algoritmus ti to vrátí.</p></div>
+        <p class="muted small">Pravidla: obálka do 8 slov, na každém slidu jedna myšlenka (když potřebuje 3 řádky, jsou to 2 slidy), předposlední slide = shrnutí, které si lidi uloží, poslední = jedna výzva.</p></div>
     </div>`;
   const B = $("#toolBody");
   B.querySelectorAll("[data-goal]").forEach((b) => b.onclick = () => { C.goal = b.dataset.goal; carouselBuilder(); });
@@ -119,8 +126,9 @@ function carouselBuilder() {
   $("#cbGo").onclick = () => X.busy($("#cbGo"), async () => {
     let p = await X.create({ kind: "carousel", template: C.template, player: C.player }, C.plan);
     if (covers[C.cover]) p.spec.slides[0].text = covers[C.cover];
-    const l = p.spec.slides[p.spec.slides.length - 1]; if (l.bubble !== undefined) l.bubble = GOALS[goal].bubble;
-    p = await X.api("/api/projects/" + p.id, { method: "PUT", body: { spec: p.spec } });
+    const l = p.spec.slides[p.spec.slides.length - 1]; if (l.bubble !== undefined) l.bubble = goal === "dm" ? keywordCta(R.kw).bubble : GOALS[goal].bubble;
+    if (goal === "dm") p.spec.keyword = R.kw;
+    p = await X.api("/api/projects/" + p.id, { method: "PUT", body: { spec: p.spec, ...(goal === "dm" ? { caption: caption(p.spec, X.cat()) } : {}) } });
     X.open(p.id); X.toast("Carousel je připravený 🖼");
   });
 }
@@ -141,7 +149,7 @@ async function captionTool() {
   const draw = () => {
     $("#cpOut").innerHTML = CAPV.map((v, i) => `<div class="var"><div class="vHead"><b>Varianta ${i + 1}</b><span>
       <button class="pill small" data-cp="${i}">Kopírovat popisek</button><button class="pill small" data-cc="${i}">Kopírovat komentář</button><button class="pill small red" data-use="${i}">Uložit do projektu</button></span></div>
-      <pre>${esc(v.text)}\n\n${esc(v.hashtags.join(" "))}</pre><p class="muted small">💬 První komentář: ${esc(v.comment)}</p></div>`).join("");
+      <pre>${esc(v.text)}\n\n${esc(v.hashtags.join(" "))}</pre><p class="muted small">💬 První komentář: ${esc(v.comment)}</p>${v.alt ? `<p class="muted small">🦯 Alt text: ${esc(v.alt)}</p>` : ""}</div>`).join("");
     $("#cpOut").querySelectorAll("[data-cp]").forEach((b) => b.onclick = () => copy(`${CAPV[b.dataset.cp].text}\n\n${CAPV[b.dataset.cp].hashtags.join(" ")}`, X));
     $("#cpOut").querySelectorAll("[data-cc]").forEach((b) => b.onclick = () => copy(CAPV[b.dataset.cc].comment, X));
     $("#cpOut").querySelectorAll("[data-use]").forEach((b) => b.onclick = () => X.busy(b, async () => {
@@ -154,30 +162,37 @@ async function captionTool() {
   $("#cpAi").onclick = () => X.busy($("#cpAi"), async () => {
     const said = (proj.spec.scenes || proj.spec.slides).map((x) => plain(x.say || x.text)).filter(Boolean).join(" / ");
     const j = await ai(`Napiš 3 různé Instagram popisky k ${proj.kind === "reel" ? "reelu" : "carouselu"} „${proj.title}“. Obsah: ${said}.
-Každý: háček na první řádek (max 8 slov), 1–2 věty hodnoty, otázka do komentářů, výzva (kód OFFSIDE15 v košíku / odkaz v profilu). Odstavce odděl prázdným řádkem.
+Každý: první řádek je druhý hook (jediný, co je vidět před „…více“, max 8 slov, jinými slovy než hook ve videu), 1–2 věty hodnoty, otázka do komentářů, výzva (kód OFFSIDE15 v košíku / odkaz v profilu). Odstavce odděl prázdným řádkem.
 K tomu „comment“ = první komentář od účtu a „hashtags“ = přesně 5 (#offsidestore + 2 hokejové niche + téma + klub/hráč).
 Vrať JSON [{"text":"...","comment":"...","hashtags":["#..."]}]`, { json: true });
-    CAPV = (Array.isArray(j) ? j : j.variants || []).slice(0, 3).map((v) => ({ text: v.text, comment: v.comment, hashtags: (v.hashtags || []).slice(0, 5) }));
+    CAPV = (Array.isArray(j) ? j : j.variants || []).slice(0, 3).map((v) => ({ text: v.text, comment: v.comment, hashtags: (v.hashtags || []).slice(0, 5), alt: CAPV[0]?.alt }));
     draw();
   });
 }
 
 /* ───────── Bio & profil ───────── */
+// line 1 = who it's for + what they get · line 2 = proof (only true facts) · line 3 = the ask
 const BIOS = [
-  "🏒 Náramky z originálních hokejových tkaniček\n🧵 Ručně pletené v barvách tvého klubu\n🐐 Každý týden kvíz „Uhodni hráče“\n👇 Kód OFFSIDE15 = −15 %",
-  "Tvůj klub na zápěstí 🏒\nRučně z tkaniček od brusle · od 290 Kč\nUhodneš hráče? Nový kvíz každý týden 🐐\n⬇️ Vyber svůj klub",
-  "Hokejové náramky v barvách klubů 🇨🇿🇸🇰\n✋ Ručně pletené · i s vlastní zkratkou\n🐐 Kvízy pro opravdové fanoušky\n🎁 OFFSIDE15 = −15 % ⬇️",
+  "🏒 Pro fanoušky: tvůj klub na zápěstí\n🧵 Z originálních tkaniček od brusle, ručně\n🐐 Kvíz Uhodni hráče každý týden\n👇 OFFSIDE15 = −15 %",
+  "Hokejové náramky v barvách tvého klubu 🏒\nTkanička z brusle · ručně pletené · od 290 Kč\n⬇️ Vyber klub, kód OFFSIDE15 = −15 %",
+  "Fandíš? Nos klub i mimo zimák 🏒\n✋ Ručně z hokejových tkaniček · i s vlastní zkratkou\n🐐 Sleduj kvízy · 👇 OFFSIDE15 = −15 %",
 ];
 const NAMES = ["Offside Store | Hokejové náramky", "Offside | Náramky z hokejových tkaniček", "Offside Store 🏒 Náramky klubů"];
 const HIGHLIGHTS = [["🏒", "Kluby"], ["🐐", "Kvízy"], ["✋", "Na míru"], ["🧵", "Výroba"], ["⭐", "Recenze"], ["❓", "FAQ"]];
 let BIO = { cur: "", ai: null };
+// what a visitor concludes in 3 seconds — who is it for, what do I get, why follow, where to click
+function threeSec(b) {
+  const n = norm(b), who = /fanous|fand|hokej|klub/.test(n), what = /naramk|tkanic/.test(n), why = /kviz|kazdy tyden|sleduj/.test(n), ask = /[⬇👇🔗]|odkaz|kod|offside15/.test(b + n);
+  const miss = [!who && "pro koho to je", !what && "co prodáváš", !why && "proč sledovat", !ask && "kam kliknout"].filter(Boolean);
+  return miss.length ? `Z bia nepozná: ${miss.join(", ")}. Doplň to — jinak odejde bez followu.` : "Pozná, že jde o hokejové náramky pro fanoušky, proč sledovat i kam kliknout. ✓";
+}
 function bioTool() {
   const list = X.list(), reels = list.filter((p) => p.kind === "reel");
   const pickT = (ts) => reels.find((p) => ts.includes(p.template) && p.outputs) || reels.find((p) => ts.includes(p.template));
   const pins = [
-    [pickT(["uhodni-hrace", "poznas-klub"]), "Kvíz", "Největší šance, že nový návštěvník zůstane, zahraje si a dá follow kvůli dalším dílům.", { kind: "reel", template: "uhodni-hrace" }],
-    [pickT(["nos-klub", "darek"]), "Co prodáváme", "Za 10 s ukáže produkt, kluby a cenu — návštěvník hned ví, proč tu je.", { kind: "reel", template: "nos-klub" }],
-    [pickT(["jak-vznika", "vlastni"]), "Proč nám věřit", "Ruční výroba a materiál z brusle buduje důvěru → víc objednávek z profilu.", { kind: "reel", template: "jak-vznika" }],
+    [pickT(["uhodni-hrace", "poznas-klub"]), "Důkaz (tvůj nejsledovanější reel)", "Připni ten s nejvíc zhlédnutími — návštěvník vidí, že to lidi baví. Typicky kvíz. Když máš jiný hit, dej sem ten.", { kind: "reel", template: "uhodni-hrace" }],
+    [pickT(["nos-klub", "darek"]), "Nabídka", "Za 10 s ukáže produkt, kluby a cenu — návštěvník hned ví, co tu může koupit.", { kind: "reel", template: "nos-klub" }],
+    [pickT(["jak-vznika", "vlastni"]), "Nejlepší „naučný“ reel", "Jak vzniká náramek: ruční výroba a materiál z brusle budují důvěru.", { kind: "reel", template: "jak-vznika" }],
   ];
   const bios = BIO.ai?.bios || BIOS, names = BIO.ai?.names || NAMES;
   $("#toolBody").innerHTML = `<div class="tHead"><h2>👤 Bio a profil</h2><p class="muted">Návštěvník rozhoduje za 3 sekundy: kdo jsi, co z toho má, proč sledovat, kam kliknout. Bio má limit 150 znaků.</p></div>
@@ -185,6 +200,7 @@ function bioTool() {
       <div class="tCol">
         <h4>Tvoje současné bio</h4><textarea id="bioCur" rows="4" placeholder="Vlož současné bio (nepovinné)">${esc(BIO.cur)}</textarea>
         ${BIO.cur ? `<p class="small ${[...BIO.cur].length > 150 ? "warn" : "muted"}">${[...BIO.cur].length}/150 znaků · ${/kod|offside15|%|sleva/i.test(norm(BIO.cur)) ? "✓ má nabídku" : "✗ chybí nabídka/kód"} · ${/[⬇👇🔗]|odkaz|link/i.test(BIO.cur) ? "✓ směruje na odkaz" : "✗ nesměruje na odkaz"} · ${/kviz|hrac|kazdy tyden/i.test(norm(BIO.cur)) ? "✓ dává důvod sledovat" : "✗ chybí důvod sledovat"}</p>` : ""}
+        ${BIO.cur ? `<div class="var"><b class="small">⏱ 3sekundový test — co si návštěvník odnese:</b><p class="small">${esc(threeSec(BIO.cur))}</p></div>` : ""}
         <div class="row">${aiBtn("bioAi", "✨ Přepsat bio s AI")}</div>
         <h4>Nové bio</h4>
         ${bios.map((b, i) => `<div class="var"><div class="vHead"><b>Varianta ${i + 1}</b><span><span class="muted small">${[...b].length}/150</span> <button class="pill small" data-bio="${i}">Kopírovat</button></span></div><pre>${esc(b)}</pre></div>`).join("")}
@@ -211,8 +227,8 @@ function bioTool() {
   $("#bioAi").onclick = () => X.busy($("#bioAi"), async () => {
     const j = await ai(`Přepiš Instagram bio účtu Offside Store tak, aby z návštěvy profilu byl sledující a zákazník.
 Současné bio: ${BIO.cur || "(není)"}.
-Dej 3 varianty bio: každá MAX 150 znaků včetně emoji a zalomení, 3–4 řádky: co děláme + pro koho, unikátnost (tkanička z brusle, ručně), důvod sledovat (kvízy Uhodni hráče každý týden), výzva s kódem OFFSIDE15 a šipkou na odkaz.
-A 3 návrhy „jméno v profilu“ (max 30 znaků, s klíčovými slovy hokej/náramky). Vrať JSON {"bios":["..."],"names":["..."]}`, { json: true });
+Dej 3 varianty bio: každá MAX 150 znaků včetně emoji a zalomení. Řádek 1 = pro koho to je + co z toho má. Řádek 2 = důkaz (jen pravdivá fakta: tkanička z brusle, ručně pletené, od 290 Kč — žádná vymyšlená čísla). Řádek 3 = výzva (kód OFFSIDE15 + šipka na odkaz, případně proč sledovat: kvízy každý týden).
+A 3 návrhy „jméno v profilu“ (max 30 znaků): pole je indexované vyhledáváním, takže slova, která lidi hledají (hokej, náramky, hokejové náramky), ne jen název. Vrať JSON {"bios":["..."],"names":["..."]}`, { json: true });
     BIO.ai = { bios: (j.bios || []).filter((b) => [...b].length <= 150).slice(0, 3), names: (j.names || []).slice(0, 3) };
     if (!BIO.ai.bios.length) BIO.ai.bios = BIOS;
     bioTool();
@@ -220,7 +236,7 @@ A 3 návrhy „jméno v profilu“ (max 30 znaků, s klíčovými slovy hokej/n�
 }
 
 /* ───────── Odpovědi na komentáře ───────── */
-let CM = { raw: "", ctx: "", out: null };
+let CM = { raw: "", ctx: "", kw: "", out: null };
 function clubIn(t) {
   const n = norm(t);
   const stem = (w) => { w = norm(w); return w.length > 5 ? w.slice(0, w.length - 1) : w; }; // Kometa → komet (Kometu, Kometě…)
@@ -229,6 +245,12 @@ function clubIn(t) {
 function reply(name, text, ctx) {
   const n = norm(text), at = name ? `@${name.replace(/^@/, "")} ` : "", club = clubIn(text), out = [];
   let dm = null;
+  const kw = norm(CM.kw || ctx?.spec?.keyword || "");
+  if (kw && new RegExp(`(^|[^a-z0-9])${kw}([^a-z0-9]|$)`).test(n)) {
+    // keyword CTA: warm public reply WITHOUT a link, the link goes to the DM
+    return { tags: ["klíčové slovo"], text: `${at}${["Letí ti to do zpráv 📩🏒", "Mrkni do DM, už to tam máš 📩", "Posláno do zpráv 🙌"][text.length % 3]}`,
+      dm: `Ahoj${name ? " " + name.replace(/^@/, "") : ""}! 👋 Jak jsem slíbil, tady je odkaz${club ? ` na náramek ${club.short}` : " na všechny kluby"}: ${club?.url || SHOP}\nS kódem OFFSIDE15 (zadáš v košíku) máš −15 % na celou objednávku 🏒` };
+  }
   const player = ctx?.spec?.player;
   if (player && ctx.template === "uhodni-hrace") {
     const sur = norm(player.name.split(" ").slice(-1)[0]), first = norm(player.name.split(" ")[0]);
@@ -250,7 +272,7 @@ function reply(name, text, ctx) {
   if (/spatn|nefung|reklamac|rozbi|roztrh|prask|vadn|nedoslo|nedorazil|zklam|podvod|pomalu|zlomil|upadl/.test(n)) out.push(["problém", `${at}Mrzí nás to 🙏 Napiš nám prosím do zpráv číslo objednávky, hned to vyřešíme.`]);
   if (!out.length && /super|pecka|krasn|bomba|top|❤|🔥|😍|libi|parada|dobr|cool|hezk|💪|👏/.test(n + text)) out.push(["pochvala", `${at}${["Díky moc! 🙌🏒", "To nás těší! ❤️", "Děkujeme, ať slouží! 🔥"][text.length % 3]}`]);
   if (!out.length && /\?/.test(text)) out.push(["otázka", `${at}Dobrá otázka! Napiš nám do zpráv a hned ti odpovíme 💬`]);
-  if (!out.length) out.push(["ostatní", `${at}Díky za komentář! 🙌🏒`]);
+  if (!out.length) out.push(["⚠ zkontroluj ručně", `${at}Díky za komentář! 🙌🏒`]);
   const merged = out.map((o) => o[1].replace(at, "")).join(" ");
   return { tags: out.map((o) => o[0]), text: at + merged, dm };
 }
@@ -265,8 +287,9 @@ async function commentTool() {
   $("#toolBody").innerHTML = `<div class="tHead"><h2>💬 Odpovědi na komentáře</h2><p class="muted">Vlož komentáře (jeden na řádek, ideálně <code>jmeno: text</code>). Ke každému dostaneš odpověď a tam, kde si o to napsal, i zprávu do DM s odkazem.</p></div>
     <div class="tGrid">
       <div class="tCol">
-        <label class="small muted">Ke kterému příspěvku? (u „Uhodni hráče“ pozná správné tipy)</label>
+        <label class="small muted">Ke kterému příspěvku? (u „Uhodni hráče“ pozná správné tipy, převezme klíčové slovo)</label>
         <select id="cmCtx"><option value="">— obecně —</option>${list.map((p) => `<option value="${p.id}" ${CM.ctx === p.id ? "selected" : ""}>${esc(p.title)}</option>`).join("")}</select>
+        <label class="small muted">Klíčové slovo z CTA (kdo ho napíše, dostane veřejně krátkou odpověď bez odkazu a odkaz do DM)<input id="cmKw" placeholder="např. KLUB" value="${esc(CM.kw)}"></label>
         <textarea id="cmRaw" rows="12" placeholder="petr_hokej: kolik to stojí?\nanna.k: máte i Kometu?\ntomas99: Jágr\nlucie: pecka 🔥">${esc(CM.raw)}</textarea>
         <div class="row"><button class="pill red" id="cmGo">Napsat odpovědi</button>${aiBtn("cmAi", "✨ Odpovědi s AI")}</div>
         <p class="muted small">Odeslat to za tebe nejde — Instagram to cizím aplikacím bez schváleného Meta Business API nedovolí. Odpovědi a zprávy proto jen zkopíruješ jedním klikem.</p>
@@ -284,7 +307,8 @@ async function commentTool() {
     $("#cmOut").querySelectorAll("[data-dm]").forEach((b) => b.onclick = () => copy(CM.out[b.dataset.dm].dm, X));
   };
   drawOut();
-  $("#cmCtx").onchange = (e) => (CM.ctx = e.target.value);
+  $("#cmCtx").onchange = async (e) => { CM.ctx = e.target.value; const p = CM.ctx ? await X.api("/api/projects/" + CM.ctx) : null; if (p?.spec?.keyword && !CM.kw) { CM.kw = p.spec.keyword; $("#cmKw").value = CM.kw; } };
+  $("#cmKw").oninput = (e) => (CM.kw = e.target.value.trim());
   $("#cmRaw").oninput = (e) => (CM.raw = e.target.value);
   const ctxProj = async () => (CM.ctx ? X.api("/api/projects/" + CM.ctx) : null);
   $("#cmGo").onclick = () => X.busy($("#cmGo"), async () => {
@@ -298,7 +322,7 @@ async function commentTool() {
     const clubs = X.cat().filter((c) => c.type === "naramek").map((c) => `${c.short} (${c.code}): ${c.url || SHOP}`).join("; ");
     const j = await ai(`Odpověz na komentáře pod naším Instagram příspěvkem${ctx ? ` „${ctx.title}“` : ""}.${ctx?.spec?.player ? ` Je to kvíz, správná odpověď: ${ctx.spec.player.name} (neprozrazuj ji tomu, kdo netrefil).` : ""}
 Kluby v nabídce: ${clubs}. Konfigurátor vlastní zkratky: ${SHOP}.
-Pravidla: každému odpověz osobně (@jméno), krátce (max 2 věty), tykej, odpověz přesně na to, na co se ptá. Když chce produkt/odkaz/klub, napiš „posílám do zpráv“ a připrav i DM s konkrétním odkazem a kódem OFFSIDE15. Když klub nemáme, nabídni konfigurátor. Na stížnost se omluv a pozvi do DM.
+Pravidla: každému odpověz osobně (@jméno), krátce (max 2 věty), tykej, odpověz přesně na to, na co se ptá. Veřejná odpověď NIKDY neobsahuje odkaz — odkaz patří jen do DM.${CM.kw ? ` Kdo napíše klíčové slovo ${CM.kw}, dostane veřejně krátké „posláno do zpráv“ a v DM odkaz + kód.` : ""} Když nevíš, co odpovědět, dej tag "⚠ zkontroluj ručně". Když chce produkt/odkaz/klub, napiš „posílám do zpráv“ a připrav i DM s konkrétním odkazem a kódem OFFSIDE15. Když klub nemáme, nabídni konfigurátor. Na stížnost se omluv a pozvi do DM.
 Komentáře: ${JSON.stringify(cs)}
 Vrať JSON [{"name":"...","reply":"...","dm":"... nebo null","tags":["cena|klub|kvíz|..."]}] ve stejném pořadí.`, { json: true, temperature: 0.7 });
     const arr = Array.isArray(j) ? j : j.replies || [];

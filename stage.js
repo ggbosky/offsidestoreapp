@@ -68,8 +68,8 @@ const GUESS = {
     const av = el.querySelector(".pav"), sub = el.querySelector(".gsub");
     return { el, after() { fit(el.querySelector(".t"), 940, slide ? 250 : 280, 150); },
       draw(lt) {
-        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - 0.15 - i * 0.1) / 0.28); w.style.opacity = clamp((lt - 0.15 - i * 0.1) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
-        const a = back(lt / 0.5); av.style.transform = `translateY(${(1 - a) * 300 + Math.sin(lt * 2.4) * 10}px) rotate(${Math.sin(lt * 1.7) * 2}deg)`; av.style.opacity = clamp(lt / 0.2);
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.12) / 0.28); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.12) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
+        const a = back(lt / 0.5); av.style.transform = `translateY(${(1 - a) * 160 + Math.sin(lt * 2.4) * 10}px) scale(${1.15 - 0.15 * a}) rotate(${Math.sin(lt * 1.7) * 2}deg)`;
         sub.style.opacity = clamp((lt - 0.7) / 0.2); sub.style.transform = `translateY(${(1 - ease((lt - 0.7) / 0.3)) * 40}px)`;
       } };
   },
@@ -135,7 +135,7 @@ const SCENES = {
   hook(s) {
     const el = h(`<div class="fill">${dark()}<div class="abs it" style="left:70px;top:0;text-align:center">${wordsHTML(s.text)}</div></div>`);
     return { el, after() { const t = el.querySelector(".it"); fit(t, 940, 900, 170); t.style.top = (840 - t.offsetHeight / 2) + "px"; },
-      draw(lt) { el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = clamp((lt - i * 0.1) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; }); } };
+      draw(lt) { el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.1) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; }); } };
   },
   product(s) {
     const it = item(s.item);
@@ -224,7 +224,7 @@ const SCENES = {
       <svg viewBox="0 0 74 92" class="abs big" style="left:465px;top:230px;width:150px;height:186px"><circle cx="10" cy="58" r="10" fill="#fff"/><rect x="30" y="0" width="14" height="92" rx="3" fill="#fff"/><circle cx="64" cy="20" r="10" fill="#E30613"/></svg>
       <div class="abs" style="left:0;right:0;top:510px;text-align:center"><div class="shop">${CART}<span>${esc(shop)}<b>.CZ</b></span></div></div>
       <div class="abs it sb" style="left:60px;right:60px;top:700px;text-align:center;font-size:64px">${accent(s.sub || "")}</div>
-      <div class="abs" style="left:0;right:0;top:815px;text-align:center"><span class="chip w">Odkaz máš v profilu ↗</span></div></div>`);
+      <div class="abs" style="left:0;right:0;top:815px;text-align:center"><span class="chip w">${SPEC?.keyword ? `💬 NAPIŠ ${esc(SPEC.keyword)} DO KOMENTÁŘŮ` : "Odkaz máš v profilu ↗"}</span></div></div>`);
     const parts = [el.querySelector(".big"), el.querySelector(".shop").parentElement, el.querySelector(".sb"), el.querySelector(".chip")];
     return { el, after() { const sh = el.querySelector(".shop"); if (sh.offsetWidth > 1000) sh.style.transform = `scale(${1000 / sh.offsetWidth})`; },
       draw(lt) { parts.forEach((p, i) => { const k = back((lt - i * 0.12) / 0.3); p.style.opacity = clamp((lt - i * 0.12) / 0.1); p.style.transform = `translateY(${(1 - k) * 80}px)`; }); } };
@@ -299,6 +299,7 @@ window.renderAt = (t) => {
   const s = spec.scenes[i], seg = tl.scenes[i], lt = t - seg.start, dur = seg.end - seg.start;
   if (R.last !== i) { scenes.forEach((sc, k) => (sc.el.style.display = k === i ? "" : "none")); R.last = i; }
   scenes[i].draw(lt, dur);
+  const pat = scenes[i].el.querySelector(".pat"); if (pat) pat.style.transform = `rotate(-28deg) translateX(${-60 - t * 38}px)`;
   // transitions: each scene punches in, a red diagonal wipe covers the cut (±0.17 s)
   const punch = 1 - ease(lt / 0.28);
   scenes[i].el.style.transform = punch > 0.001 && i > 0 ? `scale(${1 + 0.07 * punch})` : "";

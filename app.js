@@ -1,5 +1,5 @@
 import { playerSVG } from "./player.js";
-import { HOOKS, COVERS, GOALS, reelScore } from "./lib/hooks.mjs";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta } from "./lib/hooks.mjs";
 import { ai, hasAI } from "./ai.js";
 import { initTools, refreshTools } from "./tools.js";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
@@ -105,6 +105,7 @@ const fields = (s, i) => {
     ${s.item !== undefined ? `<label>Produkt<select data-k="item">${opt(s.item)}</select></label>` : ""}
     ${i === 0 && (HOOKS[P.template] || COVERS[P.template]) ? `<button class="alt" data-alt="hook">🎣 Jiný hook</button>` : ""}
     ${s.type === "cta" || (!isReel && i === list.length - 1 && s.bubble !== undefined) ? `<label>Cíl výzvy<select data-goal>${`<option value="">— vyber —</option>` + Object.entries(GOALS).map(([k, g]) => `<option value="${k}">${g.name}: ${esc(isReel ? g.say : g.bubble)}</option>`).join("")}</select></label>` : ""}
+    ${P.spec.keyword && (s.type === "cta" || (!isReel && i === list.length - 1 && s.bubble !== undefined)) ? `<label>Klíčové slovo do komentářů (odkaz pak pošleš do DM)<input data-kw value="${esc(P.spec.keyword)}"></label>` : ""}
     ${s.type === "greveal" && P.spec.player ? `<div class="three"><label>Číslo dresu<input data-pk="num" value="${esc(P.spec.player.num)}"></label>
       <label>Barva dresu<input data-pk="c0" type="color" value="${esc(P.spec.player.colors?.[0] || "#E30613")}"></label>
       <label>Barva lemu<input data-pk="c1" type="color" value="${esc(P.spec.player.colors?.[1] || "#FFFFFF")}"></label></div>` : ""}
@@ -145,9 +146,12 @@ function draw() {
     });
     el.querySelector("[data-goal]")?.addEventListener("change", (e) => {
       const g = GOALS[e.target.value]; if (!g) return;
-      if (P.kind === "reel") list[i].say = g.say; else list[i].bubble = g.bubble;
+      if (e.target.value === "dm") { P.spec.keyword = P.spec.keyword || g.keyword; return applyKw(list[i]); }
+      delete P.spec.keyword;
+      if (P.kind === "reel") { list[i].say = g.say; if (list[i].type === "cta") list[i].sub = `Kód *${P.spec.code || "OFFSIDE15"}* = −15 %`; } else list[i].bubble = g.bubble;
       save(true); draw();
     });
+    el.querySelector("[data-kw]")?.addEventListener("change", (e) => { P.spec.keyword = e.target.value.trim().toUpperCase().replace(/[^A-ZÁ-Ž0-9]/g, "") || "KLUB"; applyKw(list[i]); });
     el.querySelectorAll("[data-pk]").forEach((inp) => inp.oninput = () => {
       const pl = P.spec.player, k = inp.dataset.pk;
       if (k === "num") pl.num = inp.value.replace(/\D/g, "").slice(0, 2);
@@ -251,8 +255,15 @@ $("#voiceDel").onclick = () => busy($("#voiceDel"), async () => { P = await api(
 $("#copyScript").onclick = () => { navigator.clipboard.writeText($("#script").textContent); toast("Text zkopírován"); };
 
 /* caption */
+function applyKw(sc) {
+  const k = keywordCta(P.spec.keyword);
+  if (P.kind === "reel") Object.assign(sc, { say: k.say, sub: k.sub }); else sc.bubble = k.bubble;
+  P.caption.text = P.caption.text.replace(/\n\n[^\n]*(kód|odkaz|komentář)[^\n]*$/i, "") + `\n\nNapiš do komentářů ${P.spec.keyword} a pošlu ti odkaz se slevou do zpráv 📩`;
+  P.caption.comment = `Napiš ${P.spec.keyword} 👇 a odkaz se slevou ti pošlu do zpráv`;
+  save(true); draw(); toast(`Klíčové slovo ${P.spec.keyword} — odpovědi a DM připraví Nástroje → Komentáře`);
+}
 function drawCaption() {
-  $("#capText").value = P.caption.text; $("#capTags").value = P.caption.hashtags.join(" "); $("#capComment").value = P.caption.comment || "";
+  $("#capText").value = P.caption.text; $("#capTags").value = P.caption.hashtags.join(" "); $("#capComment").value = P.caption.comment || ""; $("#capAlt").value = P.caption.alt || "";
   const more = (P.caption.more || []).filter((t) => !P.caption.hashtags.includes(t));
   $("#capMore").innerHTML = (P.caption.hashtags.length > 5 ? `<span class="warn">Instagram bere max. 5 hashtagů. </span>` : "") + (more.length ? "Další: " + more.map((t) => `<button data-tag="${esc(t)}">${esc(t)}</button>`).join("") : "");
   $("#capMore").querySelectorAll("[data-tag]").forEach((b) => b.onclick = () => { const tags = P.caption.hashtags; if (tags.length >= 5) tags.pop(); tags.push(b.dataset.tag); save(); drawCaption(); });
@@ -263,6 +274,7 @@ function drawScore() {
   $("#score").innerHTML = checks.map(([ok, t, d]) => `<li class="${ok ? "ok" : "no"}">${esc(t)}<span>${esc(d)}</span></li>`).join("");
 }
 $("#capComment").oninput = () => { P.caption.comment = $("#capComment").value; save(); };
+$("#capAlt").oninput = () => { P.caption.alt = $("#capAlt").value; save(); };
 $("#capCopyC").onclick = () => { navigator.clipboard.writeText($("#capComment").value); toast("Komentář zkopírován"); };
 $("#capText").oninput = () => { P.caption.text = $("#capText").value; save(); };
 $("#capTags").oninput = () => { P.caption.hashtags = $("#capTags").value.split(/\s+/).filter(Boolean).map((t) => (t.startsWith("#") ? t : "#" + t)); save(); };
