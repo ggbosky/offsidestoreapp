@@ -75,10 +75,10 @@ const GUESS = {
   },
   clue(s, H) {
     const slide = H < 1500, all = clueList(), k = Math.max(0, all.indexOf(s)), n = all.length || 5, left = n - k;
-    const top = slide ? 480 : 650, step = slide ? 156 : 168;
+    const top = slide ? 480 : 700, step = slide ? 156 : 158;
     const el = h(`<div class="fill">${dark()}
       <div class="abs" style="left:0;right:0;top:${slide ? 70 : 270}px;text-align:center"><span class="chip w">NÁPOVĚDA ${k + 1}/${n} · ZA ${pts(left)}</span></div>
-      ${avatar(true, `style="left:${slide ? 420 : 390}px;top:${slide ? 165 : 370}px;width:${slide ? 240 : 300}px"`)}
+      ${avatar(true, `style="left:${slide ? 420 : 400}px;top:${slide ? 165 : 360}px;width:${slide ? 240 : 280}px"`)}
       ${slide ? "" : `<svg class="abs gring" viewBox="0 0 120 120" style="right:60px;top:380px;width:190px;height:190px"><circle cx="60" cy="60" r="52" fill="#111" stroke="#2a2a30" stroke-width="10"/>
         <circle class="arc" cx="60" cy="60" r="52" fill="none" stroke="#E30613" stroke-width="10" stroke-linecap="round" stroke-dasharray="327" transform="rotate(-90 60 60)"/>
         <text x="60" y="70" text-anchor="middle" font-family="Montserrat" font-weight="900" font-style="italic" font-size="44" fill="#fff">${left}</text>
@@ -95,17 +95,15 @@ const GUESS = {
   },
   count(s, H) {
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
-      ${avatar(true, `style="left:290px;top:420px;width:500px;opacity:.35"`)}
-      <div class="abs it t" style="left:70px;top:300px;text-align:center">${accent(s.text)}</div>
-      <div class="abs it gnum" style="left:0;right:0;top:760px;text-align:center;font-size:420px;line-height:1">3</div>
-      <div class="abs" style="left:0;right:0;top:1280px;text-align:center"><span class="chip w">${esc(s.sub || "Napiš jméno do komentářů")}</span></div></div>`);
-    const num = el.querySelector(".gnum"), av = el.querySelector(".pav");
-    return { el, after() { fit(el.querySelector(".t"), 940, 220, 150); },
+      <div class="abs it t" style="left:70px;top:390px;text-align:center">${accent(s.text)}</div>
+      <div class="abs it gnum" style="left:0;right:0;top:720px;text-align:center;font-size:400px;line-height:1">3</div>
+      <div class="abs" style="left:0;right:0;top:1340px;text-align:center"><span class="chip w">${esc(s.sub || "Napiš jméno do komentářů")}</span></div></div>`);
+    const num = el.querySelector(".gnum");
+    return { el, after() { fit(el.querySelector(".t"), 940, 200, 150); },
       draw(lt, dur = 3) {
         const step = Math.max(0.6, (dur - 0.3) / 3), i = Math.min(2, Math.floor(lt / step)), f = (lt - i * step) / step;
-        num.textContent = String(3 - i); num.style.transform = `scale(${1.6 - 0.6 * back(f / 0.35)})`; num.style.opacity = String(1 - clamp((f - 0.75) / 0.25) * 0.7);
+        num.textContent = String(3 - i); num.style.transform = `scale(${1.35 - 0.35 * back(f / 0.35)})`; num.style.opacity = String(1 - clamp((f - 0.75) / 0.25) * 0.7);
         num.classList.toggle("red", i === 2);
-        av.style.transform = `translateX(${Math.sin(lt * 40) * (i === 2 ? 6 : 2)}px)`;
       } };
   },
   reveal(s, H) {
@@ -142,8 +140,8 @@ const SCENES = {
     const el = h(`<div class="fill"><div class="photo dim" style="background-image:url('${it.image}')"></div>
       ${s.num ? `<div class="abs it" style="right:60px;top:240px;font-size:180px">${s.num}</div>` : ""}
       <div class="abs chip w" style="right:60px;top:${s.num ? 440 : 260}px">${it.price ? it.price + " Kč" : ""}</div>
-      <div class="abs it code" style="left:64px;top:1230px;font-size:270px;text-shadow:0 10px 40px rgba(0,0,0,.6)">${esc(s.text)}</div>
-      <div class="abs chip club" style="left:70px;top:1520px">${esc(s.sub || "")}</div></div>`);
+      <div class="abs it code" style="left:64px;top:1250px;font-size:250px;text-shadow:0 10px 40px rgba(0,0,0,.6)">${esc(s.text)}</div>
+      <div class="abs chip club" style="left:70px;top:1140px">${esc(s.sub || "")}</div></div>`);
     const ph = el.querySelector(".photo"), code = el.querySelector(".code"), club = el.querySelector(".club");
     return { el, draw(lt, dur) {
       ph.style.transform = `scale(${1.22 - 0.1 * ease(lt / 0.3) - 0.05 * (lt / dur)})`;
@@ -158,7 +156,7 @@ const SCENES = {
       <div class="abs txt" style="left:70px;right:70px;top:${it ? 1170 : 620}px">
         ${s.num ? `<div class="it red" style="font-size:120px;margin-bottom:24px">0${s.num}</div>` : ""}
         <div class="it hl" style="font-size:104px">${accent(s.text)}</div>
-        <div class="sb" style="font:600 46px/1.3 Montserrat;margin-top:30px;max-width:${it ? 600 : 940}px;opacity:.92">${esc(s.sub || "")}</div></div></div>`);
+        <div class="sb" style="font:600 46px/1.3 Montserrat;margin-top:30px;max-width:${it ? 560 : 940}px;opacity:.92">${esc(s.sub || "")}</div></div></div>`);
     const ph = el.querySelector(".photo"), txt = el.querySelector(".txt");
     return { el, after() { fit(el.querySelector(".hl"), 940, 340, 104); },
       draw(lt, dur) {
@@ -201,18 +199,18 @@ const SCENES = {
   },
   poll(s) {
     const its = (s.items || []).map(item);
-    const el = h(`<div class="fill">${dark()}<div class="abs it ttl" style="left:70px;top:370px;font-size:96px">${accent(s.text)}</div>
-      ${its.map((it, i) => `<div class="row" style="top:${630 + i * 252}px"><div class="n">${i + 1}</div><div class="th" style="background-image:url('${it.image}')"></div>
+    const el = h(`<div class="fill">${dark()}<div class="abs it ttl" style="left:70px;top:360px;font-size:96px">${accent(s.text)}</div>
+      ${its.map((it, i) => `<div class="row" style="top:${570 + i * 228}px"><div class="n">${i + 1}</div><div class="th" style="background-image:url('${it.image}')"></div>
         <div><div class="t">${esc(it.short || it.name)}</div><div class="s">${esc(it.club || "")}</div></div></div>`).join("")}</div>`);
     const rows = el.querySelectorAll(".row"), ttl = el.querySelector(".ttl");
-    return { el, after() { fit(ttl, 940, 260, 96); },
+    return { el, after() { fit(ttl, 940, 190, 96); },
       draw(lt) {
         ttl.style.opacity = clamp(lt / 0.2);
         rows.forEach((r, i) => { const p = back((lt - 0.2 - i * 0.32) / 0.3); r.style.opacity = clamp((lt - 0.2 - i * 0.32) / 0.1); r.style.transform = `translateX(${(1 - p) * 500}px)`; });
       } };
   },
   code(s) {
-    const el = h(`<div class="fill">${dark()}<div class="ticket" style="top:520px"><div style="font:800 46px Montserrat;letter-spacing:.18em;opacity:.8">SLEVOVÝ KÓD</div>
+    const el = h(`<div class="fill">${dark()}<div class="ticket" style="top:420px"><div style="font:800 46px Montserrat;letter-spacing:.18em;opacity:.8">SLEVOVÝ KÓD</div>
       <div class="it" style="font-size:150px;margin:30px 0">${esc(s.text)}</div><div class="it red" style="font-size:210px">−15 %</div>
       <div style="font:600 44px Montserrat;margin-top:30px;opacity:.9">${esc(s.sub || "")}</div></div></div>`);
     const t = el.querySelector(".ticket");
@@ -292,6 +290,35 @@ function onScreen(s) {
   return (s._on = said.length > 0 && said.filter((w) => have.has(w)).length / said.length >= 0.75);
 }
 
+// captions never cover anything: find the free horizontal band nearest to the preferred spot
+// (layout boxes without animation transforms, so the caption does not jump while things fly in)
+const OBST = ".it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+function boxOf(el, root) {
+  let x = 0, y = 0, e = el;
+  while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
+function placeCaption(cap, sceneEl, pref, key) {
+  if (R.capKey === key) { cap.style.top = R.capTop + "px"; if (R.capTop < 0) cap.style.display = "none"; return; }
+  const sr = stage.getBoundingClientRect(), k = stage.offsetWidth / sr.width;
+  const obs = [...sceneEl.querySelectorAll(OBST)].filter((e) => !e.closest(".pat")).map((e) => {
+    if (e.offsetParent !== undefined) return e.offsetParent && e.offsetWidth ? boxOf(e, stage) : null;
+    const r = e.getBoundingClientRect(); return r.width ? { x: (r.left - sr.left) * k, y: (r.top - sr.top) * k, w: r.width * k, h: r.height * k } : null; // SVG
+  }).filter(Boolean);
+  const m = R.masc, b = R.bubble, cta = sceneEl === R.scenes[R.spec.scenes.findIndex((x) => x.type === "cta")]?.el;
+  const mw = cta ? 660 : 400; // resting size/place, not mid-animation
+  if (m.style.display !== "none") obs.push({ x: cta ? 210 : 660, y: 1920 - mw * 700 / 640 + 40, w: mw, h: mw * 700 / 640 });
+  if (b.style.display !== "none") obs.push(boxOf(b, stage));
+  obs.push({ x: 0, y: 0, w: 1080, h: 300 }); // logo + Instagram header zone
+  cap.style.top = pref + "px";
+  const h = cap.offsetHeight, x0 = 60, x1 = 1020, pad = 18;
+  const free = (top) => top + h < 1700 && obs.every((o) => o.x + o.w < x0 || o.x > x1 || top + h + pad <= o.y || top >= o.y + o.h + pad);
+  const cands = [pref]; for (let d = 40; d < 1400; d += 40) cands.push(pref + d, pref - d);
+  const top = cands.find((c) => c >= 300 && free(c));
+  R.capKey = key; R.capTop = top ?? -1;
+  if (top == null) cap.style.display = "none"; else cap.style.top = top + "px";
+}
+
 window.renderAt = (t) => {
   const { spec, tl, scenes, cap, bubble, masc } = R;
   let i = tl.scenes.findIndex((s) => t < s.end);
@@ -322,7 +349,7 @@ window.renderAt = (t) => {
       const rel = cur - s._w[0], grp = groups.find((x) => x.includes(rel)) || [];
       cap.innerHTML = grp.map((k) => `<span class="${k === rel ? "on" : ""}">${esc(say[k].replace(/[,.]$/, ""))}</span>`).join(" ");
       cap.style.display = "";
-      cap.style.top = ({ cta: 900, poll: 1640, code: 1420, letters: 1150, ghook: 1500, gclue: 1500, gcount: 1440, greveal: 1420 }[s.type] || 1250) + "px";
+      placeCaption(cap, scenes[i].el, ({ cta: 900, poll: 1640, code: 1420, letters: 1150, ghook: 1500, gclue: 1500, gcount: 1440, greveal: 1420 }[s.type] || 1250), `${i}:${grp[0]}`);
     }
   }
 
@@ -330,13 +357,13 @@ window.renderAt = (t) => {
   const isCta = s.type === "cta";
   const k = isCta ? back(lt / 0.45) : 0;
   const enter = back(t / 0.5);
-  const w = 400 + (780 - 400) * k;
-  const x = 660 + (150 - 660) * k;
+  const w = 400 + (660 - 400) * k;
+  const x = 660 + (210 - 660) * k;
   const y = 1920 - w * 700 / 640 + 40 + (1 - enter) * 500;
   Object.assign(masc.style, { width: w + "px", left: x + "px", top: y + "px" });
   let open = mouthAt(t);
   bubble.style.display = "none";
-  if (open == null) { // no voice: talk while the bubble shows the line
+  if (open == null && !R.voice?.words?.length) { // no voice: talk while the bubble shows the line
     const talking = s.say && lt < Math.min(dur * 0.75, 0.2 + s.say.length * 0.06);
     open = talking ? Math.abs(Math.sin(t * Math.PI * 5.2)) * 0.8 : 0;
     const norm = (x) => plain(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -363,7 +390,7 @@ const mascotAt = (left, top, width, bubble, opts = {}) => {
   if (bubble) {
     const b = h(`<div class="bubble">${esc(bubble)}</div>`);
     b.classList.add("side");
-    Object.assign(b.style, { right: (1080 - left - 10) + "px", top: (top + 20) + "px" });
+    Object.assign(b.style, { right: (1080 - left + 8) + "px", top: (top + 20) + "px" });
     frag.unshift(b);
   }
   return frag;
