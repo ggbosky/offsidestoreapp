@@ -1,7 +1,9 @@
-import { playerSVG } from "./player.js?v=1795980871286";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1795980871286";
-import { ai, hasAI } from "./ai.js?v=1795980871286";
-import { initTools, refreshTools } from "./tools.js?v=1795980871286";
+import { playerSVG } from "./player.js?v=1795982560233";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1795982560233";
+import { ai, hasAI } from "./ai.js?v=1795982560233";
+import * as OSGemini from "./gemini.js?v=1795982560233";
+window.OSGemini = OSGemini;
+import { initTools, refreshTools } from "./tools.js?v=1795982560233";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -378,6 +380,12 @@ if (WEB) {
   };
   $("#voiceName").onchange = () => { LS.set(KEYS.voice, $("#voiceName").value); toast("Hlas: " + $("#voiceName").value); };
   $("#keyDel").onclick = () => { LS.set(KEYS.key, ""); drawSettings(); toast("Klíč odebrán"); };
+  $("#keyDiag").onclick = () => busy($("#keyDiag"), async () => {
+    const k = $("#keyInput").value.trim(); if (!k) throw new Error("Nejdřív vlož klíč");
+    $("#keyDiagOut").hidden = false; $("#keyDiagOut").textContent = "Zkouším klíč a hlas…";
+    const d = await OSGemini.diagnose(k);
+    $("#keyDiagOut").textContent = d.text; $("#keyDiagOut").className = "diag " + (d.ok ? "ok" : "bad");
+  });
   $("#keyTest").onclick = () => busy($("#keyTest"), async () => {
     const k = $("#keyInput").value.trim();
     if (!k) throw new Error("Nejdřív vlož klíč");

@@ -561,9 +561,11 @@ async function geminiVideo(m, l, hlaseni) {
     cast = { inlineData: { mimeType: mime, data } };
   } else cast = { fileData: { mimeType: mime, fileUri: await nahrajDoGemini(f, mime, hlaseni) } };
 
-  const modely = ["gemini-2.5-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.7-flash", "gemini-3.8-flash"];
+  // modely, které klíč skutečně umí (flash napřed), pak záloha ze seznamu
+  const nalezene = await (window.OSGemini?.textModels() || Promise.resolve([])).catch(() => []);
+  const modely = [...new Set([...nalezene.slice(0, 4), "gemini-2.5-flash", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"])];
   const konec = Date.now() + 300000;
-  let limit = false, chyba = null;
+  let limit = false, chyba = null, zdarma = false;
   for (const model of modely) {
     if (Date.now() > konec - 5000) break;
     hlaseni("AI sleduje video…");
@@ -588,12 +590,17 @@ async function geminiVideo(m, l, hlaseni) {
     }
     const telo = await odp.text();
     if (odp.status === 404) continue;
-    if (odp.status === 429) { limit = true; continue; }
+    if (odp.status === 429) {
+      const q = window.OSGemini?.quotaInfo(JSON.parse(telo || "{}")) || {};
+      if (q.freeTier) zdarma = true;
+      if (!q.perDay && q.retryMs && q.retryMs < 70000 && Date.now() + q.retryMs < konec) { hlaseni(`Gemini: limit za minutu — pokračuju za ${Math.round(q.retryMs / 1000)} s…`); await spi(q.retryMs); modely.splice(modely.indexOf(model) + 1, 0, model); continue; }
+      limit = true; continue;
+    }
     if (odp.status >= 500) { chyba = new Error(`Model ${model} je přetížený.`); continue; }
     if (/API key|API_KEY/i.test(telo)) throw new Error("Neplatný Gemini klíč – zkontroluj ho v Nastavení.");
     chyba = new Error(`Gemini chyba ${odp.status}: ${telo.slice(0, 180)}`);
   }
-  if (limit && !chyba) throw new Error("Dnešní bezplatný limit Gemini je vyčerpaný. Obnoví se ráno.");
+  if (limit && !chyba) throw new Error(zdarma ? window.OSGemini.BILLING_HELP : "Gemini limit je vyčerpaný. Zkus to později.");
   throw chyba || new Error("Gemini teď neodpovídá, zkus to za chvíli.");
 }
 

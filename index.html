@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1795980871285">
-<link rel="stylesheet" href="viral.css?v=1795980871285">
+<link rel="stylesheet" href="app.css?v=1795982560232">
+<link rel="stylesheet" href="viral.css?v=1795982560232">
 </head>
 <body>
 <header>
@@ -59,7 +59,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1795980871285"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1795982560233"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -163,7 +163,10 @@
       <button id="keySave" class="pill red small">Uložit</button>
       <button id="keyTest" class="pill small">Vyzkoušet klíč</button>
       <button id="keyDel" class="pill small ghost">Odebrat klíč</button>
+      <button id="keyDiag" class="pill small">🩺 Diagnostika (limit / placená úroveň)</button>
     </div>
+    <p id="keyDiagOut" class="diag" hidden></p>
+    <p class="muted small">Placené Gemini v aplikaci (Google One AI Pro/Ultra) ≠ placené API. Aby hlas a analýzy nenarážely na limity, zapni u projektu klíče placení: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → „Set up billing“. Diagnostika ti řekne, na jaké úrovni klíč je.</p>
     <p class="muted small">Klíč se ukládá jen v tomhle prohlížeči a posílá se jen přímo Googlu. Na jiném počítači nebo prohlížeči ho zadej znovu.</p>
   </div>
 </main>
@@ -179,8 +182,8 @@
   <div class="row"><button id="pickGo" class="pill red">Vytvořit</button><button id="pickCancel" class="pill ghost">Zrušit</button></div>
 </dialog>
 <div id="toast"></div>
-<script src="viral.js?v=1795980871285"></script>
-<script type="module" src="local/local-api.js?v=1795980871285"></script>
-<script type="module" src="app.js?v=1795980871285"></script>
+<script src="viral.js?v=1795982560232"></script>
+<script type="module" src="local/local-api.js?v=1795982560232"></script>
+<script type="module" src="app.js?v=1795982560232"></script>
 </body>
 </html>

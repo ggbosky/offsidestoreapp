@@ -207,3 +207,5 @@ nav { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: none; }
 .vpKolo b { font: 900 italic 15px Montserrat; text-transform: uppercase; }
 .vpKolo ol { margin: 4px 0 0; padding-left: 18px; color: #ccc; }
 #viral { margin: 0 28px; }
+.diag { border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.45; background: #1d1d21; }
+.diag.ok { background: #13341f; color: #b7f5c8; } .diag.bad { background: #3b1414; color: #ffc9c9; }

@@ -15,7 +15,7 @@ function apiKey() {
   return k;
 }
 const voiceName = () => { try { return localStorage.getItem("offside-gemini-voice") || "Puck"; } catch { return "Puck"; } };
-const MODELS = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"];
+import { quotaInfo, ttsModels, BILLING_HELP } from "../gemini.js";
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // director's notes per scene type (Gemini TTS follows natural-language style instructions)
@@ -54,25 +54,45 @@ async function call(model, text, key) {
     return new Int16Array(bytes.buffer, 0, bytes.length >> 1);
   }
   const why = msg || (c?.finishReason ? "bez zvuku (" + c.finishReason + ")" : j.promptFeedback?.blockReason ? "zablokováno (" + j.promptFeedback.blockReason + ")" : "bez zvuku");
-  throw Object.assign(new Error(`${model}: ${r.status} ${why}`), { status: r.status });
+  throw Object.assign(new Error(`${model}: ${r.status} ${why}`), { status: r.status, quota: r.status === 429 ? quotaInfo(j) : null, missing: r.status === 404 });
 }
 
-// one line: styled prompt first, then plainer prompts, then the other model; waits out rate limits
-async function line(type, text, key, onStatus) {
-  const tries = [[MODELS[0], false], [MODELS[0], true], [MODELS[0], false], [MODELS[1], false], [MODELS[1], true]];
-  let last;
-  for (const [model, plain] of tries) {
-    try {
-      const pcm = await call(model, prompt(type, text, plain), key);
-      if (pcm.length > SR * 0.25) return pcm; // a real take, not an empty blip
-      throw Object.assign(new Error("příliš krátká nahrávka"), { status: 200 });
-    } catch (e) {
-      if (e.fatal) throw e;
-      last = e; console.warn("Gemini TTS", type, e.message);
-      if (e.status === 429) { onStatus?.("Gemini limit — chvilku čekám…"); await sleep(25000); } else await sleep(800);
+// shared pacing for all workers: after a per-minute 429 everybody waits exactly as long as Google says
+let resumeAt = 0, freeTierSeen = false;
+const dead = new Set(); // models whose daily quota is gone (for this session)
+
+// one line: walk the TTS models this key can use; per-minute limit → wait the retry delay and retry the same model,
+// daily limit / missing model → next model right away; empty answer → plainer prompt, then next model
+async function line(type, text, key, onStatus, models) {
+  let last, waits = 0;
+  for (const model of models) {
+    if (dead.has(model)) continue;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const gap = resumeAt - Date.now(); if (gap > 0) await sleep(gap);
+      try {
+        const pcm = await call(model, prompt(type, text, attempt === 1 || attempt === 3), key);
+        if (pcm.length > SR * 0.25) return pcm; // a real take, not an empty blip
+        throw Object.assign(new Error("příliš krátká nahrávka"), { status: 200 });
+      } catch (e) {
+        if (e.fatal) throw e;
+        last = e; console.warn("Gemini TTS", model, e.message);
+        if (e.missing) { dead.add(model); break; }
+        if (e.status === 429) {
+          const q = e.quota || {};
+          if (q.freeTier) freeTierSeen = true;
+          if (q.perDay) { dead.add(model); onStatus?.(`${model}: denní limit vyčerpaný, zkouším jiný model…`); break; }
+          if (++waits > 6) break;
+          const ms = q.retryMs || 20000; resumeAt = Math.max(resumeAt, Date.now() + ms);
+          onStatus?.(`Gemini: limit požadavků za minutu${q.freeTier ? " (bezplatný klíč)" : ""} — pokračuju za ${Math.round(ms / 1000)} s…`);
+          continue;
+        }
+        await sleep(600);
+      }
     }
   }
-  throw new Error(`Hlas pro „${text.slice(0, 40)}…“ se nepovedl: ${last.message}${last.status === 429 ? " — bezplatný limit klíče je vyčerpaný, zkus to za chvíli" : ""}`);
+  if (last?.status === 429 && freeTierSeen) throw new Error(BILLING_HELP);
+  if (last?.status === 429) throw new Error("Gemini limit je vyčerpaný i na placené úrovni (" + (last.quota?.perDay ? "denní" : "minutový") + "). Zkus to později nebo si v Google Cloud zvyš kvótu.");
+  throw new Error(`Hlas pro „${text.slice(0, 40)}…“ se nepovedl: ${last?.message || "žádný hlasový model není dostupný"}`);
 }
 
 function trim(pcm) {
@@ -114,17 +134,18 @@ export async function geminiVoice(spec, onStatus) {
   const key = apiKey();
   const lines = spec.scenes.map((s) => ({ type: s.type, text: (s.say || "").trim() })).filter((l) => l.text);
   if (!lines.length) throw new Error("Scény nemají žádný text pro hlas");
-  // two lines at a time: fast, but gentle on the free-tier rate limit
+  const models = await ttsModels(key);
+  // three lines at a time on a paid key; once a 429 shows up the shared pacing slows everyone down
   const takes = new Array(lines.length);
   let next = 0, done = 0;
   const worker = async () => {
     while (next < lines.length) {
       const i = next++;
-      takes[i] = tighten(trim(await line(lines[i].type, lines[i].text, key, onStatus)));
+      takes[i] = tighten(trim(await line(lines[i].type, lines[i].text, key, onStatus, models)));
       onStatus?.(`Namlouvám ${++done}/${lines.length}…`);
     }
   };
-  await Promise.all([worker(), worker()]);
+  await Promise.all([worker(), worker(), worker()]);
   const chunks = [], words = [];
   let t = 0;
   lines.forEach((l, i) => {
