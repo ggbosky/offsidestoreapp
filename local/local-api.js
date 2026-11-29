@@ -3,9 +3,9 @@
 import { REELS, CAROUSELS, buildSpec } from "../lib/templates.mjs";
 import { caption } from "../lib/captions.mjs";
 import { PLAYERS } from "../lib/players.mjs";
-import { analyseVoice } from "./align.js?v=1795794210120";
-import { geminiVoice } from "./tts.js?v=1795794210120";
-import { renderReel, renderCarousel } from "./render-web.js?v=1795794210120";
+import { analyseVoice, decode } from "./align.js?v=1795938168808";
+import { geminiVoice } from "./tts.js?v=1795938168808";
+import { renderReel, renderCarousel, previewMix } from "./render-web.js?v=1795938168808";
 
 /* ── storage ─────────────────────────────────────────── */
 const dbp = new Promise((ok, bad) => {
@@ -39,6 +39,13 @@ async function shrink(blob) {
   c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
   const out = await c.convertToBlob({ type: "image/jpeg", quality: 0.9 });
   return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(out); });
+}
+
+async function envelopeOf(blob) {
+  const b = await decode(blob), d = b.getChannelData(0), step = Math.round(b.sampleRate / 30), env = [];
+  for (let i = 0; i < d.length; i += step) { let s = 0; for (let k = i; k < Math.min(i + step, d.length); k++) s += d[k] * d[k]; env.push(Math.sqrt(s / step)); }
+  const p95 = [...env].sort((x, y) => x - y)[Math.floor(env.length * 0.95)] || 1;
+  return { env: env.map((v) => Math.round(Math.min(1, v / p95) * 100) / 100), duration: b.duration };
 }
 
 /* ── projects ────────────────────────────────────────── */
@@ -103,6 +110,11 @@ async function route(url, opts) {
     if (m === "PUT") { const x = await loadP(r[1]); Object.assign(x, { spec: body.spec ?? x.spec, caption: body.caption ?? x.caption, title: body.title ?? x.title, plan: body.plan !== undefined ? body.plan : x.plan, status: body.status !== undefined ? body.status : x.status }); await saveP(x); return full(r[1]); }
     if (m === "DELETE") { for (const k of await keys()) if (String(k).startsWith("p:" + r[1]) || String(k).includes(":" + r[1])) { await del(k); blobCache.delete(k); } return { ok: true }; }
   }
+  if ((r = p.match(/^\/api\/projects\/([\w-]+)\/mix$/)) && m === "POST") {
+    const x = await loadP(r[1]), v = await get("v:" + r[1]), stale = v && v.script !== scriptOf(x.spec);
+    const vb = v && !stale ? await getBlob("vb:" + r[1]) : null;
+    return { url: URL.createObjectURL(await previewMix(x.spec, body.tl, vb ? v : null, vb)) };
+  }
   if ((r = p.match(/^\/api\/projects\/([\w-]+)\/duplicate$/)) && m === "POST") {
     const x = await loadP(r[1]), id = new Date().toISOString().slice(0, 10) + "-" + x.template + "-" + Math.random().toString(36).slice(2, 6);
     await saveP({ ...x, id, title: x.title + " (kopie)", created: new Date().toISOString(), outputs: null, plan: null, status: null });
@@ -129,10 +141,11 @@ async function route(url, opts) {
   }
   if ((r = p.match(/^\/api\/projects\/([\w-]+)\/voice\/tts$/)) && m === "POST") {
     const x = await loadP(r[1]), script = scriptOf(x.spec);
-    const { blob } = await geminiVoice(x.spec, (m) => window.toast?.(m));
-    const v = await analyseVoice(blob, script);
+    const { blob, words } = await geminiVoice(x.spec, (m) => window.toast?.(m));
+    let v; // loudness envelope (mouth) + duration; timings are exact per scene
+    try { v = await analyseVoice(blob, script); } catch { v = await envelopeOf(blob); }
     await putBlob("vb:" + r[1], blob);
-    await put("v:" + r[1], { ...v, kind: "gemini", file: "vo", at: 0.25, script });
+    await put("v:" + r[1], { ...v, words, kind: "gemini", file: "vo", at: 0.25, script });
     return full(r[1]);
   }
   if ((r = p.match(/^\/api\/projects\/([\w-]+)\/voice\/say$/))) throw new Error("Náhledový hlas jde jen v Mac aplikaci — nahraj hlas z AI Studia");

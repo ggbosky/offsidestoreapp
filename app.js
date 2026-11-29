@@ -1,4 +1,7 @@
 import { playerSVG } from "./player.js";
+import { HOOKS, COVERS, GOALS, reelScore } from "./lib/hooks.mjs";
+import { ai, hasAI } from "./ai.js";
+import { initTools, refreshTools } from "./tools.js";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -25,7 +28,8 @@ let LIST = [], FILTER = "all";
 /* tabs */
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
   document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["dashboard", "projekty", "katalog", "nastaveni"]) $("#" + t).hidden = b.dataset.tab !== t;
+  for (const t of ["dashboard", "projekty", "nastroje", "katalog", "nastaveni"]) $("#" + t).hidden = b.dataset.tab !== t;
+  if (b.dataset.tab === "nastroje") refreshTools();
   if (b.dataset.tab === "dashboard") drawDash();
   if (b.dataset.tab === "nastaveni") drawSettings();
   if (b.dataset.tab === "katalog") drawCatalog();
@@ -99,6 +103,8 @@ const fields = (s, i) => {
     ${s.bubble !== undefined ? `<label>Bublina maskota<input data-k="bubble" value="${esc(s.bubble)}"></label>` : ""}
     ${isReel ? `<div class="two"><label>Hlas říká<input data-k="say" value="${esc(s.say || "")}"></label><label>Délka (s)<input data-k="dur" type="number" step="0.1" value="${s.dur || 2}"></label></div>` : ""}
     ${s.item !== undefined ? `<label>Produkt<select data-k="item">${opt(s.item)}</select></label>` : ""}
+    ${i === 0 && (HOOKS[P.template] || COVERS[P.template]) ? `<button class="alt" data-alt="hook">🎣 Jiný hook</button>` : ""}
+    ${s.type === "cta" || (!isReel && i === list.length - 1 && s.bubble !== undefined) ? `<label>Cíl výzvy<select data-goal>${`<option value="">— vyber —</option>` + Object.entries(GOALS).map(([k, g]) => `<option value="${k}">${g.name}: ${esc(isReel ? g.say : g.bubble)}</option>`).join("")}</select></label>` : ""}
     ${s.type === "greveal" && P.spec.player ? `<div class="three"><label>Číslo dresu<input data-pk="num" value="${esc(P.spec.player.num)}"></label>
       <label>Barva dresu<input data-pk="c0" type="color" value="${esc(P.spec.player.colors?.[0] || "#E30613")}"></label>
       <label>Barva lemu<input data-pk="c1" type="color" value="${esc(P.spec.player.colors?.[1] || "#FFFFFF")}"></label></div>` : ""}
@@ -128,6 +134,20 @@ function draw() {
       }
       save(); refresh();
     });
+    el.querySelector("[data-alt]")?.addEventListener("click", () => {
+      if (P.kind === "reel") {
+        const bank = HOOKS[P.template] || [], cur = bank.findIndex((h) => h.text === list[i].text), h = bank[(cur + 1) % bank.length];
+        Object.assign(list[i], { text: h.text, say: h.say });
+      } else {
+        const bank = COVERS[P.template] || [], cur = bank.indexOf(list[i].text); list[i].text = bank[(cur + 1) % bank.length];
+      }
+      save(true); draw();
+    });
+    el.querySelector("[data-goal]")?.addEventListener("change", (e) => {
+      const g = GOALS[e.target.value]; if (!g) return;
+      if (P.kind === "reel") list[i].say = g.say; else list[i].bubble = g.bubble;
+      save(true); draw();
+    });
     el.querySelectorAll("[data-pk]").forEach((inp) => inp.oninput = () => {
       const pl = P.spec.player, k = inp.dataset.pk;
       if (k === "num") pl.num = inp.value.replace(/\D/g, "").slice(0, 2);
@@ -141,7 +161,7 @@ function draw() {
     });
   });
   document.querySelectorAll(".reelOnly").forEach((e) => (e.hidden = !reel));
-  $("#mOn").checked = P.spec.mascot?.on !== false; $("#mBubble").checked = !!P.spec.mascot?.bubble; $("#sound").checked = P.spec.sound !== "none";
+  $("#mOn").checked = P.spec.mascot?.on !== false; $("#mBubble").checked = !!P.spec.mascot?.bubble; $("#sound").checked = P.spec.sound !== "none"; $("#music").checked = P.spec.music !== false;
   $("#frameWrap").classList.toggle("slide", !reel);
   $("#controls").hidden = !reel; $("#slideNav").hidden = reel;
   if (reel) {
@@ -154,7 +174,8 @@ function draw() {
     $("#slideNav").innerHTML = list.map((_, i) => `<button class="${i === slide ? "on" : ""}">${i + 1}</button>`).join("");
     $("#slideNav").querySelectorAll("button").forEach((b, i) => b.onclick = () => { slide = i; post({ cmd: "slide", i }); draw(); });
   }
-  $("#capText").value = P.caption.text; $("#capTags").value = P.caption.hashtags.join(" ");
+  drawCaption();
+  if (reel) drawScore();
   drawOutputs(P.outputs);
   refresh();
 }
@@ -182,22 +203,33 @@ $("#dup").onclick = () => busy($("#dup"), async () => { P = await api(`/api/proj
 $("#mOn").onchange = () => { P.spec.mascot = { ...P.spec.mascot, on: $("#mOn").checked }; save(); refresh(); };
 $("#mBubble").onchange = () => { P.spec.mascot = { ...P.spec.mascot, bubble: $("#mBubble").checked }; save(); refresh(); };
 $("#sound").onchange = () => { P.spec.sound = $("#sound").checked ? "hits" : "none"; save(); };
+$("#music").onchange = () => { P.spec.music = $("#music").checked; save(); };
 $("#rebuild").onclick = () => busy($("#rebuild"), async () => { P = await api(`/api/projects/${P.id}/rebuild`, { method: "POST", body: { used: usedPlayers() } }); draw(); loadList(); });
 $("#del").onclick = async () => { if (!confirm("Smazat projekt „" + P.title + "“ i s vyrenderovanými soubory?")) return; await api("/api/projects/" + P.id, { method: "DELETE" }); P = null; draw(); loadList(); };
 
 /* playback */
 const showTime = () => { $("#time").textContent = tNow.toFixed(1) + " s"; if (TL) $("#scrub").value = Math.round((tNow / TL.total) * 1000); };
 function stop() { playing = false; $("#play").textContent = "▶ Přehrát"; $("#audio").pause(); }
-$("#play").onclick = () => {
+// web: preview plays the real mix (voice + beat + effects), cached until the spec or voice changes
+let MIX = { key: "", url: "" };
+async function mixFor() {
+  const key = JSON.stringify([P.id, P.spec, P.voiceStale ? 0 : P.voice?.duration, TL?.total]);
+  if (MIX.key !== key) { toast("Míchám zvuk…"); MIX = { key, url: (await api(`/api/projects/${P.id}/mix`, { method: "POST", body: { tl: TL } })).url }; }
+  return MIX.url;
+}
+$("#play").onclick = async () => {
   if (playing) return stop();
   if (!TL) return;
   if (tNow >= TL.total - 0.05) tNow = 0;
-  playing = true; $("#play").textContent = "❚❚ Pauza"; t0 = performance.now() - tNow * 1000;
   const a = $("#audio"), v = P.voiceStale ? null : P.voice;
+  let mix = null;
+  if (WEB) { try { mix = await mixFor(); } catch (e) { console.warn(e); } }
+  if (mix) { if (a.src !== mix) a.src = mix; a.currentTime = tNow; a.play(); }
+  playing = true; $("#play").textContent = "❚❚ Pauza"; t0 = performance.now() - tNow * 1000;
   const tick = () => {
     if (!playing) return;
-    tNow = (performance.now() - t0) / 1000;
-    if (v && a.src) { const at = tNow - (v.at ?? 0.25); if (at >= 0 && a.paused) { a.currentTime = at; a.play(); } }
+    tNow = mix && !a.paused ? a.currentTime : (performance.now() - t0) / 1000; // audio is the clock → picture follows sound
+    if (!mix && v && a.src) { const at = tNow - (v.at ?? 0.25); if (at >= 0 && a.paused) { a.currentTime = at; a.play(); } }
     if (tNow >= TL.total) { tNow = TL.total; stop(); }
     post({ cmd: "at", t: tNow }); showTime();
     requestAnimationFrame(tick);
@@ -219,10 +251,33 @@ $("#voiceDel").onclick = () => busy($("#voiceDel"), async () => { P = await api(
 $("#copyScript").onclick = () => { navigator.clipboard.writeText($("#script").textContent); toast("Text zkopírován"); };
 
 /* caption */
+function drawCaption() {
+  $("#capText").value = P.caption.text; $("#capTags").value = P.caption.hashtags.join(" "); $("#capComment").value = P.caption.comment || "";
+  const more = (P.caption.more || []).filter((t) => !P.caption.hashtags.includes(t));
+  $("#capMore").innerHTML = (P.caption.hashtags.length > 5 ? `<span class="warn">Instagram bere max. 5 hashtagů. </span>` : "") + (more.length ? "Další: " + more.map((t) => `<button data-tag="${esc(t)}">${esc(t)}</button>`).join("") : "");
+  $("#capMore").querySelectorAll("[data-tag]").forEach((b) => b.onclick = () => { const tags = P.caption.hashtags; if (tags.length >= 5) tags.pop(); tags.push(b.dataset.tag); save(); drawCaption(); });
+}
+function drawScore() {
+  const { score, checks } = reelScore(P.spec, P.voiceStale ? null : P.voice);
+  $("#scoreVal").textContent = score + " %"; $("#scoreVal").className = score >= 85 ? "hi" : score >= 60 ? "mid" : "lo";
+  $("#score").innerHTML = checks.map(([ok, t, d]) => `<li class="${ok ? "ok" : "no"}">${esc(t)}<span>${esc(d)}</span></li>`).join("");
+}
+$("#capComment").oninput = () => { P.caption.comment = $("#capComment").value; save(); };
+$("#capCopyC").onclick = () => { navigator.clipboard.writeText($("#capComment").value); toast("Komentář zkopírován"); };
 $("#capText").oninput = () => { P.caption.text = $("#capText").value; save(); };
 $("#capTags").oninput = () => { P.caption.hashtags = $("#capTags").value.split(/\s+/).filter(Boolean).map((t) => (t.startsWith("#") ? t : "#" + t)); save(); };
-$("#capNext").onclick = () => busy($("#capNext"), async () => { P = await api(`/api/projects/${P.id}/caption`, { method: "POST", body: {} }); $("#capText").value = P.caption.text; $("#capTags").value = P.caption.hashtags.join(" "); });
-$("#capAi").onclick = () => busy($("#capAi"), async () => { toast("Gemma4 píše… (chvilku to trvá)"); P = await api(`/api/projects/${P.id}/caption`, { method: "POST", body: { ai: true } }); $("#capText").value = P.caption.text; });
+$("#capNext").onclick = () => busy($("#capNext"), async () => { P = await api(`/api/projects/${P.id}/caption`, { method: "POST", body: {} }); drawCaption(); });
+$("#capAi").onclick = () => busy($("#capAi"), async () => {
+  if (!WEB) { toast("Gemma4 píše… (chvilku to trvá)"); P = await api(`/api/projects/${P.id}/caption`, { method: "POST", body: { ai: true } }); return drawCaption(); }
+  toast("Gemini píše…");
+  const said = (P.spec.scenes || P.spec.slides).map((x) => (x.say || x.text || "").replace(/\*/g, "")).filter(Boolean).join(" / ");
+  const j = await ai(`Napiš Instagram popisek k ${P.kind === "reel" ? "reelu" : "carouselu"} „${P.title}“. Obsah: ${said}.
+Struktura: 1) háček na první řádek (max 8 slov, vyvolá zvědavost), 2) 1–2 věty hodnoty, 3) otázka, na kterou se dá snadno odpovědět v komentářích, 4) výzva: kód OFFSIDE15 v košíku na offsidestore.cz / odkaz v profilu.
+Odstavce odděl prázdným řádkem. Pak navrhni první komentář od účtu (1 věta, rozjede diskuzi) a přesně 5 hashtagů (1 značka #offsidestore, 2 hokejové niche, 1 k tématu, 1 ke klubu/hráči).
+Vrať JSON {"text": "...", "comment": "...", "hashtags": ["#...", ...]}`, { json: true });
+  Object.assign(P.caption, { text: j.text || P.caption.text, comment: j.comment || P.caption.comment, hashtags: (j.hashtags || P.caption.hashtags).slice(0, 5) });
+  save(true); drawCaption(); toast("Hotovo ✨");
+});
 $("#capCopy").onclick = () => { navigator.clipboard.writeText(`${$("#capText").value}\n\n${$("#capTags").value}`); toast("Popisek zkopírován"); };
 
 /* render */
@@ -268,7 +323,8 @@ $("#catFile").onchange = () => busy($("#catRefresh"), async () => {
 });
 
 if (WEB) { // no macOS voice, Ollama or live e-shop feed in the browser
-  for (const id of ["#say", "#capAi", "#catRefresh"]) $(id).hidden = true;
+  for (const id of ["#say", "#catRefresh"]) $(id).hidden = true;
+  $("#capAi").textContent = "✨ Přepsat (Gemini)";
   document.body.classList.add("web");
 }
 let started = false;
@@ -278,6 +334,7 @@ const start = async () => {
   await loadCat();
   await loadList();
   drawDash();
+  initTools({ api, meta: () => META, cat: () => CAT, list: () => LIST, create: createProject, open, toast, busy });
 };
 // the stage iframe may finish loading before this module runs (always on the static build)
 if (frame.contentWindow?.ready) start(); else frame.addEventListener("load", start);

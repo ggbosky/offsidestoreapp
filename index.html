@@ -7,13 +7,13 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1795794210117">
+<link rel="stylesheet" href="app.css?v=1795938168807">
 </head>
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 74 92" width="20" height="25"><circle cx="10" cy="58" r="10" fill="#fff"/><rect x="30" y="0" width="14" height="92" rx="3" fill="#fff"/><circle cx="64" cy="20" r="10" fill="#E30613"/></svg>
     <b>OFFSIDE</b> STUDIO</div>
-  <nav><button data-tab="dashboard" class="on">Přehled</button><button data-tab="projekty">Projekty</button><button data-tab="katalog">Katalog</button><button data-tab="nastaveni" id="tabSettings" hidden>Nastavení</button></nav>
+  <nav><button data-tab="dashboard" class="on">Přehled</button><button data-tab="projekty">Projekty</button><button data-tab="nastroje">Nástroje</button><button data-tab="katalog">Katalog</button><button data-tab="nastaveni" id="tabSettings" hidden>Nastavení</button></nav>
 </header>
 
 <main id="dashboard">
@@ -32,6 +32,17 @@
   </div>
 </main>
 
+<main id="nastroje" hidden>
+  <aside id="toolNav">
+    <button data-tool="reel">🎬 Reel builder</button>
+    <button data-tool="carousel">🖼 Carousel builder</button>
+    <button data-tool="caption">✍️ Popisek a hashtagy</button>
+    <button data-tool="bio">👤 Bio a profil</button>
+    <button data-tool="comments">💬 Odpovědi na komentáře</button>
+  </aside>
+  <section id="toolBody"></section>
+</main>
+
 <main id="projekty" hidden>
   <aside>
     <div class="new"><button class="pill red" data-new="reel">+ Nový reel</button><button class="pill" data-new="carousel">+ Nový carousel</button><button class="pill ghost" id="asideSettings" hidden>⚙ Nastavení (hlas)</button></div>
@@ -41,7 +52,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1795794210117"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1795938168808"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -64,12 +75,15 @@
       </div>
     </div>
 
+    <details open id="scoreBox" class="reelOnly"><summary>Kontrola reelu <b id="scoreVal"></b></summary><ul id="score" class="score"></ul></details>
+
     <details open><summary>Scény</summary><div id="items"></div></details>
 
     <details open id="voiceBox"><summary>Hlas a maskot</summary>
       <label class="chk"><input type="checkbox" id="mOn"> Maskot Offík</label>
       <label class="chk"><input type="checkbox" id="mBubble"> Bublina s textem (když není hlas)</label>
-      <label class="chk reelOnly"><input type="checkbox" id="sound"> Zvuk střihů (údery)</label>
+      <label class="chk reelOnly"><input type="checkbox" id="music"> Hudba (vlastní beat, ztiší se pod hlasem)</label>
+      <label class="chk reelOnly"><input type="checkbox" id="sound"> Zvukové efekty (přechody, nápovědy, odpočet, odhalení)</label>
       <div class="reelOnly">
         <p id="voiceState" class="muted"></p>
         <div class="row">
@@ -85,11 +99,15 @@
 
     <details open><summary>Popisek a hashtagy</summary>
       <textarea id="capText" rows="8"></textarea>
-      <input id="capTags">
+      <input id="capTags" title="Instagram povoluje max. 5 hashtagů">
+      <p class="muted small" id="capMore"></p>
+      <label class="small muted">První komentář pod příspěvek (napiš ho hned po zveřejnění — rozjede diskuzi)
+        <textarea id="capComment" rows="2"></textarea></label>
       <div class="row">
         <button id="capNext" class="pill small">↻ Jiná varianta</button>
         <button id="capAi" class="pill small">✨ Přepsat (AI, gemma4)</button>
-        <button id="capCopy" class="pill small">Kopírovat vše</button>
+        <button id="capCopy" class="pill small">Kopírovat popisek</button>
+        <button id="capCopyC" class="pill small">Kopírovat komentář</button>
       </div>
     </details>
 
@@ -152,7 +170,7 @@
   <div class="row"><button id="pickGo" class="pill red">Vytvořit</button><button id="pickCancel" class="pill ghost">Zrušit</button></div>
 </dialog>
 <div id="toast"></div>
-<script type="module" src="local/local-api.js?v=1795794210117"></script>
-<script type="module" src="app.js?v=1795794210117"></script>
+<script type="module" src="local/local-api.js?v=1795938168807"></script>
+<script type="module" src="app.js?v=1795938168807"></script>
 </body>
 </html>

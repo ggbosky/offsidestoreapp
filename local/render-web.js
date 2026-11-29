@@ -10,7 +10,7 @@ const FPS = 30, SR = 48000;
 async function openStage(height) {
   const f = document.createElement("iframe");
   Object.assign(f.style, { position: "fixed", left: "-20000px", top: "0", width: "1080px", height: height + "px", border: "0" });
-  f.src = "stage.html?v=1795794210117";
+  f.src = "stage.html?v=1795938168808";
   document.body.appendChild(f);
   await new Promise((ok) => f.addEventListener("load", ok, { once: true }));
   const w = f.contentWindow;
@@ -78,41 +78,89 @@ function makeRaster(stage, css, width, height) {
 }
 
 /* ── audio ───────────────────────────────────────────── */
-// port of lib/audio.mjs: a heavy hit on the first cut, lighter hits on the next ones
-function hits(cuts, total, master) {
-  const n = Math.ceil(total * SR), buf = new Float32Array(n);
-  let seed = 1234567;
-  const noise = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2147483648) - 1;
-  cuts.forEach((at, k) => {
-    const gain = master * (k === 0 ? 0.95 : 0.6), low = k === 0 ? 42 : 52, start = Math.floor(at * SR);
+// Everything is synthesized here (no licensed music): a 120 BPM hockey-arena beat that ducks
+// under the voice, plus sound design tied to the scenes — whoosh on every cut, pop on each clue,
+// ticks on the countdown, a drop + impact on the reveal.
+const rnd = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2147483648) - 1;
+
+function beat(total, scenes) {
+  const n = Math.ceil(total * SR), out = new Float32Array(n), noise = rnd(99);
+  const spb = 0.5, BASS = [55, 43.65, 65.41, 49]; // Am – F – C – G, one bar each
+  const reveal = scenes.find((s) => s.type === "greveal"), count = scenes.find((s) => s.type === "gcount");
+  const add = (at, len, fn) => { const a = Math.floor(at * SR); for (let i = 0; i < len * SR && a + i < n; i++) out[a + i] += fn(i / SR); };
+  for (let b = 0; b * spb < total; b++) {
+    const t = b * spb, bar = Math.floor(b / 4), inBar = b % 4;
+    if (reveal && t >= reveal.start - 0.75 && t < reveal.start) continue;      // drop out before the reveal
+    const soft = count && t >= count.start && t < count.end;                   // countdown: only kick + ticks
     let ph = 0;
-    for (let i = 0; i < 0.45 * SR && start + i < n; i++) {
-      const t = i / SR; ph += (2 * Math.PI * (low + 110 * Math.exp(-t * 38))) / SR;
-      buf[start + i] += gain * (Math.sin(ph) * Math.exp(-t * 9) + noise() * 0.35 * Math.exp(-t * 90));
+    add(t, 0.32, (x) => { ph += (2 * Math.PI * (45 + 90 * Math.exp(-x * 30))) / SR; return Math.sin(ph) * Math.exp(-x * 11) * 0.9; });
+    if (soft) continue;
+    if (inBar === 1 || inBar === 3) add(t, 0.2, (x) => (noise() * 0.55 + Math.sin(2 * Math.PI * 185 * x) * 0.3) * Math.exp(-x * 22));
+    for (const off of [0, 0.25]) { let prev = 0; add(t + off, 0.05, (x) => { const v = noise(); const hp = v - prev; prev = v; return hp * 0.16 * Math.exp(-x * 90); }); }
+    const f = BASS[bar % 4];
+    for (const off of [0, 0.25]) add(t + off, 0.22, (x) => Math.tanh(Math.sin(2 * Math.PI * f * x) * 2.5) * 0.32 * Math.exp(-x * 7));
+  }
+  return out;
+}
+
+function sfx(total, scenes) {
+  const n = Math.ceil(total * SR), out = new Float32Array(n), noise = rnd(7);
+  const add = (at, len, fn) => { const a = Math.max(0, Math.floor(at * SR)); for (let i = 0; i < len * SR && a + i < n; i++) out[a + i] += fn(i / SR); };
+  scenes.forEach((s, k) => {
+    if (k > 0) { let lp = 0; add(s.start - 0.16, 0.32, (x) => { const c = 0.02 + 0.5 * Math.sin(Math.PI * x / 0.32); lp += c * (noise() - lp); return lp * 0.9 * Math.sin(Math.PI * x / 0.32); }); }
+    if (s.type === "gclue") { let ph = 0; add(s.start + 0.05, 0.16, (x) => { ph += (2 * Math.PI * (880 + 1800 * x)) / SR; return Math.sin(ph) * 0.28 * Math.exp(-x * 26); }); }
+    if (s.type === "gcount") { const step = Math.max(0.6, (s.end - s.start - 0.3) / 3); for (let i = 0; i < 3; i++) add(s.start + i * step, 0.09, (x) => Math.sin(2 * Math.PI * (i === 2 ? 1568 : 1175) * x) * 0.32 * Math.exp(-x * 40)); }
+    if (s.type === "greveal") {
+      let ph = 0; add(s.start, 0.7, (x) => { ph += (2 * Math.PI * (38 + 120 * Math.exp(-x * 18))) / SR; return Math.sin(ph) * Math.exp(-x * 5) * 1.0; });
+      let lp = 0; add(s.start, 1.4, (x) => { lp += 0.35 * (noise() - lp); return (noise() - lp) * 0.32 * Math.exp(-x * 3.2); });
     }
   });
-  for (let i = 0; i < n; i++) buf[i] = Math.tanh(buf[i] * 1.2) * 0.85;
-  return buf;
+  return out;
 }
 
 async function soundtrack(spec, tl, voice, voiceBlob) {
   const len = Math.ceil(tl.total * SR), ctx = new OfflineAudioContext(2, len, SR);
-  const bus = ctx.createDynamicsCompressor(); // acts as a limiter on the mix
+  const bus = ctx.createDynamicsCompressor(); // limiter on the mix
   bus.threshold.value = -8; bus.knee.value = 3; bus.ratio.value = 20; bus.attack.value = 0.001; bus.release.value = 0.12;
-  const trim = ctx.createGain(); trim.gain.value = 0.85; // headroom for the compressor's overshoot + AAC
+  const trim = ctx.createGain(); trim.gain.value = 0.85;
   bus.connect(trim); trim.connect(ctx.destination);
-  if (spec.sound !== "none") {
-    const b = ctx.createBuffer(1, len, SR); b.copyToChannel(hits(tl.scenes.map((s) => s.start), tl.total, voice ? 0.35 : 0.8), 0);
-    const s = ctx.createBufferSource(); s.buffer = b; s.connect(bus); s.start(0);
-  }
+  const scenes = tl.scenes.map((x, i) => ({ ...x, type: spec.scenes[i]?.type }));
+  const buf = (data) => { const b = ctx.createBuffer(1, len, SR); b.copyToChannel(data, 0); const s = ctx.createBufferSource(); s.buffer = b; return s; };
+
+  let vb = null, vgain = 1;
   if (voice && voiceBlob) {
-    const vb = await decode(voiceBlob), d = vb.getChannelData(0);
-    let sum = 0, cnt = 0; for (let i = 0; i < d.length; i++) { const v = d[i] * d[i]; if (v > 1e-5) { sum += v; cnt++; } }
-    const level = Math.sqrt(sum / Math.max(1, cnt)); // loudness of the speech only
-    const g = ctx.createGain(); g.gain.value = Math.min(8, 0.18 / Math.max(level, 1e-4));
-    const s = ctx.createBufferSource(); s.buffer = vb; s.connect(g); g.connect(bus); s.start(voice.at ?? 0.25);
+    vb = await decode(voiceBlob);
+    const d = vb.getChannelData(0); let sum = 0, cnt = 0;
+    for (let i = 0; i < d.length; i++) { const v = d[i] * d[i]; if (v > 1e-5) { sum += v; cnt++; } }
+    vgain = Math.min(8, 0.18 / Math.max(Math.sqrt(sum / Math.max(1, cnt)), 1e-4)); // speech at a steady level
   }
+  if (spec.music !== false) {
+    const m = buf(beat(tl.total, scenes)), g = ctx.createGain(), base = vb ? 0.16 : 0.3;
+    // sidechain-style ducking: follow the voice envelope (20 ms steps), fade in/out at the ends
+    g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(base, 0.15);
+    if (vb) {
+      const d = vb.getChannelData(0), at = voice.at ?? 0.25, step = Math.round(vb.sampleRate * 0.02);
+      for (let i = 0; i < d.length; i += step) {
+        let pk = 0; for (let k = i; k < Math.min(i + step, d.length); k++) pk = Math.max(pk, Math.abs(d[k]));
+        const t = at + i / vb.sampleRate; if (t > 0.15 && t < tl.total - 0.7) g.gain.setTargetAtTime(pk > 0.02 ? base * 0.42 : base, t, 0.05);
+      }
+    }
+    g.gain.setValueAtTime(base, Math.max(0.2, tl.total - 0.7)); g.gain.linearRampToValueAtTime(0, tl.total);
+    m.connect(g); g.connect(bus); m.start(0);
+  }
+  if (spec.sound !== "none") { const fx = buf(sfx(tl.total, scenes)), g = ctx.createGain(); g.gain.value = vb ? 0.55 : 0.8; fx.connect(g); g.connect(bus); fx.start(0); }
+  if (vb) { const g = ctx.createGain(); g.gain.value = vgain; const s = ctx.createBufferSource(); s.buffer = vb; s.connect(g); g.connect(bus); s.start(voice.at ?? 0.25); }
   return ctx.startRendering();
+}
+
+// full mix as WAV for the studio preview (so play-back = exactly what the MP4 will sound like)
+export async function previewMix(spec, tl, voice, voiceBlob) {
+  const a = await soundtrack(spec, tl, voice, voiceBlob), n = a.length, L = a.getChannelData(0), R = a.getChannelData(1);
+  const b = new ArrayBuffer(44 + n * 4), v = new DataView(b), str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 4, true); str(8, "WAVE"); str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+  v.setUint32(24, SR, true); v.setUint32(28, SR * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 4, true);
+  for (let i = 0, o = 44; i < n; i++, o += 4) { v.setInt16(o, Math.max(-1, Math.min(1, L[i])) * 32767, true); v.setInt16(o + 2, Math.max(-1, Math.min(1, R[i])) * 32767, true); }
+  return new Blob([b], { type: "audio/wav" });
 }
 
 async function pickCodec(list, Kind, base) {

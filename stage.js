@@ -261,13 +261,14 @@ window.loadReel = async (spec, catalog, voice) => {
   await document.fonts.ready;
   const tl = timeline(spec, voice);
   const scenes = spec.scenes.map((s) => { const sc = (SCENES[s.type] || SCENES.hook)(s); sc.el.style.display = "none"; stage.appendChild(sc.el); return sc; });
+  const wipe = h(`<div class="wipe"></div>`); stage.appendChild(wipe);
   stage.insertAdjacentHTML("beforeend", LOGO.replace('class="logo"', 'class="logo reel"'));
   const cap = h(`<div class="cap" style="top:1250px"></div>`); stage.appendChild(cap);
   const bubble = h(`<div class="bubble" style="display:none"></div>`); stage.appendChild(bubble);
   const masc = makeMascot("sticker"); stage.appendChild(masc);
   if (!spec.mascot?.on) masc.style.display = "none";
   scenes.forEach((sc) => { sc.el.style.display = ""; sc.after?.(); sc.el.style.display = "none"; });
-  R = { spec, tl, scenes, cap, bubble, masc, voice, last: -1 };
+  R = { spec, tl, scenes, cap, bubble, masc, voice, wipe, last: -1 };
   return { total: tl.total, scenes: tl.scenes };
 };
 
@@ -298,6 +299,13 @@ window.renderAt = (t) => {
   const s = spec.scenes[i], seg = tl.scenes[i], lt = t - seg.start, dur = seg.end - seg.start;
   if (R.last !== i) { scenes.forEach((sc, k) => (sc.el.style.display = k === i ? "" : "none")); R.last = i; }
   scenes[i].draw(lt, dur);
+  // transitions: each scene punches in, a red diagonal wipe covers the cut (±0.17 s)
+  const punch = 1 - ease(lt / 0.28);
+  scenes[i].el.style.transform = punch > 0.001 && i > 0 ? `scale(${1 + 0.07 * punch})` : "";
+  let wd = null;
+  for (let k = 1; k < tl.scenes.length; k++) { const d = t - tl.scenes[k].start; if (Math.abs(d) < 0.17) { wd = d; break; } }
+  R.wipe.style.display = wd == null ? "none" : "";
+  if (wd != null) R.wipe.style.transform = `translateX(${(wd / 0.17) * 1700}px) skewX(-16deg)`;
 
   // captions: the 1–3 word group around the current word
   const words = R.voice?.words;

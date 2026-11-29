@@ -75,3 +75,6 @@ html, body { background: #000; overflow: hidden; }
 .gtx { min-width: 0; flex: 1; }
 .glab { font: 800 26px Montserrat; letter-spacing: .12em; opacity: .6; }
 .gval { font: 900 italic 46px/1.12 Montserrat; text-transform: uppercase; margin-top: 6px; }
+.wipe { position: absolute; top: -300px; bottom: -300px; left: 140px; width: 800px; z-index: 5; pointer-events: none;
+  background: linear-gradient(90deg, #fff 0 22px, #E30613 22px calc(100% - 60px), #0d0d0f calc(100% - 60px)); }
+.fill { transform-origin: 50% 45%; }
