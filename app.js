@@ -1,7 +1,7 @@
-import { playerSVG } from "./player.js";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta } from "./lib/hooks.mjs";
-import { ai, hasAI } from "./ai.js";
-import { initTools, refreshTools } from "./tools.js";
+import { playerSVG } from "./player.js?v=1795980871286";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1795980871286";
+import { ai, hasAI } from "./ai.js?v=1795980871286";
+import { initTools, refreshTools } from "./tools.js?v=1795980871286";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -28,7 +28,8 @@ let LIST = [], FILTER = "all";
 /* tabs */
 document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
   document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
-  for (const t of ["dashboard", "projekty", "nastroje", "katalog", "nastaveni"]) $("#" + t).hidden = b.dataset.tab !== t;
+  for (const t of ["dashboard", "projekty", "nastroje", "viral", "katalog", "nastaveni"]) $("#" + t).hidden = b.dataset.tab !== t;
+  document.dispatchEvent(new CustomEvent("dh:zalozka", { detail: b.dataset.tab === "dashboard" ? "prehled" : b.dataset.tab }));
   if (b.dataset.tab === "nastroje") refreshTools();
   if (b.dataset.tab === "dashboard") drawDash();
   if (b.dataset.tab === "nastaveni") drawSettings();
@@ -298,9 +299,10 @@ function drawOutputs(o) {
   if (!o) { el.innerHTML = ""; return; }
   const q = WEB ? "" : "?" + o.at; // blob: URLs take no query string
   el.innerHTML = o.video
-    ? `<video src="${o.video}${q}" controls playsinline></video><div class="row"><a class="pill small" href="${o.video}${q}" download="${P.id}.mp4">Stáhnout MP4</a><a class="pill small" href="${o.cover}${q}" download>Obálka JPG</a><a class="pill small" href="${o.caption}${q}" target="_blank">popisek.txt</a></div>`
+    ? `<video src="${o.video}${q}" controls playsinline></video><div class="row"><button class="pill small red" id="vTest">🧠 Otestovat virální potenciál</button><a class="pill small" href="${o.video}${q}" download="${P.id}.mp4">Stáhnout MP4</a><a class="pill small" href="${o.cover}${q}" download>Obálka JPG</a><a class="pill small" href="${o.caption}${q}" target="_blank">popisek.txt</a></div>`
     : `<div class="slides">${o.slides.map((s) => `<a href="${s}${q}" target="_blank"><img src="${s}${q}"></a>`).join("")}</div><div class="row"><a class="pill small" href="${o.zip}${q}" download="${P.id}.zip">Stáhnout ZIP (${o.slides.length} slidů)</a><a class="pill small" href="${o.caption}${q}" target="_blank">popisek.txt</a></div>`;
 }
+$("#outputs").addEventListener("click", (e) => { if (e.target.id === "vTest") busy(e.target, () => testProject(P, 1)); });
 $("#render").onclick = () => busy($("#render"), async () => {
   clearTimeout(saveT);
   await api("/api/projects/" + P.id, { method: "PUT", body: { spec: P.spec, caption: P.caption, title: P.title } });
@@ -436,4 +438,86 @@ $("#dWeek").onclick = () => busy($("#dWeek"), async () => {
     await loadList();
   }
   toast(`Naplánováno ${free.length} příspěvků`);
+});
+
+/* ───────── Virální potenciál: test vyrenderovaného reelu + automatické vylepšení ───────── */
+document.addEventListener("click", (e) => { const j = e.target.closest("[data-jdi]"); if (j) { e.preventDefault(); goTab(j.dataset.jdi); } });
+document.addEventListener("os:projekt", (e) => e.detail && open(e.detail));
+const TARGET = 65, ROUNDS = 3;
+async function renderProject(id, label) {
+  let job = await api(`/api/projects/${id}/render`, { method: "POST" });
+  while (!["hotovo", "chyba"].includes(job.state)) { await new Promise((r) => setTimeout(r, 700)); job = await api("/api/jobs/" + job.id); kolo(label + ` · render ${Math.round(job.progress * 100)} %`); }
+  if (job.state === "chyba") throw new Error(job.error);
+  return job.outputs;
+}
+// render (if needed) → MP4 → Virální potenciál
+async function testProject(p, verze = 1, { fresh = false } = {}) {
+  const x = await api("/api/projects/" + p.id);
+  const out = !fresh && x.outputs?.video ? x.outputs : await renderProject(p.id, `v${verze}`);
+  const blob = await fetch(out.video).then((r) => r.blob());
+  goTab("viral");
+  return window.OSViral.otestuj(new File([blob], `${p.id}-v${verze}.mp4`, { type: "video/mp4" }),
+    { id: p.id, title: x.title, verze, platforma: x.kind === "reel" ? "reels" : "reels", tema: x.title });
+}
+function kolo(text, list) {
+  const el = $("#vpKolo"); if (!el) return;
+  el.hidden = !text; el.innerHTML = text ? `<b>🔧 ${esc(text)}</b>${list?.length ? `<ol>${list.map((l) => `<li>${esc(l)}</li>`).join("")}</ol>` : ""}` : "";
+}
+// what to change, from the analysis (hook / tempo / CTA / sound) — rules from the hook & CTA bank + Ootto principles
+async function improveSpec(p, v) {
+  const spec = structuredClone(p.spec), sc = spec.scenes, ch = [], o = v.oblasti || {};
+  const hook = sc[0];
+  if (v.hook < 70 || (o.pozornost ?? 100) < 60) {
+    let nh = null;
+    if (hasAI()) {
+      try {
+        const j = await ai(`Přepiš háček (první scénu) Instagram reelu „${p.title}“, aby víc zastavil scroll.
+Současný háček: text na obrazovce „${(hook.text || "").replace(/\*/g, "")}“, hlas: „${hook.say || ""}“.
+Rozbor videa říká: hook ${v.hook}/100, pozornost ${o.pozornost}, slabiny: ${(v.slabe || []).join("; ")}. Návrhy od analýzy: ${(v.hooky || []).join(" | ")}.
+Pravidla háčku: ${HOOK_RULES.join("; ")}. Vyber nejsilnější úhel z: ${ANGLES.join("; ")}. Žádná vymyšlená čísla.
+Text na obrazovce max 6 slov VELKÝMI PÍSMENY, jedno klíčové slovo v *hvězdičkách*; say = co řekne hlas (max 10 slov, první slovo je podmět).
+Vrať JSON [{"text":"...","say":"...","angle":"..."}] — 3 varianty, nejlepší první.`, { json: true, temperature: 0.8 });
+        nh = (Array.isArray(j) ? j : j.hooks || []).find((h) => h.text && h.say && h.text !== hook.text);
+      } catch (e) { console.warn(e); }
+    }
+    if (!nh) { const bank = HOOKS[p.template] || []; const i = bank.findIndex((h) => h.text === hook.text); nh = bank[(i + 1) % bank.length]; }
+    if (nh) { Object.assign(hook, { text: nh.text, say: nh.say }); ch.push(`Nový hook: „${nh.text.replace(/\*/g, "")}“${nh.angle ? ` (${nh.angle})` : ""}`); }
+  }
+  if ((hook.dur || 2) > 2.4) { hook.dur = 2.4; ch.push("Hook zkrácen na 2,4 s"); }
+  if ((o.drift ?? 0) > 35 || (v.udrzeni ?? 100) < 55 || (v.lokal?.rizika || []).length) {
+    let cut = 0;
+    sc.forEach((s, i) => { const max = s.type === "gcount" ? 2.6 : s.type === "cta" ? 2.8 : 3; if (i && (s.dur || 2) > max) { cut += s.dur - max; s.dur = max; } });
+    if (cut > 0.05) ch.push(`Svižnější tempo: scény zkrácené celkem o ${cut.toFixed(1)} s`);
+    const total = sc.reduce((a, s) => a + (s.dur || 2), 0), fi = sc.findIndex((s) => s.type === "fact");
+    if (total > 30 && fi > 0) { sc.splice(fi, 1); ch.push("Vyhozená faktová scéna (video bylo přes 30 s)"); }
+  }
+  const cta = sc.find((s) => s.type === "cta");
+  if (cta && !spec.keyword) { spec.keyword = "KLUB"; Object.assign(cta, keywordCta("KLUB")); ch.push("CTA s klíčovým slovem: „Napiš KLUB a pošlu ti odkaz do zpráv“ (komentáře zvedají dosah)"); }
+  if ((o.sluch ?? 100) < 50 && (spec.music === false || spec.sound === "none")) { spec.music = true; spec.sound = "hits"; ch.push("Zapnutá hudba a zvukové efekty"); }
+  if (!ch.length) ch.push("Rozbor nenašel nic zásadního — nový render s čerstvým hlasem");
+  return { spec, ch };
+}
+document.addEventListener("os:vylepsit", async (e) => {
+  let v = e.detail; if (!v?.projekt) return;
+  const start = v.skore, log = [];
+  try {
+    for (let k = 1; k <= ROUNDS; k++) {
+      const p = await api("/api/projects/" + v.projekt), ver = (v.verze || 1) + 1;
+      kolo(`Kolo ${k}: upravuju reel podle rozboru…`, log);
+      const { spec, ch } = await improveSpec(p, v);
+      const cap = spec.keyword && !p.spec.keyword ? { ...p.caption, text: p.caption.text.replace(/\n\n[^\n]*(kód|odkaz|komentář)[^\n]*$/i, "") + `\n\nNapiš do komentářů ${spec.keyword} a pošlu ti odkaz se slevou do zpráv 📩`, comment: `Napiš ${spec.keyword} 👇 a odkaz se slevou ti pošlu do zpráv` } : p.caption;
+      await api("/api/projects/" + p.id, { method: "PUT", body: { spec, caption: cap } });
+      log.push(...ch.map((c) => `v${ver}: ${c}`));
+      if (hasAI() && p.kind === "reel") { kolo(`Kolo ${k}: namlouvám nový hlas…`, log); try { await api(`/api/projects/${p.id}/voice/tts`, { method: "POST" }); } catch (err) { log.push(`Hlas: ${err.message}`); } }
+      kolo(`Kolo ${k}: renderuju v${ver}…`, log);
+      const nv = await testProject(p, ver, { fresh: true });
+      if (!nv || nv.chyba) throw new Error(nv?.chyba || "test selhal");
+      log.push(`v${ver}: skóre ${v.skore} → ${nv.skore}, hook ${v.hook} → ${nv.hook}, hold ${v.udrzeni} → ${nv.udrzeni} %`);
+      v = nv;
+      if (v.skore >= TARGET) break;
+    }
+    kolo(`Hotovo: virální potenciál ${start} → ${v.skore}${v.skore >= TARGET ? " ✓" : " (zkus ručně upravit podle rozboru níž)"}`, log);
+    if (P?.id === v.projekt) { P = await api("/api/projects/" + v.projekt); draw(); }
+    loadList();
+  } catch (err) { kolo(`Vylepšení se zastavilo: ${err.message}`, log); }
 });

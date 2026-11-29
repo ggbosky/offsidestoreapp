@@ -7,13 +7,14 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1795960478868">
+<link rel="stylesheet" href="app.css?v=1795980871285">
+<link rel="stylesheet" href="viral.css?v=1795980871285">
 </head>
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 74 92" width="20" height="25"><circle cx="10" cy="58" r="10" fill="#fff"/><rect x="30" y="0" width="14" height="92" rx="3" fill="#fff"/><circle cx="64" cy="20" r="10" fill="#E30613"/></svg>
     <b>OFFSIDE</b> STUDIO</div>
-  <nav><button data-tab="dashboard" class="on">Přehled</button><button data-tab="projekty">Projekty</button><button data-tab="nastroje">Nástroje</button><button data-tab="katalog">Katalog</button><button data-tab="nastaveni" id="tabSettings" hidden>Nastavení</button></nav>
+  <nav><button data-tab="dashboard" class="on">Přehled</button><button data-tab="projekty">Projekty</button><button data-tab="nastroje">Nástroje</button><button data-tab="viral">🧠 Virál</button><button data-tab="katalog">Katalog</button><button data-tab="nastaveni" id="tabSettings" hidden>Nastavení</button></nav>
 </header>
 
 <main id="dashboard">
@@ -23,6 +24,7 @@
       <div class="row"><button class="pill red" id="dWeek">⚡ Naplánovat týden</button><button class="pill" id="dGuess">🐐 Nový „Uhodni hráče“</button></div>
     </div>
     <div class="kpis" id="dKpis"></div>
+    <section id="phViral"></section>
     <section class="dBlock"><div class="bHead"><h3>Plán na 7 dní</h3><span class="muted small">Klikni na den a přidej obsah. Doporučený rytmus: 3 reely a 2 carousely týdně.</span></div><div class="week" id="dPlan"></div></section>
     <div class="dCols">
       <section class="dBlock"><div class="bHead"><h3>🐐 Uhodni hráče — série</h3><span class="muted small" id="dSeries"></span></div><div class="players" id="dPlayers"></div></section>
@@ -30,6 +32,11 @@
     </div>
     <section class="dBlock"><div class="bHead"><h3>Rychlý start</h3><span class="muted small">Jedním klikem nový projekt ze šablony</span></div><div class="tpls" id="dTpls"></div></section>
   </div>
+</main>
+
+<main id="viral" hidden>
+  <div id="vpKolo" class="vpKolo" hidden></div>
+  <div id="viralObsah"></div>
 </main>
 
 <main id="nastroje" hidden>
@@ -52,7 +59,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1795960478868"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1795980871285"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -172,7 +179,8 @@
   <div class="row"><button id="pickGo" class="pill red">Vytvořit</button><button id="pickCancel" class="pill ghost">Zrušit</button></div>
 </dialog>
 <div id="toast"></div>
-<script type="module" src="local/local-api.js?v=1795960478868"></script>
-<script type="module" src="app.js?v=1795960478868"></script>
+<script src="viral.js?v=1795980871285"></script>
+<script type="module" src="local/local-api.js?v=1795980871285"></script>
+<script type="module" src="app.js?v=1795980871285"></script>
 </body>
 </html>

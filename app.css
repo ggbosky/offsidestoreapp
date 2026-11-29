@@ -203,3 +203,7 @@ nav { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: none; }
 .pin { display: grid; grid-template-columns: 26px 1fr; gap: 10px; background: #18181c; border-radius: 12px; padding: 10px; }
 .pin small { display: block; color: #999; margin: 2px 0 6px; }
 .pill.big { width: 100%; margin-top: 8px; }
+.vpKolo { max-width: 1320px; margin: 18px auto 0; padding: 12px 16px; border-radius: 14px; background: rgba(227,6,19,.1); border: 1px solid rgba(227,6,19,.45); display: grid; gap: 4px; font-size: 13px; }
+.vpKolo b { font: 900 italic 15px Montserrat; text-transform: uppercase; }
+.vpKolo ol { margin: 4px 0 0; padding-left: 18px; color: #ccc; }
+#viral { margin: 0 28px; }
