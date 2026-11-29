@@ -1,8 +1,7 @@
 // Realistic voice in the browser: Gemini TTS ("Puck" by default) called straight from the page.
 // Key and voice live in the Nastavení tab (this browser's localStorage only).
 //
-// Every scene line is synthesized on its own with a director's note for that kind of scene
-// (punchy hook, quiz-host tension, goal-call reveal, warm CTA …). Because each line is its own
+// Every scene line is synthesized on its own, sending exactly the text from „Hlas říká“ (nothing else). Because each line is its own
 // clip we know exactly where every scene starts → picture and voice stay in sync to the frame.
 // Clips are trimmed, lightly tightened and joined with short breaths into one WAV.
 const KEY = "offside-gemini-key";
@@ -34,7 +33,9 @@ const STYLE = {
   letters: "Hravě a kreativně.",
   cta: "Závěrečná výzva: vřele a přesvědčivě, jasně a bez spěchu, poslední slova s důrazem.",
 };
-const prompt = (type, text, plain) => plain ? text : `${BASE}${STYLE[type] || ""}\n\nŘekni přesně tento text a nic jiného: ${text}`;
+// The TTS model gets ONLY the line from „Hlas říká“ — no director's note: instructions in the prompt
+// sometimes get read out loud or replaced by an invented sentence. (STYLE stays documented above for reference.)
+const prompt = (type, text) => text;
 
 async function call(model, text, key) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -70,7 +71,7 @@ async function line(type, text, key, onStatus, models) {
     for (let attempt = 0; attempt < 4; attempt++) {
       const gap = resumeAt - Date.now(); if (gap > 0) await sleep(gap);
       try {
-        const pcm = await call(model, prompt(type, text, attempt === 1 || attempt === 3), key);
+        const pcm = await call(model, prompt(type, text), key);
         if (pcm.length > SR * 0.25) return pcm; // a real take, not an empty blip
         throw Object.assign(new Error("příliš krátká nahrávka"), { status: 200 });
       } catch (e) {
