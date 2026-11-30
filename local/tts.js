@@ -35,7 +35,20 @@ const STYLE = {
 };
 // The TTS model gets ONLY the line from „Hlas říká“ — no director's note: instructions in the prompt
 // sometimes get read out loud or replaced by an invented sentence. (STYLE stays documented above for reference.)
-const prompt = (type, text) => text;
+// Short style tag ending with a colon — Google's documented TTS pattern ("Say cheerfully: …").
+// It pins the language to Czech (without it Czech is read with a foreign accent) and sets the tone,
+// and it is short enough that the model treats it as direction, not as text to read.
+// Long director's notes were sometimes read out loud → never put more than this before the line.
+const TONE = { hook: "úderně a s energií", ghook: "zvědavě a s energií", gclue: "napínavě", gcount: "s narůstajícím napětím", greveal: "nadšeně",
+  quiz: "hravě", product: "sebevědomě", fact: "přirozeně", poll: "hravě", code: "přátelsky", cta: "přesvědčivě a vřele" };
+const prompt = (type, text, simple) => simple ? `Řekni česky: ${text}` : `Řekni česky, ${TONE[type] || "přirozeně a svižně"}: ${text}`;
+// sanity check of a take against the text length (Czech ≈ 12–16 letters per second):
+// much longer → the model probably read the direction too; much shorter → it skipped words
+const letters = (t) => (t.match(/\p{L}|\p{N}/gu) || []).length;
+function plausible(pcm, text) {
+  const sec = trim(pcm).length / SR, exp = letters(text) / 14;
+  return sec <= exp * 2 + 1.2 && sec >= Math.min(exp * 0.4, exp - 0.6);
+}
 
 async function call(model, text, key) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -71,9 +84,10 @@ async function line(type, text, key, onStatus, models) {
     for (let attempt = 0; attempt < 4; attempt++) {
       const gap = resumeAt - Date.now(); if (gap > 0) await sleep(gap);
       try {
-        const pcm = await call(model, prompt(type, text), key);
-        if (pcm.length > SR * 0.25) return pcm; // a real take, not an empty blip
-        throw Object.assign(new Error("příliš krátká nahrávka"), { status: 200 });
+        const pcm = await call(model, prompt(type, text, attempt >= 2), key);
+        if (pcm.length > SR * 0.25 && plausible(pcm, text)) return pcm; // a real take of exactly this line
+        if (pcm.length > SR * 0.25 && attempt === 3) return pcm;           // last try: better than nothing
+        throw Object.assign(new Error("nahrávka nesedí k textu (délka) — namlouvám znovu"), { status: 200 });
       } catch (e) {
         if (e.fatal) throw e;
         last = e; console.warn("Gemini TTS", model, e.message);
