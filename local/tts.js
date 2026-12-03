@@ -41,7 +41,10 @@ const STYLE = {
 // Long director's notes were sometimes read out loud → never put more than this before the line.
 const TONE = { hook: "úderně a s energií", ghook: "zvědavě a s energií", gclue: "napínavě", gcount: "s narůstajícím napětím", greveal: "nadšeně",
   quiz: "hravě", product: "sebevědomě", fact: "přirozeně", poll: "hravě", code: "přátelsky", cta: "přesvědčivě a vřele" };
-const prompt = (type, text, simple) => simple ? `Řekni česky: ${text}` : `Řekni česky, ${TONE[type] || "přirozeně a svižně"}: ${text}`;
+// The model gets ONLY the line from „Hlas říká“ — never any instruction in the text (it would be read out loud).
+// Czech is set with speechConfig.languageCode instead (a parameter, it cannot be spoken).
+const prompt = (type, text) => text;
+let langOK = true; // switched off if the API refuses languageCode for this model
 // sanity check of a take against the text length (Czech ≈ 12–16 letters per second):
 // much longer → the model probably read the direction too; much shorter → it skipped words
 const letters = (t) => (t.match(/\p{L}|\p{N}/gu) || []).length;
@@ -56,11 +59,12 @@ async function call(model, text, key) {
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
       contents: [{ parts: [{ text }] }],
-      generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName() } } } },
+      generationConfig: { responseModalities: ["AUDIO"], speechConfig: { ...(langOK ? { languageCode: "cs-CZ" } : {}), voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName() } } } },
     }),
   });
   const j = await r.json().catch(() => ({}));
   const msg = j.error?.message || "";
+  if (r.status === 400 && langOK && /language/i.test(msg)) { langOK = false; return call(model, text, key); }
   if (/API key|PERMISSION|API_KEY/i.test(msg)) throw Object.assign(new Error("Gemini klíč nefunguje — zkontroluj ho v Nastavení"), { fatal: true });
   const c = j.candidates?.[0], b64 = c?.content?.parts?.find((p) => p.inlineData)?.inlineData?.data;
   if (b64) {
@@ -84,7 +88,7 @@ async function line(type, text, key, onStatus, models) {
     for (let attempt = 0; attempt < 4; attempt++) {
       const gap = resumeAt - Date.now(); if (gap > 0) await sleep(gap);
       try {
-        const pcm = await call(model, prompt(type, text, attempt >= 2), key);
+        const pcm = await call(model, prompt(type, text), key);
         if (pcm.length > SR * 0.25 && plausible(pcm, text)) return pcm; // a real take of exactly this line
         if (pcm.length > SR * 0.25 && attempt === 3) return pcm;           // last try: better than nothing
         throw Object.assign(new Error("nahrávka nesedí k textu (délka) — namlouvám znovu"), { status: 200 });
