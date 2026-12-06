@@ -3,9 +3,9 @@
 import { REELS, CAROUSELS, STORIES, buildSpec } from "../lib/templates.mjs";
 import { caption } from "../lib/captions.mjs";
 import { PLAYERS } from "../lib/players.mjs";
-import { analyseVoice, decode } from "./align.js?v=1796554483628";
-import { geminiVoice } from "./tts.js?v=1796554483628";
-import { renderReel, renderCarousel, previewMix } from "./render-web.js?v=1796554483628";
+import { analyseVoice, decode } from "./align.js?v=1796566339744";
+import { geminiVoice } from "./tts.js?v=1796566339744";
+import { renderReel, renderCarousel, previewMix } from "./render-web.js?v=1796566339744";
 
 /* ── storage ─────────────────────────────────────────── */
 const dbp = new Promise((ok, bad) => {

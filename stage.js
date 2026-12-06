@@ -492,6 +492,17 @@ const SLIDES = {
       ${stk(1300, 230, stkLabel(s))}</div>`);
     return { el, after() { fit(el.querySelector(".t"), 940, 240, 150); } };
   },
+  scode(s) {   // plain black discount-code story: occasion, big %, code, validity — nothing else
+    const el = h(`<div class="fill" style="background:#000">
+      <div class="abs" style="left:70px;right:70px;top:400px;text-align:center;font:800 44px Montserrat;letter-spacing:.32em;color:#bdbdbd">${esc(s.label || "")}</div>
+      <div class="abs it t" style="left:70px;top:480px;text-align:center">${accent(s.text)}</div>
+      <div class="abs it pct" style="left:70px;right:70px;top:780px;text-align:center;font-size:300px;color:#E30613">−${esc(s.pct || "")} %</div>
+      <div class="abs code" style="left:150px;right:150px;top:1110px;border:6px dashed #fff;border-radius:36px;padding:34px 20px;text-align:center">
+        <div style="font:800 38px Montserrat;letter-spacing:.24em;color:#bdbdbd">KÓD</div><div class="it cv" style="font-size:130px;margin-top:10px">${esc(s.code || "")}</div></div>
+      <div class="abs sb" style="left:70px;right:70px;top:1420px;text-align:center;font:700 42px Montserrat">${esc([s.sub, s.until ? "platí " + s.until : ""].filter(Boolean).join(" · "))}</div>
+      <div class="abs" style="left:70px;right:70px;top:1500px;text-align:center;font:800 36px Montserrat;letter-spacing:.12em;color:#8a8a8a">OFFSIDESTORE.CZ</div></div>`);
+    return { el, after() { fit(el.querySelector(".t"), 940, 260, 140); fit(el.querySelector(".cv"), 700, 140, 130, 60); fit(el.querySelector(".sb"), 940, 60, 42, 26); } };
+  },
   sannounce(s) {
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
       <div class="abs" style="left:0;right:0;top:300px;text-align:center"><span class="chip">📣 OZNÁMENÍ</span></div>

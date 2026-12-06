@@ -1,9 +1,9 @@
-import { playerSVG } from "./player.js?v=1796554483626";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796554483626";
-import { ai, hasAI } from "./ai.js?v=1796554483626";
-import * as OSGemini from "./gemini.js?v=1796554483626";
+import { playerSVG } from "./player.js?v=1796566339743";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796566339743";
+import { ai, hasAI } from "./ai.js?v=1796566339743";
+import * as OSGemini from "./gemini.js?v=1796566339743";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796554483626";
+import { initTools, refreshTools } from "./tools.js?v=1796566339743";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -24,7 +24,7 @@ const frame = $("#frame");
 const post = (m) => frame.contentWindow.postMessage(m, "*");
 const TYPE = { hook: "Háček", product: "Produkt", fact: "Fakt", quiz: "Kvíz", letters: "Písmena", poll: "Anketa", code: "Slevový kód", cta: "Výzva",
   cover: "Obálka", grid: "Mřížka", promo: "Promo", comment: "Komentáře",
-  spoll: "Anketa", squiz: "Kvíz", sreveal: "Odpověď", sask: "Otázky", sslider: "Posuvník", snew: "Novinka", spromo: "Akce", sannounce: "Oznámení", snewpost: "Nové video",
+  spoll: "Anketa", squiz: "Kvíz", sreveal: "Odpověď", sask: "Otázky", sslider: "Posuvník", snew: "Novinka", spromo: "Akce", sannounce: "Oznámení", snewpost: "Nové video", scode: "Slevový kód",
   ghook: "Úvod", gclue: "Nápověda", gcount: "Odpočet", greveal: "Odhalení", gcover: "Obálka" };
 let LIST = [], FILTER = "all";
 
@@ -73,7 +73,8 @@ function openPicker(kind, preset = {}) {
     $("#pickList").querySelectorAll("button").forEach((x) => x.onclick = () => { pick.template = x.dataset.t; drawPick(); });
     const guess = pick.template === "uhodni-hrace" || (kind === "story" && pick.template === "kviz"), used = usedPlayers();
     $("#pickMsgRow").hidden = !(kind === "story" && pick.template === "oznameni");
-    $("#pickClubs").previousElementSibling.hidden = kind === "story" && ["otazky", "akce", "oznameni", "nove-video"].includes(pick.template);
+    $("#pickCodeRow").hidden = !(kind === "story" && pick.template === "kod-udalost");
+    $("#pickClubs").previousElementSibling.hidden = kind === "story" && ["otazky", "akce", "oznameni", "nove-video", "kod-udalost"].includes(pick.template);
     $("#pickClubs").hidden = guess; $("#pickPlayers").hidden = !guess;
     $("#pickHint").textContent = guess ? "Hráč (bez výběru = náhodný, kterého jsi ještě nepoužil):" : "Kluby (nepovinné — jinak se vyberou náhodně):";
     $("#pickPlayers").innerHTML = [["", "🎲 Náhodný", "nepoužitý"], ...Object.entries(META.players).map(([k, v]) => [k, v.name, `#${v.num} · ${v.nation}${used.includes(k) ? " · použit" : ""}`]), ["custom", "✏️ Vlastní hráč", "vyplníš sám"]]
@@ -83,7 +84,7 @@ function openPicker(kind, preset = {}) {
     $("#pickClubs").querySelectorAll("button").forEach((x) => x.onclick = () => {
       const i = pick.items.indexOf(x.dataset.i); i >= 0 ? pick.items.splice(i, 1) : pick.items.push(x.dataset.i); drawPick(); });
     $("#pickWordRow").hidden = pick.template !== "vlastni";
-    if (kind === "story" && ["otazky", "akce", "oznameni", "nove-video"].includes(pick.template)) { $("#pickClubs").hidden = true; $("#pickPlayers").hidden = true; }
+    if (kind === "story" && ["otazky", "akce", "oznameni", "nove-video", "kod-udalost"].includes(pick.template)) { $("#pickClubs").hidden = true; $("#pickPlayers").hidden = true; }
   };
   drawPick();
   $("#picker").showModal();
@@ -97,6 +98,8 @@ document.querySelectorAll("[data-new]").forEach((b) => b.onclick = () => openPic
 $("#pickCancel").onclick = () => $("#picker").close();
 $("#pickGo").onclick = () => busy($("#pickGo"), async () => {
   const extra = {};
+  if (pick.kind === "story" && pick.template === "kod-udalost")
+    Object.assign(extra, { event: $("#pickEvent").value, pct: $("#pickPct").value, code: $("#pickCode").value.trim(), until: $("#pickUntil").value.trim() });
   if (pick.kind === "story" && pick.template === "oznameni") {
     const msg = $("#pickMsg").value.trim(); if (!msg) throw new Error("Napiš, co chceš oznámit");
     extra.message = msg; extra.date = $("#pickDate").value.trim();
@@ -128,6 +131,8 @@ const fields = (s, i) => {
     ${i === 0 && (HOOKS[P.template] || COVERS[P.template]) ? `<button class="alt" data-alt="hook">🎣 Jiný hook</button>` : ""}
     ${s.type === "cta" || (!isReel && i === list.length - 1 && s.bubble !== undefined) ? `<label>Cíl výzvy<select data-goal>${`<option value="">— vyber —</option>` + Object.entries(GOALS).map(([k, g]) => `<option value="${k}">${g.name}: ${esc(isReel ? g.say : g.bubble)}</option>`).join("")}</select></label>` : ""}
     ${s.date !== undefined ? `<label>Datum / termín<input data-k="date" value="${esc(s.date)}"></label>` : ""}
+    ${s.type === "scode" ? `<label>Událost (nahoře)<input data-k="label" value="${esc(s.label)}"></label>
+      <div class="three"><label>Sleva %<input data-k="pct" value="${esc(s.pct)}"></label><label>Kód<input data-k="code" value="${esc(s.code)}"></label><label>Platí<input data-k="until" value="${esc(s.until)}"></label></div>` : ""}
     ${s.sticker ? `<label>Nálepka ${esc(s.sticker.kind)} — text<input data-sk="text" value="${esc(s.sticker.text || "")}"></label>
       ${s.sticker.options ? `<label>Možnosti (oddělené |)<input data-sk="options" value="${esc(s.sticker.options.join(" | "))}"></label>` : ""}
       ${s.sticker.correct !== undefined ? `<label>Správná odpověď<input data-sk="correct" value="${esc(s.sticker.correct)}"></label>` : ""}` : ""}
@@ -145,7 +150,7 @@ function draw() {
   $("#title").value = P.title;
   $("#plan").value = P.plan || ""; $("#status").value = P.status || "";
   $("#rebuild").textContent = P.template === "uhodni-hrace" || (P.kind === "story" && P.template === "kviz") ? "↻ Jiný hráč" : "↻ Jiné kluby";
-  $("#rebuild").hidden = P.kind === "story" && ["otazky", "akce", "oznameni", "nove-video"].includes(P.template);
+  $("#rebuild").hidden = P.kind === "story" && ["otazky", "akce", "oznameni", "nove-video", "kod-udalost"].includes(P.template);
   const list = reel ? P.spec.scenes : P.spec.slides;
   $("#items").innerHTML = list.map(fields).join("");
   $("#items").querySelectorAll(".item").forEach((el) => {

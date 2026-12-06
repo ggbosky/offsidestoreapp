@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1796554483625">
-<link rel="stylesheet" href="viral.css?v=1796554483625">
+<link rel="stylesheet" href="app.css?v=1796566339741">
+<link rel="stylesheet" href="viral.css?v=1796566339741">
 </head>
 <body>
 <header>
@@ -59,7 +59,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796554483626"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796566339742"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -182,6 +182,11 @@
   <div id="pickClubs"></div>
   <div id="pickPlayers" hidden></div>
   <label id="pickPlanRow" class="small">Naplánovat na den (nepovinné): <input id="pickPlan" type="date"></label>
+  <div id="pickCodeRow" hidden>
+    <label class="small">Událost / svátek <select id="pickEvent"><option value="vanoce">🎄 Vánoce</option><option value="mikulas">🎅 Mikuláš</option><option value="blackfriday">🖤 Black Friday</option><option value="novyrok">🎆 Nový rok</option><option value="valentyn">❤️ Valentýn</option><option value="velikonoce">🐣 Velikonoce</option><option value="sezona">🏒 Start sezóny</option><option value="playoff">🏆 Play-off</option><option value="vlastni">✏️ Vlastní</option></select></label>
+    <div class="three"><label class="small">Sleva % <input id="pickPct" value="20" inputmode="numeric"></label><label class="small">Kód <input id="pickCode" placeholder="VANOCE20"></label><label class="small">Platí <input id="pickUntil" placeholder="do 24. 12."></label></div>
+    <p class="muted small">Kód musí existovat i v e-shopu (Shopify → Slevy) — studio ho jen ukáže.</p>
+  </div>
   <div id="pickMsgRow" hidden>
     <label class="small">Co chceš oznámit? <textarea id="pickMsg" rows="3" placeholder="např. Od pondělí posíláme objednávky do 24 h. / V pátek přidáváme nový klub Plzeň."></textarea></label>
     <label class="small">Datum nebo termín (nepovinné) <input id="pickDate" placeholder="např. pátek 12. 12. · 18:00"></label>
@@ -191,8 +196,8 @@
   <div class="row"><button id="pickGo" class="pill red">Vytvořit</button><button id="pickCancel" class="pill ghost">Zrušit</button></div>
 </dialog>
 <div id="toast"></div>
-<script src="viral.js?v=1796554483625"></script>
-<script type="module" src="local/local-api.js?v=1796554483625"></script>
-<script type="module" src="app.js?v=1796554483625"></script>
+<script src="viral.js?v=1796566339741"></script>
+<script type="module" src="local/local-api.js?v=1796566339741"></script>
+<script type="module" src="app.js?v=1796566339741"></script>
 </body>
 </html>
