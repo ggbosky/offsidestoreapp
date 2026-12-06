@@ -1,9 +1,9 @@
-import { playerSVG } from "./player.js?v=1796323201405";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796323201405";
-import { ai, hasAI } from "./ai.js?v=1796323201405";
-import * as OSGemini from "./gemini.js?v=1796323201405";
+import { playerSVG } from "./player.js?v=1796539702641";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796539702641";
+import { ai, hasAI } from "./ai.js?v=1796539702641";
+import * as OSGemini from "./gemini.js?v=1796539702641";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796323201405";
+import { initTools, refreshTools } from "./tools.js?v=1796539702641";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.

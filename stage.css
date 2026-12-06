@@ -78,3 +78,5 @@ html, body { background: #000; overflow: hidden; }
 .wipe { position: absolute; top: -300px; bottom: -300px; left: 140px; width: 800px; z-index: 5; pointer-events: none;
   background: linear-gradient(90deg, #fff 0 22px, #E30613 22px calc(100% - 60px), #0d0d0f calc(100% - 60px)); }
 .fill { transform-origin: 50% 45%; }
+.safe { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; }
+.cutflash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 4; }

@@ -5,7 +5,7 @@
 // clip we know exactly where every scene starts → picture and voice stay in sync to the frame.
 // Clips are trimmed, lightly tightened and joined with short breaths into one WAV.
 const KEY = "offside-gemini-key";
-const SR = 24000, BREATH = 0.14;
+const SR = 24000, BREATH = 0.08; // short breath between lines → snappy, TikTok pace
 
 function apiKey() {
   let k = "";

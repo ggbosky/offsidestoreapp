@@ -96,7 +96,7 @@ const GUESS = {
   count(s, H) {
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
       <div class="abs it t" style="left:70px;top:390px;text-align:center">${accent(s.text)}</div>
-      <div class="abs it gnum" style="left:0;right:0;top:720px;text-align:center;font-size:400px;line-height:1">3</div>
+      <div class="abs it gnum" style="left:90px;right:90px;top:720px;text-align:center;font-size:400px;line-height:1">3</div>
       <div class="abs" style="left:0;right:0;top:1340px;text-align:center"><span class="chip w">${esc(s.sub || "Napiš jméno do komentářů")}</span></div></div>`);
     const num = el.querySelector(".gnum");
     return { el, after() { fit(el.querySelector(".t"), 940, 200, 150); },
@@ -152,13 +152,18 @@ const SCENES = {
   fact(s) {
     const it = s.item ? item(s.item) : null;
     const el = h(`<div class="fill">${dark()}
-      ${it ? `<div class="photo" style="bottom:690px;background-image:url('${it.image}')"></div><div class="abs" style="left:0;right:0;top:760px;height:480px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.75) 55%,#000)"></div>` : ""}
-      <div class="abs txt" style="left:70px;right:70px;top:${it ? 1170 : 620}px">
-        ${s.num ? `<div class="it red" style="font-size:120px;margin-bottom:24px">0${s.num}</div>` : ""}
+      ${it ? `<div class="photo" style="bottom:840px;background-image:url('${it.image}')"></div><div class="abs" style="left:0;right:0;top:610px;height:480px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.75) 55%,#000)"></div>` : ""}
+      <div class="abs txt" style="left:70px;right:70px;top:${it ? 1010 : 620}px">
+        ${s.num ? `<div class="it red" style="font-size:92px;margin-bottom:12px">0${s.num}</div>` : ""}
         <div class="it hl" style="font-size:104px">${accent(s.text)}</div>
         <div class="sb" style="font:600 46px/1.3 Montserrat;margin-top:30px;max-width:${it ? 560 : 940}px;opacity:.92">${esc(s.sub || "")}</div></div></div>`);
     const ph = el.querySelector(".photo"), txt = el.querySelector(".txt");
-    return { el, after() { fit(el.querySelector(".hl"), 940, 340, 104); },
+    return { el, after() {
+        fit(el.querySelector(".hl"), 940, 340, 104);
+        // keep the whole text block inside the safe zone (design bottom 1600): shrink the subtitle if needed
+        const sb = el.querySelector(".sb"); let fs = 46;
+        while (txt.offsetTop + txt.offsetHeight > 1600 && fs > 30) { fs -= 2; sb.style.fontSize = fs + "px"; }
+      },
       draw(lt, dur) {
         if (ph) ph.style.transform = `scale(${1.15 - 0.12 * (lt / dur)})`;
         const p = ease(lt / 0.35); txt.style.transform = `translateY(${(1 - p) * 120}px)`; txt.style.opacity = p;
@@ -189,7 +194,7 @@ const SCENES = {
     const el = h(`<div class="fill">${dark()}<div class="lw abs" style="left:0;right:0;top:640px">${laceHTML(s.text, s.color || "#E30613")}</div>
       <div class="abs" style="left:0;right:0;top:900px;text-align:center"><span class="chip w price">290 Kč</span></div></div>`);
     const chs = [...el.querySelectorAll(".ch")], price = el.querySelector(".price"), lace = el.querySelector(".lace");
-    return { el, after() { const w = lace.offsetWidth; if (w > 1020) lace.style.transform = `translateX(-50%) scale(${1020 / w})`; },
+    return { el, after() { const w = lace.offsetWidth; if (w > 930) lace.style.transform = `translateX(-50%) scale(${930 / w})`; },
       draw(lt) {
         let n = 0;
         chs.forEach((c, i) => { const t0 = 0.15 + i * 0.3; const p = back((lt - t0) / 0.3); if (lt >= t0) n++;
@@ -219,7 +224,7 @@ const SCENES = {
   cta(s) {
     const shop = plain(s.text).replace(/\.cz$/i, "");
     const el = h(`<div class="fill">${dark()}
-      <svg viewBox="0 0 74 92" class="abs big" style="left:465px;top:230px;width:150px;height:186px"><circle cx="10" cy="58" r="10" fill="#fff"/><rect x="30" y="0" width="14" height="92" rx="3" fill="#fff"/><circle cx="64" cy="20" r="10" fill="#E30613"/></svg>
+      <svg viewBox="0 0 74 92" class="abs big" style="left:465px;top:250px;width:150px;height:186px"><circle cx="10" cy="58" r="10" fill="#fff"/><rect x="30" y="0" width="14" height="92" rx="3" fill="#fff"/><circle cx="64" cy="20" r="10" fill="#E30613"/></svg>
       <div class="abs" style="left:0;right:0;top:510px;text-align:center"><div class="shop">${CART}<span>${esc(shop)}<b>.CZ</b></span></div></div>
       <div class="abs it sb" style="left:60px;right:60px;top:700px;text-align:center;font-size:64px">${accent(s.sub || "")}</div>
       <div class="abs" style="left:0;right:0;top:815px;text-align:center"><span class="chip w">${SPEC?.keyword ? `💬 NAPIŠ ${esc(SPEC.keyword)} DO KOMENTÁŘŮ` : "Odkaz máš v profilu ↗"}</span></div></div>`);
@@ -252,21 +257,32 @@ function timeline(spec, voice) {
   return { scenes: out, total: out[out.length - 1].end, off };
 }
 
+// Safe zone for Instagram Reels + TikTok UI (top bar, bottom caption, right action rail):
+// every reel's foreground (texts, cards, avatar, captions, bubble) lives in a layer that maps the design
+// area x 60–1020 / y 230–1610 into x 60–915 / y 250–1480. Backgrounds (photos, pattern, gradients) stay full-bleed.
+const SAFE = { s: 0.891 }; SAFE.tx = 60 * (1 - SAFE.s); SAFE.ty = 250 - 230 * SAFE.s;
+const safeLayer = () => { const d = h(`<div class="safe"></div>`); d.style.transform = `translate(${SAFE.tx}px,${SAFE.ty}px) scale(${SAFE.s})`; return d; };
+const isBg = (c) => c.matches(".darkpat, .studio, .photo, .glow, .flash") ||
+  (!c.textContent.trim() && !c.querySelector("svg, .pav, .lace, .ch, div[style*='background-image']") && /gradient/.test(c.getAttribute("style") || ""));
+function safeWrap(el) { const box = safeLayer(); [...el.children].forEach((c) => { if (!isBg(c)) box.appendChild(c); }); el.appendChild(box); }
+
 window.loadReel = async (spec, catalog, voice) => {
   CAT = catalog; SPEC = spec;
   stage.className = "";
   stage.innerHTML = "";
   await document.fonts.ready;
   const tl = timeline(spec, voice);
-  const scenes = spec.scenes.map((s) => { const sc = (SCENES[s.type] || SCENES.hook)(s); sc.el.style.display = "none"; stage.appendChild(sc.el); return sc; });
+  const scenes = spec.scenes.map((s) => { const sc = (SCENES[s.type] || SCENES.hook)(s); safeWrap(sc.el); sc.el.style.display = "none"; stage.appendChild(sc.el); return sc; });
   const wipe = h(`<div class="wipe"></div>`); stage.appendChild(wipe);
+  const flash = h(`<div class="cutflash"></div>`); stage.appendChild(flash);
   stage.insertAdjacentHTML("beforeend", LOGO.replace('class="logo"', 'class="logo reel"'));
-  const cap = h(`<div class="cap" style="top:1250px"></div>`); stage.appendChild(cap);
-  const bubble = h(`<div class="bubble" style="display:none"></div>`); stage.appendChild(bubble);
+  const fg = safeLayer(); stage.appendChild(fg);
+  const cap = h(`<div class="cap" style="top:1250px"></div>`); fg.appendChild(cap);
+  const bubble = h(`<div class="bubble" style="display:none"></div>`); fg.appendChild(bubble);
   const masc = makeMascot("sticker"); stage.appendChild(masc);
   if (!spec.mascot?.on) masc.style.display = "none";
   scenes.forEach((sc) => { sc.el.style.display = ""; sc.after?.(); sc.el.style.display = "none"; });
-  R = { spec, tl, scenes, cap, bubble, masc, voice, wipe, last: -1 };
+  R = { spec, tl, scenes, cap, bubble, masc, voice, wipe, flash, last: -1 };
   return { total: tl.total, scenes: tl.scenes };
 };
 
@@ -299,22 +315,25 @@ function boxOf(el, root) {
   return { x, y, w: el.offsetWidth, h: el.offsetHeight };
 }
 function placeCaption(cap, sceneEl, pref, key) {
+  const root = sceneEl.querySelector(".safe") || stage;
   if (R.capKey === key) { cap.style.top = R.capTop + "px"; if (R.capTop < 0) cap.style.display = "none"; return; }
   const sr = stage.getBoundingClientRect(), k = stage.offsetWidth / sr.width;
   const obs = [...sceneEl.querySelectorAll(OBST)].filter((e) => !e.closest(".pat")).map((e) => {
-    if (e.offsetParent !== undefined) return e.offsetParent && e.offsetWidth ? boxOf(e, stage) : null;
-    const r = e.getBoundingClientRect(); return r.width ? { x: (r.left - sr.left) * k, y: (r.top - sr.top) * k, w: r.width * k, h: r.height * k } : null; // SVG
+    if (e.offsetParent !== undefined) return e.offsetParent && e.offsetWidth ? boxOf(e, root) : null;
+    const r = e.getBoundingClientRect(); if (!r.width) return null; // SVG: screen → design coordinates of the safe layer
+    return { x: ((r.left - sr.left) * k - SAFE.tx) / SAFE.s, y: ((r.top - sr.top) * k - SAFE.ty) / SAFE.s, w: r.width * k / SAFE.s, h: r.height * k / SAFE.s };
   }).filter(Boolean);
   const m = R.masc, b = R.bubble, cta = sceneEl === R.scenes[R.spec.scenes.findIndex((x) => x.type === "cta")]?.el;
   const mw = cta ? 660 : 400; // resting size/place, not mid-animation
-  if (m.style.display !== "none") obs.push({ x: cta ? 210 : 660, y: 1920 - mw * 700 / 640 + 40, w: mw, h: mw * 700 / 640 });
-  if (b.style.display !== "none") obs.push(boxOf(b, stage));
-  obs.push({ x: 0, y: 0, w: 1080, h: 300 }); // logo + Instagram header zone
+  const toD = (x, y, w, hh) => ({ x: (x - SAFE.tx) / SAFE.s, y: (y - SAFE.ty) / SAFE.s, w: w / SAFE.s, h: hh / SAFE.s });
+  if (m.style.display !== "none") obs.push(toD(cta ? 210 : 660, 1920 - mw * 700 / 640 + 40, mw, mw * 700 / 640));
+  if (b.style.display !== "none") obs.push(boxOf(b, b.offsetParent));
+  obs.push(toD(0, 0, 1080, 345)); // logo + top bar
   cap.style.top = pref + "px";
   const h = cap.offsetHeight, x0 = 60, x1 = 1020, pad = 18;
-  const free = (top) => top + h < 1700 && obs.every((o) => o.x + o.w < x0 || o.x > x1 || top + h + pad <= o.y || top >= o.y + o.h + pad);
+  const free = (top) => top + h < 1610 && obs.every((o) => o.x + o.w < x0 || o.x > x1 || top + h + pad <= o.y || top >= o.y + o.h + pad);
   const cands = [pref]; for (let d = 40; d < 1400; d += 40) cands.push(pref + d, pref - d);
-  const top = cands.find((c) => c >= 300 && free(c));
+  const top = cands.find((c) => c >= 240 && free(c));
   R.capKey = key; R.capTop = top ?? -1;
   if (top == null) cap.style.display = "none"; else cap.style.top = top + "px";
 }
@@ -329,7 +348,15 @@ window.renderAt = (t) => {
   const pat = scenes[i].el.querySelector(".pat"); if (pat) pat.style.transform = `rotate(-28deg) translateX(${-60 - t * 38}px)`;
   // transitions: each scene punches in, a red diagonal wipe covers the cut (±0.17 s)
   const punch = 1 - ease(lt / 0.28);
-  scenes[i].el.style.transform = punch > 0.001 && i > 0 ? `scale(${1 + 0.07 * punch})` : "";
+  // energy: pulse on every beat of the 128 BPM bed, shake on the hook / reveal hit
+  const beatPh = (t % (60 / 128)) / (60 / 128), pulse = spec.music !== false ? 0.016 * Math.exp(-beatPh * 9) : 0;
+  const hit = (s.type === "hook" || s.type === "ghook" || s.type === "greveal") && lt < 0.3 ? (1 - lt / 0.3) : 0;
+  const sx = hit ? Math.sin(t * 97) * 14 * hit : 0, sy = hit ? Math.cos(t * 83) * 10 * hit : 0;
+  const sc = 1 + (i > 0 ? 0.07 * punch : 0) + pulse;
+  scenes[i].el.style.transform = sc !== 1 || hit ? `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${sc.toFixed(4)})` : "";
+  // white flash right after every cut
+  const since = i > 0 ? t - tl.scenes[i].start : 9;
+  R.flash.style.opacity = since >= 0 && since < 0.12 ? String(0.32 * (1 - since / 0.12)) : "0";
   let wd = null;
   for (let k = 1; k < tl.scenes.length; k++) { const d = t - tl.scenes[k].start; if (Math.abs(d) < 0.17) { wd = d; break; } }
   R.wipe.style.display = wd == null ? "none" : "";

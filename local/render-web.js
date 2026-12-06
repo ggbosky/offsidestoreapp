@@ -10,7 +10,7 @@ const FPS = 30, SR = 48000;
 async function openStage(height) {
   const f = document.createElement("iframe");
   Object.assign(f.style, { position: "fixed", left: "-20000px", top: "0", width: "1080px", height: height + "px", border: "0" });
-  f.src = "stage.html?v=1796323201404";
+  f.src = "stage.html?v=1796539702641";
   document.body.appendChild(f);
   await new Promise((ok) => f.addEventListener("load", ok, { once: true }));
   const w = f.contentWindow;
@@ -83,24 +83,51 @@ function makeRaster(stage, css, width, height) {
 // ticks on the countdown, a drop + impact on the reveal.
 const rnd = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2147483648) - 1;
 
+// Energetic short-form bed, 128 BPM (the stage pulses on the same grid): four-on-the-floor kick, clap,
+// 16th hats with open hats on the off-beats, off-beat bass and detuned-saw chord stabs that pump against the kick
+// (sidechain feel), a snare fill at the end of every 4-bar phrase, a riser + drop-out into the reveal.
+export const BPM = 128;
 function beat(total, scenes) {
-  const n = Math.ceil(total * SR), out = new Float32Array(n), noise = rnd(99);
-  const spb = 0.5, BASS = [55, 43.65, 65.41, 49]; // Am – F – C – G, one bar each
-  const reveal = scenes.find((s) => s.type === "greveal"), count = scenes.find((s) => s.type === "gcount");
-  const add = (at, len, fn) => { const a = Math.floor(at * SR); for (let i = 0; i < len * SR && a + i < n; i++) out[a + i] += fn(i / SR); };
+  const n = Math.ceil(total * SR), L = new Float32Array(n), Rr = new Float32Array(n), noise = rnd(99);
+  const spb = 60 / BPM, s16 = spb / 4;
+  const CH = [[110, 130.81, 164.81], [87.31, 110, 130.81], [130.81, 164.81, 196], [98, 123.47, 146.83]]; // Am F C G
+  const reveal = scenes.find((x) => x.type === "greveal"), count = scenes.find((x) => x.type === "gcount");
+  const cta = scenes.find((x) => x.type === "cta");
+  const add = (buf, at, len, fn) => { const a = Math.max(0, Math.floor(at * SR)); for (let i = 0; i < len * SR && a + i < n; i++) buf[a + i] += fn(i / SR); };
+  const both = (at, len, fn, pan = 0) => { add(L, at, len, (x) => fn(x) * (1 - Math.max(0, pan))); add(Rr, at, len, (x) => fn(x) * (1 + Math.min(0, pan))); };
+  const quiet = (t) => (reveal && t >= reveal.start - 0.9 && t < reveal.start) ? 1 : 0;        // drop-out before the reveal
+  const soft = (t) => count && t >= count.start && t < count.end;                               // countdown: kick + ticks only
   for (let b = 0; b * spb < total; b++) {
-    const t = b * spb, bar = Math.floor(b / 4), inBar = b % 4;
-    if (reveal && t >= reveal.start - 0.75 && t < reveal.start) continue;      // drop out before the reveal
-    const soft = count && t >= count.start && t < count.end;                   // countdown: only kick + ticks
+    const t = b * spb, bar = Math.floor(b / 4), inBar = b % 4, phraseEnd = bar % 4 === 3 && inBar === 3;
+    if (quiet(t)) continue;
+    // kick: pitch-swept sine + click
     let ph = 0;
-    add(t, 0.32, (x) => { ph += (2 * Math.PI * (45 + 90 * Math.exp(-x * 30))) / SR; return Math.sin(ph) * Math.exp(-x * 11) * 0.9; });
-    if (soft) continue;
-    if (inBar === 1 || inBar === 3) add(t, 0.2, (x) => (noise() * 0.55 + Math.sin(2 * Math.PI * 185 * x) * 0.3) * Math.exp(-x * 22));
-    for (const off of [0, 0.25]) { let prev = 0; add(t + off, 0.05, (x) => { const v = noise(); const hp = v - prev; prev = v; return hp * 0.16 * Math.exp(-x * 90); }); }
-    const f = BASS[bar % 4];
-    for (const off of [0, 0.25]) add(t + off, 0.22, (x) => Math.tanh(Math.sin(2 * Math.PI * f * x) * 2.5) * 0.32 * Math.exp(-x * 7));
+    both(t, 0.3, (x) => { ph += (2 * Math.PI * (48 + 130 * Math.exp(-x * 38))) / SR; return Math.sin(ph) * Math.exp(-x * 9) * 0.95 + (x < 0.004 ? 0.4 * (1 - x / 0.004) : 0); });
+    if (soft(t)) continue;
+    // clap on 2 & 4 (three quick noise bursts + short tail)
+    if (inBar === 1 || inBar === 3) for (const o of [0, 0.011, 0.022]) { let p = 0; both(t + o, 0.18, (x) => { const v = noise(); const hp = v - p; p = v; return hp * 0.42 * Math.exp(-x * (o === 0.022 ? 16 : 60)); }, 0); }
+    // hats: 16ths, open hat on the off-beat
+    for (let k = 0; k < 4; k++) {
+      const open = k === 2, at = t + k * s16; let p = 0;
+      both(at, open ? 0.16 : 0.035, (x) => { const v = noise(); const hp = v - p; p = v; return hp * (open ? 0.17 : k % 2 ? 0.09 : 0.06) * Math.exp(-x * (open ? 18 : 120)); }, open ? 0.25 : -0.2);
+    }
+    // off-beat bass (8th after the kick), pumping
+    const ch = CH[bar % 4], root = ch[0] / 2;
+    let bp = 0; both(t + spb / 2, spb / 2, (x) => { bp += (2 * Math.PI * root) / SR; return Math.tanh(Math.sin(bp) * 3 + 0.5 * Math.sin(bp * 2)) * 0.34 * Math.min(1, x / 0.01) * Math.exp(-x * 3); });
+    // detuned-saw chord stab on the off-beat, pumping against the kick
+    for (const [f, pan] of ch.map((f, i) => [f * 2, [-0.35, 0, 0.35][i]])) for (const det of [-0.006, 0.006]) {
+      let sp = Math.random(), lp = 0;
+      both(t + spb / 2, spb * 0.45, (x) => { sp = (sp + (f * (1 + det)) / SR) % 1; const saw = 2 * sp - 1; lp += 0.18 * (saw - lp); return lp * 0.06 * Math.exp(-x * 5); }, pan);
+    }
+    // snare fill at the end of each 4-bar phrase
+    if (phraseEnd) for (let k = 0; k < 4; k++) { let p = 0; both(t + k * s16, 0.09, (x) => { const v = noise(); const hp = v - p; p = v; return (hp * 0.3 + Math.sin(2 * Math.PI * 200 * x) * 0.15) * (0.5 + k * 0.17) * Math.exp(-x * 30); }); }
   }
-  return out;
+  // riser into the reveal (and into the CTA when there is no reveal)
+  const target = reveal || cta;
+  if (target && target.start > 2) { let lp = 0; both(target.start - 1.6, 1.6, (x) => { const k = x / 1.6; lp += (0.02 + 0.5 * k * k) * (noise() - lp); return lp * 0.5 * k * k; }); }
+  // gentle glue: soft clip
+  for (let i = 0; i < n; i++) { L[i] = Math.tanh(L[i] * 1.1) * 0.9; Rr[i] = Math.tanh(Rr[i] * 1.1) * 0.9; }
+  return [L, Rr];
 }
 
 function sfx(total, scenes) {
@@ -135,14 +162,15 @@ async function soundtrack(spec, tl, voice, voiceBlob) {
     vgain = Math.min(8, 0.18 / Math.max(Math.sqrt(sum / Math.max(1, cnt)), 1e-4)); // speech at a steady level
   }
   if (spec.music !== false) {
-    const m = buf(beat(tl.total, scenes)), g = ctx.createGain(), base = vb ? 0.16 : 0.3;
+    const [bl, br] = beat(tl.total, scenes), mb = ctx.createBuffer(2, len, SR); mb.copyToChannel(bl.subarray(0, len), 0); mb.copyToChannel(br.subarray(0, len), 1);
+    const m = ctx.createBufferSource(); m.buffer = mb; const g = ctx.createGain(), base = vb ? 0.2 : 0.36;
     // sidechain-style ducking: follow the voice envelope (20 ms steps), fade in/out at the ends
     g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(base, 0.15);
     if (vb) {
       const d = vb.getChannelData(0), at = voice.at ?? 0.25, step = Math.round(vb.sampleRate * 0.02);
       for (let i = 0; i < d.length; i += step) {
         let pk = 0; for (let k = i; k < Math.min(i + step, d.length); k++) pk = Math.max(pk, Math.abs(d[k]));
-        const t = at + i / vb.sampleRate; if (t > 0.15 && t < tl.total - 0.7) g.gain.setTargetAtTime(pk > 0.02 ? base * 0.42 : base, t, 0.05);
+        const t = at + i / vb.sampleRate; if (t > 0.15 && t < tl.total - 0.7) g.gain.setTargetAtTime(pk > 0.02 ? base * 0.5 : base, t, 0.05);
       }
     }
     g.gain.setValueAtTime(base, Math.max(0.2, tl.total - 0.7)); g.gain.linearRampToValueAtTime(0, tl.total);
