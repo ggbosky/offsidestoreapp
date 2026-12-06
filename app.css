@@ -214,3 +214,4 @@ nav { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: none; }
 #viral { margin: 0 28px; }
 .diag { border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.45; background: #1d1d21; }
 .diag.ok { background: #13341f; color: #b7f5c8; } .diag.bad { background: #3b1414; color: #ffc9c9; }
+#pickList button .k { display: block; font-size: 9px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #E30613; margin-bottom: 4px; }
