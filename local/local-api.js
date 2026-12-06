@@ -1,11 +1,11 @@
 // In-browser replacement for server.mjs, used by the GitHub Pages build (no Node, no ffmpeg).
 // Same routes as the server, so public/app.js runs unchanged: projects, voice and renders live in IndexedDB.
-import { REELS, CAROUSELS, buildSpec } from "../lib/templates.mjs";
+import { REELS, CAROUSELS, STORIES, buildSpec } from "../lib/templates.mjs";
 import { caption } from "../lib/captions.mjs";
 import { PLAYERS } from "../lib/players.mjs";
-import { analyseVoice, decode } from "./align.js?v=1796539702643";
-import { geminiVoice } from "./tts.js?v=1796539702643";
-import { renderReel, renderCarousel, previewMix } from "./render-web.js?v=1796539702643";
+import { analyseVoice, decode } from "./align.js?v=1796554483628";
+import { geminiVoice } from "./tts.js?v=1796554483628";
+import { renderReel, renderCarousel, previewMix } from "./render-web.js?v=1796554483628";
 
 /* ── storage ─────────────────────────────────────────── */
 const dbp = new Promise((ok, bad) => {
@@ -50,7 +50,7 @@ async function envelopeOf(blob) {
 
 /* ── projects ────────────────────────────────────────── */
 const scriptOf = (spec) => spec.scenes.map((s) => (s.say || "").trim()).filter(Boolean).join("\n");
-const titleOf = (kind, template) => (kind === "reel" ? REELS : CAROUSELS)[template]?.name || template;
+const titleOf = (kind, template) => ({ reel: REELS, story: STORIES }[kind] || CAROUSELS)[template]?.name || template;
 const urls = new Map(); // blob → object URL, so the same blob keeps one URL
 const urlOf = (b) => { if (!b) return null; if (!urls.has(b)) urls.set(b, URL.createObjectURL(b)); return urls.get(b); };
 const blobCache = new Map(); // key → Blob (IndexedDB hands out a fresh Blob per read)
@@ -81,7 +81,7 @@ async function route(url, opts) {
   const u = new URL(url, location.href), p = u.pathname.replace(/^.*?\/api\//, "/api/"), m = (opts.method || "GET").toUpperCase();
   const b = opts.body, body = b instanceof Blob ? b : typeof b === "string" ? JSON.parse(b) : b || {};
   let r;
-  if (p === "/api/meta") return { reels: REELS, carousels: CAROUSELS, players: PLAYERS };
+  if (p === "/api/meta") return { reels: REELS, carousels: CAROUSELS, stories: STORIES, players: PLAYERS };
   if (p === "/api/catalog") return catalog();
   if (p === "/api/catalog/upload" && m === "POST") {
     const own = (await get("uploads")) || [];

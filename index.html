@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1796539702640">
-<link rel="stylesheet" href="viral.css?v=1796539702640">
+<link rel="stylesheet" href="app.css?v=1796554483625">
+<link rel="stylesheet" href="viral.css?v=1796554483625">
 </head>
 <body>
 <header>
@@ -52,14 +52,14 @@
 
 <main id="projekty" hidden>
   <aside>
-    <div class="new"><button class="pill red" data-new="reel">+ Nový reel</button><button class="pill" data-new="carousel">+ Nový carousel</button><button class="pill ghost" id="asideSettings" hidden>⚙ Nastavení (hlas)</button></div>
+    <div class="new"><button class="pill red" data-new="reel">+ Nový reel</button><button class="pill" data-new="carousel">+ Nový carousel</button><button class="pill" data-new="story">+ Nová story</button><button class="pill ghost" id="asideSettings" hidden>⚙ Nastavení (hlas)</button></div>
     <input id="search" placeholder="Hledat projekt…" autocomplete="off">
-    <div class="filters" id="filters"><button data-f="all" class="on">Vše</button><button data-f="reel">Reely</button><button data-f="carousel">Carousely</button><button data-f="plan">Plán</button><button data-f="done">Hotové</button></div>
+    <div class="filters" id="filters"><button data-f="all" class="on">Vše</button><button data-f="reel">Reely</button><button data-f="carousel">Carousely</button><button data-f="story">Stories</button><button data-f="plan">Plán</button><button data-f="done">Hotové</button></div>
     <ul id="list"></ul>
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796539702641"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796554483626"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -104,7 +104,11 @@
       </div>
     </details>
 
-    <details open><summary>Popisek a hashtagy</summary>
+    <details open id="stickBox" hidden><summary>Nálepky do Instagramu</summary>
+      <p class="muted small">Interaktivní nálepky přidáš až v Instagramu (po nahrání story: ikonka nálepky nahoře). Ve studiu je jejich místo vyznačené čárkovaně — v hotovém PNG už rámeček není.</p>
+      <div id="stickers"></div>
+    </details>
+    <details open id="capBox"><summary>Popisek a hashtagy</summary>
       <textarea id="capText" rows="8"></textarea>
       <input id="capTags" title="Instagram povoluje max. 5 hashtagů">
       <p class="muted small" id="capMore"></p>
@@ -178,12 +182,17 @@
   <div id="pickClubs"></div>
   <div id="pickPlayers" hidden></div>
   <label id="pickPlanRow" class="small">Naplánovat na den (nepovinné): <input id="pickPlan" type="date"></label>
+  <div id="pickMsgRow" hidden>
+    <label class="small">Co chceš oznámit? <textarea id="pickMsg" rows="3" placeholder="např. Od pondělí posíláme objednávky do 24 h. / V pátek přidáváme nový klub Plzeň."></textarea></label>
+    <label class="small">Datum nebo termín (nepovinné) <input id="pickDate" placeholder="např. pátek 12. 12. · 18:00"></label>
+    <p class="muted small">S Gemini klíčem z toho AI napíše úderný titulek a krátký text, jinak použiju tvůj text tak, jak je.</p>
+  </div>
   <label id="pickWordRow" class="small">Zkratka pro „Vlastní zkratka“: <input id="pickWord" value="TATA" maxlength="12"></label>
   <div class="row"><button id="pickGo" class="pill red">Vytvořit</button><button id="pickCancel" class="pill ghost">Zrušit</button></div>
 </dialog>
 <div id="toast"></div>
-<script src="viral.js?v=1796539702640"></script>
-<script type="module" src="local/local-api.js?v=1796539702640"></script>
-<script type="module" src="app.js?v=1796539702640"></script>
+<script src="viral.js?v=1796554483625"></script>
+<script type="module" src="local/local-api.js?v=1796554483625"></script>
+<script type="module" src="app.js?v=1796554483625"></script>
 </body>
 </html>

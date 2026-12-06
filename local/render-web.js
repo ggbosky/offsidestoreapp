@@ -10,7 +10,7 @@ const FPS = 30, SR = 48000;
 async function openStage(height) {
   const f = document.createElement("iframe");
   Object.assign(f.style, { position: "fixed", left: "-20000px", top: "0", width: "1080px", height: height + "px", border: "0" });
-  f.src = "stage.html?v=1796539702641";
+  f.src = "stage.html?v=1796554483626";
   document.body.appendChild(f);
   await new Promise((ok) => f.addEventListener("load", ok, { once: true }));
   const w = f.contentWindow;
@@ -262,10 +262,10 @@ export async function renderReel(spec, catalog, voice, voiceBlob, { onProgress =
 
 /* ── carousel → PNG + ZIP ────────────────────────────── */
 export async function renderCarousel(spec, catalog, { onProgress = () => {} } = {}) {
-  const W = 1080, H = 1350;
+  const W = 1080, H = spec.kind === "story" ? 1920 : 1350;
   const st = await openStage(H);
   try {
-    const n = await st.w.loadSlides(spec, catalog);
+    const n = await st.w.loadSlides(spec, catalog, { export: true });
     const css = await stageCSS(st.doc), stage = st.doc.getElementById("stage");
     const slides = [];
     for (let i = 0; i < n; i++) {
@@ -274,7 +274,7 @@ export async function renderCarousel(spec, catalog, { onProgress = () => {} } = 
       slides.push(await c.convertToBlob({ type: "image/png" }));
       onProgress((i + 1) / n);
     }
-    const zip = await zipStore(await Promise.all(slides.map(async (b, i) => [`slide-${String(i + 1).padStart(2, "0")}.png`, new Uint8Array(await b.arrayBuffer())])));
+    const zip = await zipStore(await Promise.all(slides.map(async (b, i) => [`${spec.kind === "story" ? "story" : "slide"}-${String(i + 1).padStart(2, "0")}.png`, new Uint8Array(await b.arrayBuffer())])));
     return { slides, zip };
   } finally { st.close(); }
 }

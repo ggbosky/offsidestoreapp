@@ -423,7 +423,93 @@ const mascotAt = (left, top, width, bubble, opts = {}) => {
   return frag;
 };
 
+// story safe zone: y 250–1580 (profile header above, reply bar below), x 60–1020
+const stk = (top, hh, label, l = 90, r = 90) => `<div class="stk" style="left:${l}px;right:${r}px;top:${top}px;height:${hh}px"><span>${esc(label)}</span></div>`;
+const stkLabel = (s) => s.sticker ? `Sem dej nálepku: ${s.sticker.kind}` : "";
+const SPL = () => SPEC?.slides?.find((x) => x.player)?.player || {};
+const storyAvatar = (mystery, style) => `<div class="pav${mystery ? " myst" : ""}" style="${style}">${playerSVG({ jersey: SPL().colors?.[0], trim: SPL().colors?.[1], num: SPL().num, mystery })}</div>`;
 const SLIDES = {
+  spoll(s) {
+    const [a, b] = (s.items || []).map(item);
+    const card = (it, x, rot) => `<div class="abs scard" style="left:${x}px;top:770px;transform:rotate(${rot}deg)"><div class="photo" style="background-image:url('${it.image}')"></div>
+      <div class="abs" style="left:0;right:0;bottom:26px;text-align:center"><span class="chip">${esc(it.code)}</span><div class="it" style="font-size:54px;margin-top:10px;text-shadow:0 4px 18px rgba(0,0,0,.7)">${esc(it.short)}</div></div></div>`;
+    const el = h(`<div class="fill">${dark()}<div class="glow"></div>
+      <div class="abs it t" style="left:70px;top:330px;text-align:center">${accent(s.text)}</div>
+      ${card(a, 70, -3)}${card(b, 560, 3)}<div class="abs it vs" style="left:70px;right:70px;top:1010px;text-align:center;font-size:120px">VS</div>
+      ${stk(1365, 190, stkLabel(s))}</div>`);
+    return { el, after() { fit(el.querySelector(".t"), 940, 250, 130); } };
+  },
+  squiz(s) {
+    const el = h(`<div class="fill">${dark()}<div class="glow"></div>
+      ${storyAvatar(true, "left:330px;top:290px;width:420px")}
+      <div class="abs it t" style="left:70px;top:780px;text-align:center">${accent(s.text)}</div>
+      <div class="gcard cur" style="top:960px;left:70px;right:70px;height:150px"><div class="gic">${clueIcon("career")}</div><div class="gtx"><div class="glab">NÁPOVĚDA · ${esc(s.label || "")}</div><div class="gval">${esc(s.sub || "")}</div></div></div>
+      ${stk(1160, 400, stkLabel(s))}</div>`);
+    return { el, after() { fit(el.querySelector(".t"), 940, 150, 130); fit(el.querySelector(".gval"), 760, 80, 46, 24); } };
+  },
+  sreveal(s) {
+    const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
+      <div class="abs" style="left:0;right:0;top:290px;text-align:center"><span class="chip">ODPOVĚĎ</span></div>
+      ${storyAvatar(false, "left:260px;top:400px;width:560px")}
+      <div class="abs" style="left:70px;width:940px;top:1040px;display:flex;flex-direction:column;align-items:center;gap:30px">
+        <div class="it t" style="text-align:center">${esc(plain(s.text))}</div>
+        <div style="width:880px;text-align:center;font:700 46px/1.3 Montserrat">${accent(s.sub || "")}</div>
+        <span class="chip w">Kolik z vás to dalo? 👀</span></div></div>`);
+    return { el, after() { fit(el.querySelector(".t"), 940, 240, 140); } };
+  },
+  sask(s) {
+    const el = h(`<div class="fill">${dark()}<div class="glow"></div>
+      <div class="abs it t" style="left:70px;top:360px;text-align:center">${accent(s.text)}</div>
+      <div class="abs sb" style="left:110px;right:110px;top:720px;text-align:center;font:700 46px/1.3 Montserrat;opacity:.9">${esc(s.sub || "")}</div>
+      ${stk(870, 330, stkLabel(s))}</div>`);
+    return { el, extra: () => mascotAt(720, 1250, 270, null), after() { fit(el.querySelector(".t"), 940, 320, 150); } };
+  },
+  sslider(s) {
+    const it = item(s.item);
+    const el = h(`<div class="fill">${dark()}<div class="photo" style="bottom:820px;background-image:url('${it.image}')"></div>
+      <div class="abs" style="left:0;right:0;top:640px;height:480px;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.8) 60%,#000)"></div>
+      <div class="abs it t" style="left:70px;top:1000px;text-align:center;text-shadow:0 6px 30px rgba(0,0,0,.7)">${accent(s.text)}</div>
+      ${stk(1300, 220, stkLabel(s))}</div>`);
+    return { el, after() { fit(el.querySelector(".t"), 940, 260, 130); } };
+  },
+  snew(s) {
+    const it = item(s.item);
+    const el = h(`<div class="fill">${studio()}
+      <div class="abs" style="left:0;right:0;top:280px;text-align:center"><span class="chip" style="font-size:56px;padding:18px 40px">✨ ${esc(s.text)}</span></div>
+      <div class="abs" style="left:150px;top:430px;width:780px;height:820px;border-radius:30px;overflow:hidden;transform:rotate(-2deg);box-shadow:0 40px 80px rgba(0,0,0,.45);border:10px solid #fff">
+        <div class="photo" style="background-image:url('${it.image}')"></div>
+        <div class="abs" style="left:28px;bottom:28px"><span class="chip">${esc(it.code || "")}</span></div></div>
+      <div class="abs sb" style="left:70px;right:70px;top:1300px;text-align:center;font:900 italic 56px Montserrat;text-transform:uppercase">${esc(s.sub || "")}</div>
+      ${stk(1410, 150, stkLabel(s), 240, 240)}</div>`);
+    return { el, after() { fit(el.querySelector(".sb"), 940, 80, 56, 30); } };
+  },
+  spromo(s) {
+    const el = h(`<div class="fill">${dark()}<div class="glow"></div>
+      <div class="abs it t" style="left:70px;top:330px;text-align:center">${accent(s.text)}</div>
+      <div class="ticket" style="top:620px"><div style="font:800 44px Montserrat;letter-spacing:.18em;opacity:.8">SLEVOVÝ KÓD</div>
+        <div class="it" style="font-size:150px;margin:26px 0">${esc(SPEC?.code || "OFFSIDE15")}</div>
+        <div style="font:600 42px Montserrat;opacity:.9">${esc(s.sub || "")}</div></div>
+      ${stk(1300, 230, stkLabel(s))}</div>`);
+    return { el, after() { fit(el.querySelector(".t"), 940, 240, 150); } };
+  },
+  sannounce(s) {
+    const el = h(`<div class="fill">${dark()}<div class="glow"></div>
+      <div class="abs" style="left:0;right:0;top:300px;text-align:center"><span class="chip">📣 OZNÁMENÍ</span></div>
+      <div class="abs" style="left:70px;width:940px;top:440px;display:flex;flex-direction:column;align-items:center;gap:40px">
+        <div class="it t" style="text-align:center">${accent(s.text)}</div>
+        <div class="sb" style="width:880px;text-align:center;font:700 48px/1.32 Montserrat">${esc(s.sub || "")}</div>
+        ${s.date ? `<span class="chip w">📅 ${esc(s.date)}</span>` : ""}</div></div>`);
+    return { el, extra: () => mascotAt(720, 1250, 270, null), after() {
+      fit(el.querySelector(".t"), 940, 360, 150); const sb = el.querySelector(".sb"); let fs = 48;
+      while (sb.parentElement.offsetTop + sb.parentElement.offsetHeight > 1230 && fs > 30) { fs -= 2; sb.style.fontSize = fs + "px"; } } };
+  },
+  snewpost(s) {
+    const el = h(`<div class="fill">${dark()}<div class="glow"></div>
+      <div class="abs it t" style="left:70px;top:290px;text-align:center">${accent(s.text)}</div>
+      <div class="abs sb" style="left:70px;right:70px;top:520px;text-align:center;font:700 44px Montserrat;opacity:.9">${esc(s.sub || "")}</div>
+      ${stk(640, 920, stkLabel(s), 200, 200)}</div>`);
+    return { el, after() { fit(el.querySelector(".t"), 940, 200, 130); } };
+  },
   gcover(s) { const g = GUESS.hook(s, 1350); g.draw(3); return { el: g.el, extra: () => mascotAt(790, 1070, 250, s.bubble), after: g.after }; },
   gclue(s) { const g = GUESS.clue(s, 1350); return { el: g.el, after() { g.after(); g.draw(3, 3); } }; },
   greveal(s) { const g = GUESS.reveal(s, 1350); return { el: g.el, after() { g.after(); g.draw(3); } }; },
@@ -486,9 +572,9 @@ const SLIDES = {
   },
 };
 
-window.loadSlides = async (spec, catalog) => {
+window.loadSlides = async (spec, catalog, opts = {}) => {
   CAT = catalog; SPEC = spec;
-  stage.className = "slide";
+  stage.className = spec.kind === "story" ? "slide story" + (opts.export ? " export" : "") : "slide";
   await document.fonts.ready;
   C = { spec };
   return spec.slides.length;
@@ -498,7 +584,7 @@ window.showSlide = async (i) => {
   stage.innerHTML = "";
   const sl = (SLIDES[s.type] || SLIDES.cover)(s);
   stage.appendChild(sl.el);
-  stage.insertAdjacentHTML("beforeend", LOGO);
+  if (C.spec.kind !== "story") stage.insertAdjacentHTML("beforeend", LOGO); // stories show the account avatar in the header anyway
   if (C.spec.mascot?.on && sl.extra) sl.extra().forEach((n) => stage.appendChild(n));
   sl.after?.();
   await window.preload();

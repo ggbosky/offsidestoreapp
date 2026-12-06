@@ -1,9 +1,9 @@
-import { playerSVG } from "./player.js?v=1796539702641";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796539702641";
-import { ai, hasAI } from "./ai.js?v=1796539702641";
-import * as OSGemini from "./gemini.js?v=1796539702641";
+import { playerSVG } from "./player.js?v=1796554483626";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796554483626";
+import { ai, hasAI } from "./ai.js?v=1796554483626";
+import * as OSGemini from "./gemini.js?v=1796554483626";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796539702641";
+import { initTools, refreshTools } from "./tools.js?v=1796554483626";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -24,6 +24,7 @@ const frame = $("#frame");
 const post = (m) => frame.contentWindow.postMessage(m, "*");
 const TYPE = { hook: "Háček", product: "Produkt", fact: "Fakt", quiz: "Kvíz", letters: "Písmena", poll: "Anketa", code: "Slevový kód", cta: "Výzva",
   cover: "Obálka", grid: "Mřížka", promo: "Promo", comment: "Komentáře",
+  spoll: "Anketa", squiz: "Kvíz", sreveal: "Odpověď", sask: "Otázky", sslider: "Posuvník", snew: "Novinka", spromo: "Akce", sannounce: "Oznámení", snewpost: "Nové video",
   ghook: "Úvod", gclue: "Nápověda", gcount: "Odpočet", greveal: "Odhalení", gcover: "Obálka" };
 let LIST = [], FILTER = "all";
 
@@ -47,7 +48,7 @@ async function loadList() {
   const show = LIST.filter((p) => (!q || p.title.toLowerCase().includes(q)) &&
     (FILTER === "all" || p.kind === FILTER || (FILTER === "plan" && p.plan) || (FILTER === "done" && (p.outputs || p.status))));
   if (FILTER === "plan") show.sort((a, b) => a.plan.localeCompare(b.plan));
-  $("#list").innerHTML = show.map((p) => `<li data-id="${p.id}" class="${P?.id === p.id ? "on" : ""}"><span class="k">${p.kind === "reel" ? "REEL" : "CAROUSEL"}${p.outputs ? " · ✓" : ""}</span>${p.plan ? `<span class="when">📅 ${fmtDay(p.plan)}</span>` : ""}
+  $("#list").innerHTML = show.map((p) => `<li data-id="${p.id}" class="${P?.id === p.id ? "on" : ""}"><span class="k">${KL(p.kind)}${p.outputs ? " · ✓" : ""}</span>${p.plan ? `<span class="when">📅 ${fmtDay(p.plan)}</span>` : ""}
     ${esc(p.title)}<small>${new Date(p.updated).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })} · ${stOf(p)[1]}</small></li>`).join("") || `<li class="muted">${LIST.length ? "Nic neodpovídá." : "Zatím nic."}</li>`;
   $("#list").querySelectorAll("li[data-id]").forEach((li) => li.onclick = () => open(li.dataset.id));
   if (!$("#dashboard").hidden) drawDash();
@@ -62,14 +63,17 @@ async function open(id) { P = await api("/api/projects/" + id); stop(); slide = 
 let pick = null;
 const usedPlayers = () => LIST.map((p) => p.player).filter(Boolean);
 function openPicker(kind, preset = {}) {
-  const T = kind === "reel" ? META.reels : META.carousels;
+  const T = { reel: META.reels, carousel: META.carousels, story: META.stories }[kind];
   pick = { kind, template: preset.template || Object.keys(T)[0], items: [], player: preset.player || "" };
-  $("#pickTitle").textContent = kind === "reel" ? "Nový reel" : "Nový carousel";
+  $("#pickTitle").textContent = { reel: "Nový reel", carousel: "Nový carousel", story: "Nová story" }[kind];
+  $("#pickMsg").value = ""; $("#pickDate").value = "";
   $("#pickPlan").value = preset.plan || "";
   const drawPick = () => {
-    $("#pickList").innerHTML = Object.entries(T).map(([k, v]) => `<button data-t="${k}" class="${pick.template === k ? "on" : ""}">${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join("");
+    $("#pickList").innerHTML = Object.entries(T).map(([k, v]) => `<button data-t="${k}" class="${pick.template === k ? "on" : ""}">${v.group ? `<span class="k">${esc(v.group)}</span>` : ""}${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join("");
     $("#pickList").querySelectorAll("button").forEach((x) => x.onclick = () => { pick.template = x.dataset.t; drawPick(); });
-    const guess = pick.template === "uhodni-hrace", used = usedPlayers();
+    const guess = pick.template === "uhodni-hrace" || (kind === "story" && pick.template === "kviz"), used = usedPlayers();
+    $("#pickMsgRow").hidden = !(kind === "story" && pick.template === "oznameni");
+    $("#pickClubs").previousElementSibling.hidden = kind === "story" && ["otazky", "akce", "oznameni", "nove-video"].includes(pick.template);
     $("#pickClubs").hidden = guess; $("#pickPlayers").hidden = !guess;
     $("#pickHint").textContent = guess ? "Hráč (bez výběru = náhodný, kterého jsi ještě nepoužil):" : "Kluby (nepovinné — jinak se vyberou náhodně):";
     $("#pickPlayers").innerHTML = [["", "🎲 Náhodný", "nepoužitý"], ...Object.entries(META.players).map(([k, v]) => [k, v.name, `#${v.num} · ${v.nation}${used.includes(k) ? " · použit" : ""}`]), ["custom", "✏️ Vlastní hráč", "vyplníš sám"]]
@@ -79,6 +83,7 @@ function openPicker(kind, preset = {}) {
     $("#pickClubs").querySelectorAll("button").forEach((x) => x.onclick = () => {
       const i = pick.items.indexOf(x.dataset.i); i >= 0 ? pick.items.splice(i, 1) : pick.items.push(x.dataset.i); drawPick(); });
     $("#pickWordRow").hidden = pick.template !== "vlastni";
+    if (kind === "story" && ["otazky", "akce", "oznameni", "nove-video"].includes(pick.template)) { $("#pickClubs").hidden = true; $("#pickPlayers").hidden = true; }
   };
   drawPick();
   $("#picker").showModal();
@@ -91,7 +96,21 @@ async function createProject(body, plan) {
 document.querySelectorAll("[data-new]").forEach((b) => b.onclick = () => openPicker(b.dataset.new));
 $("#pickCancel").onclick = () => $("#picker").close();
 $("#pickGo").onclick = () => busy($("#pickGo"), async () => {
-  P = await createProject({ ...pick, word: $("#pickWord").value }, $("#pickPlan").value);
+  const extra = {};
+  if (pick.kind === "story" && pick.template === "oznameni") {
+    const msg = $("#pickMsg").value.trim(); if (!msg) throw new Error("Napiš, co chceš oznámit");
+    extra.message = msg; extra.date = $("#pickDate").value.trim();
+    if (hasAI()) {
+      toast("AI píše oznámení…");
+      try {
+        const j = await ai(`Udělej z tohohle oznámení Instagram story pro Offside Store: „${msg}“${extra.date ? ` (termín: ${extra.date})` : ""}.
+Vrať JSON {"title":"...","sub":"..."}: title = úderný titulek VELKÝMI PÍSMENY, max 5 slov, jedno klíčové slovo v *hvězdičkách*; sub = 1–2 krátké věty, tykání, konkrétně, max 140 znaků, nic nevymýšlej.`, { json: true, temperature: 0.7 });
+        if (j.title) extra.title = j.title; if (j.sub) extra.message = j.sub;
+      } catch (e) { toast("AI: " + e.message); }
+    } else extra.title = "DŮLEŽITÉ *OZNÁMENÍ*";
+  }
+  P = await createProject({ ...pick, word: $("#pickWord").value, ...extra }, $("#pickPlan").value);
+  if (extra.title && extra.title !== "DŮLEŽITÉ *OZNÁMENÍ*") { const t = "Oznámení — " + extra.title.replace(/\*/g, "").toLowerCase().replace(/^./, (c) => c.toUpperCase()); P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: t } }); }
   $("#picker").close(); slide = 0; tNow = 1; goTab("projekty"); draw(); loadList();
 });
 
@@ -108,6 +127,10 @@ const fields = (s, i) => {
     ${s.item !== undefined ? `<label>Produkt<select data-k="item">${opt(s.item)}</select></label>` : ""}
     ${i === 0 && (HOOKS[P.template] || COVERS[P.template]) ? `<button class="alt" data-alt="hook">🎣 Jiný hook</button>` : ""}
     ${s.type === "cta" || (!isReel && i === list.length - 1 && s.bubble !== undefined) ? `<label>Cíl výzvy<select data-goal>${`<option value="">— vyber —</option>` + Object.entries(GOALS).map(([k, g]) => `<option value="${k}">${g.name}: ${esc(isReel ? g.say : g.bubble)}</option>`).join("")}</select></label>` : ""}
+    ${s.date !== undefined ? `<label>Datum / termín<input data-k="date" value="${esc(s.date)}"></label>` : ""}
+    ${s.sticker ? `<label>Nálepka ${esc(s.sticker.kind)} — text<input data-sk="text" value="${esc(s.sticker.text || "")}"></label>
+      ${s.sticker.options ? `<label>Možnosti (oddělené |)<input data-sk="options" value="${esc(s.sticker.options.join(" | "))}"></label>` : ""}
+      ${s.sticker.correct !== undefined ? `<label>Správná odpověď<input data-sk="correct" value="${esc(s.sticker.correct)}"></label>` : ""}` : ""}
     ${P.spec.keyword && (s.type === "cta" || (!isReel && i === list.length - 1 && s.bubble !== undefined)) ? `<label>Klíčové slovo do komentářů (odkaz pak pošleš do DM)<input data-kw value="${esc(P.spec.keyword)}"></label>` : ""}
     ${s.type === "greveal" && P.spec.player ? `<div class="three"><label>Číslo dresu<input data-pk="num" value="${esc(P.spec.player.num)}"></label>
       <label>Barva dresu<input data-pk="c0" type="color" value="${esc(P.spec.player.colors?.[0] || "#E30613")}"></label>
@@ -121,7 +144,8 @@ function draw() {
   const reel = P.kind === "reel";
   $("#title").value = P.title;
   $("#plan").value = P.plan || ""; $("#status").value = P.status || "";
-  $("#rebuild").textContent = P.template === "uhodni-hrace" ? "↻ Jiný hráč" : "↻ Jiné kluby";
+  $("#rebuild").textContent = P.template === "uhodni-hrace" || (P.kind === "story" && P.template === "kviz") ? "↻ Jiný hráč" : "↻ Jiné kluby";
+  $("#rebuild").hidden = P.kind === "story" && ["otazky", "akce", "oznameni", "nove-video"].includes(P.template);
   const list = reel ? P.spec.scenes : P.spec.slides;
   $("#items").innerHTML = list.map(fields).join("");
   $("#items").querySelectorAll(".item").forEach((el) => {
@@ -155,6 +179,11 @@ function draw() {
       save(true); draw();
     });
     el.querySelector("[data-kw]")?.addEventListener("change", (e) => { P.spec.keyword = e.target.value.trim().toUpperCase().replace(/[^A-ZÁ-Ž0-9]/g, "") || "KLUB"; applyKw(list[i]); });
+    el.querySelectorAll("[data-sk]").forEach((inp) => inp.oninput = () => {
+      const st = list[i].sticker, k = inp.dataset.sk;
+      st[k] = k === "options" ? inp.value.split("|").map((x) => x.trim()).filter(Boolean) : inp.value;
+      save(); drawStickers();
+    });
     el.querySelectorAll("[data-pk]").forEach((inp) => inp.oninput = () => {
       const pl = P.spec.player, k = inp.dataset.pk;
       if (k === "num") pl.num = inp.value.replace(/\D/g, "").slice(0, 2);
@@ -169,7 +198,9 @@ function draw() {
   });
   document.querySelectorAll(".reelOnly").forEach((e) => (e.hidden = !reel));
   $("#mOn").checked = P.spec.mascot?.on !== false; $("#mBubble").checked = !!P.spec.mascot?.bubble; $("#sound").checked = P.spec.sound !== "none"; $("#music").checked = P.spec.music !== false;
-  $("#frameWrap").classList.toggle("slide", !reel);
+  $("#frameWrap").classList.toggle("slide", !reel); $("#frameWrap").classList.toggle("story", P.kind === "story");
+  $("#capBox").hidden = P.kind === "story"; $("#stickBox").hidden = P.kind !== "story";
+  if (P.kind === "story") drawStickers();
   $("#controls").hidden = !reel; $("#slideNav").hidden = reel;
   if (reel) {
     const v = P.voice;
@@ -265,6 +296,17 @@ function applyKw(sc) {
   P.caption.comment = `Napiš ${P.spec.keyword} 👇 a odkaz se slevou ti pošlu do zpráv`;
   save(true); draw(); toast(`Klíčové slovo ${P.spec.keyword} — odpovědi a DM připraví Nástroje → Komentáře`);
 }
+function drawStickers() {
+  const L = P.spec.slides.map((s, i) => [s, i]).filter(([s]) => s.sticker);
+  $("#stickers").innerHTML = L.length ? L.map(([s, i]) => { const st = s.sticker, txt = [st.text, ...(st.options || [])].filter(Boolean).join("\n");
+    return `<div class="stk-item"><b>Story ${i + 1}: nálepka „${esc(st.kind)}“</b>
+      ${st.text ? `<div>Text: <b>${esc(st.text)}</b></div>` : ""}
+      ${st.options ? `<div class="opts">${st.options.map((o) => `<span class="${o === st.correct ? "ok" : ""}">${esc(o)}${o === st.correct ? " ✓ správně" : ""}</span>`).join("")}</div>` : ""}
+      ${st.label ? `<div>Popisek odkazu: <b>${esc(st.label)}</b></div>` : ""}
+      <button class="pill small" data-copy="${esc(txt)}">Kopírovat texty</button></div>`; }).join("")
+    : `<p class="muted small">Tahle story nepotřebuje žádnou nálepku — jen ji nahraj.</p>`;
+  $("#stickers").querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); toast("Zkopírováno — vlož do nálepky"); });
+}
 function drawCaption() {
   $("#capText").value = P.caption.text; $("#capTags").value = P.caption.hashtags.join(" "); $("#capComment").value = P.caption.comment || ""; $("#capAlt").value = P.caption.alt || "";
   const more = (P.caption.more || []).filter((t) => !P.caption.hashtags.includes(t));
@@ -302,7 +344,7 @@ function drawOutputs(o) {
   const q = WEB ? "" : "?" + o.at; // blob: URLs take no query string
   el.innerHTML = o.video
     ? `<video src="${o.video}${q}" controls playsinline></video><div class="row"><button class="pill small red" id="vTest">🧠 Otestovat virální potenciál</button><a class="pill small" href="${o.video}${q}" download="${P.id}.mp4">Stáhnout MP4</a><a class="pill small" href="${o.cover}${q}" download>Obálka JPG</a><a class="pill small" href="${o.caption}${q}" target="_blank">popisek.txt</a></div>`
-    : `<div class="slides">${o.slides.map((s) => `<a href="${s}${q}" target="_blank"><img src="${s}${q}"></a>`).join("")}</div><div class="row"><a class="pill small" href="${o.zip}${q}" download="${P.id}.zip">Stáhnout ZIP (${o.slides.length} slidů)</a><a class="pill small" href="${o.caption}${q}" target="_blank">popisek.txt</a></div>`;
+    : `<div class="slides">${o.slides.map((s) => `<a href="${s}${q}" target="_blank"><img src="${s}${q}"></a>`).join("")}</div><div class="row"><a class="pill small" href="${o.zip}${q}" download="${P.id}.zip">Stáhnout ZIP (${o.slides.length} ${P.kind === "story" ? (o.slides.length > 1 ? "stories" : "story") : "slidů"})</a>${P.kind === "story" ? o.slides.map((s, i) => `<a class="pill small" href="${s}${q}" download="${P.id}-${i + 1}.png">PNG ${i + 1}</a>`).join("") : `<a class="pill small" href="${o.caption}${q}" target="_blank">popisek.txt</a>`}</div>`;
 }
 $("#outputs").addEventListener("click", (e) => { if (e.target.id === "vTest") busy(e.target, () => testProject(P, 1)); });
 $("#render").onclick = () => busy($("#render"), async () => {
@@ -398,7 +440,8 @@ if (WEB) {
 /* ───────── dashboard ───────── */
 const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const days7 = () => [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return iso(d); });
-const TPL = () => [...Object.entries(META.reels).map(([k, v]) => ["reel", k, v]), ...Object.entries(META.carousels).map(([k, v]) => ["carousel", k, v])];
+const TPL = () => [...Object.entries(META.reels).map(([k, v]) => ["reel", k, v]), ...Object.entries(META.carousels).map(([k, v]) => ["carousel", k, v]), ...Object.entries(META.stories || {}).map(([k, v]) => ["story", k, v])];
+const KL = (kind) => ({ reel: "REEL", carousel: "CAROUSEL", story: "STORY" }[kind] || kind.toUpperCase());
 function drawDash() {
   if (!META) return;
   const today = iso(new Date()), week = days7();
@@ -407,14 +450,14 @@ function drawDash() {
   const planned = n((p) => p.plan && p.plan >= today && p.plan <= week[6]);
   const used = new Set(usedPlayers()), total = Object.keys(META.players).length;
   const kpi = (v, l, bar) => `<div class="kpi"><b>${v}</b><span>${l}</span>${bar != null ? `<div class="bar"><i style="width:${Math.round(bar * 100)}%"></i></div>` : ""}</div>`;
-  $("#dKpis").innerHTML = kpi(LIST.length, "projektů celkem") + kpi(n((p) => p.kind === "reel"), "reelů") + kpi(n((p) => p.kind === "carousel"), "carouselů") +
+  $("#dKpis").innerHTML = kpi(LIST.length, "projektů celkem") + kpi(n((p) => p.kind === "reel"), "reelů") + kpi(n((p) => p.kind === "carousel"), "carouselů") + kpi(n((p) => p.kind === "story"), "stories") +
     kpi(n((p) => p.outputs), "vyrenderováno", LIST.length ? n((p) => p.outputs) / LIST.length : 0) + kpi(`${planned}/5`, "naplánováno na 7 dní", Math.min(1, planned / 5)) +
     kpi(n((p) => p.status === "posted"), "zveřejněno") + kpi(`${used.size}/${total}`, "hráčů v sérii", used.size / total);
   // week
   $("#dPlan").innerHTML = week.map((d) => {
     const items = LIST.filter((p) => p.plan === d);
     return `<div class="day ${d === today ? "today" : ""}"><h4>${new Date(d + "T12:00").toLocaleDateString("cs-CZ", { weekday: "short" })}<small>${new Date(d + "T12:00").toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric" })}</small></h4>
-      ${items.map((p) => `<div class="pj" data-id="${p.id}"><span class="k">${p.kind === "reel" ? "REEL" : "CAROUSEL"}</span>${esc(p.title)}<br><span class="st ${stOf(p)[0]}">${stOf(p)[1]}</span></div>`).join("")}
+      ${items.map((p) => `<div class="pj" data-id="${p.id}"><span class="k">${KL(p.kind)}</span>${esc(p.title)}<br><span class="st ${stOf(p)[0]}">${stOf(p)[1]}</span></div>`).join("")}
       <button class="add" data-d="${d}">+ přidat</button></div>`;
   }).join("");
   $("#dPlan").querySelectorAll(".add").forEach((b) => b.onclick = () => openPicker("reel", { plan: b.dataset.d }));
@@ -426,10 +469,10 @@ function drawDash() {
     P = await createProject({ kind: "reel", template: "uhodni-hrace", player: el.dataset.p }); goTab("projekty"); slide = 0; tNow = 1; draw(); loadList(); toast("Reel vytvořen");
   }));
   // recent
-  $("#dRecent").innerHTML = LIST.slice(0, 7).map((p) => `<div class="pj" data-id="${p.id}"><span><span class="k">${p.kind === "reel" ? "REEL" : "CAROUSEL"}${p.plan ? " · 📅 " + fmtDay(p.plan) : ""}</span>${esc(p.title)}</span><span class="st ${stOf(p)[0]}">${stOf(p)[1]}</span></div>`).join("") || `<p class="muted">Zatím žádné projekty. Začni třeba „Uhodni hráče“ nebo naplánuj celý týden.</p>`;
+  $("#dRecent").innerHTML = LIST.slice(0, 7).map((p) => `<div class="pj" data-id="${p.id}"><span><span class="k">${KL(p.kind)}${p.plan ? " · 📅 " + fmtDay(p.plan) : ""}</span>${esc(p.title)}</span><span class="st ${stOf(p)[0]}">${stOf(p)[1]}</span></div>`).join("") || `<p class="muted">Zatím žádné projekty. Začni třeba „Uhodni hráče“ nebo naplánuj celý týden.</p>`;
   document.querySelectorAll("#dashboard .pj[data-id]").forEach((el) => el.onclick = () => open(el.dataset.id));
   // templates
-  $("#dTpls").innerHTML = TPL().map(([kind, k, v]) => `<button class="tpl" data-kind="${kind}" data-t="${k}"><span class="k">${kind === "reel" ? "REEL" : "CAROUSEL"}</span>${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join("");
+  $("#dTpls").innerHTML = TPL().map(([kind, k, v]) => `<button class="tpl" data-kind="${kind}" data-t="${k}"><span class="k">${KL(kind)}</span>${esc(v.name)}<small>${esc(v.desc)}</small></button>`).join("");
   $("#dTpls").querySelectorAll(".tpl").forEach((b) => b.onclick = () => openPicker(b.dataset.kind, { template: b.dataset.t }));
 }
 $("#dGuess").onclick = () => openPicker("reel", { template: "uhodni-hrace" });
