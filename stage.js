@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796646257283";
-import { playerSVG, clueIcon } from "./player.js?v=1796646257283";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1796646257283";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796661302656";
+import { playerSVG, clueIcon } from "./player.js?v=1796661302656";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1796661302656";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -65,7 +65,7 @@ const GUESS = {
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
       ${avatar(true, `style="left:${slide ? 300 : 230}px;top:${slide ? 130 : 330}px;width:${slide ? 480 : 620}px"`)}
       <div class="abs it t" style="left:70px;top:${slide ? 690 : 1060}px;text-align:center">${wordsHTML(s.text)}</div>
-      <div class="abs" style="left:0;right:0;top:${slide ? 955 : 1370}px;text-align:center"><span class="chip w gsub">${esc(s.sub || "")}</span></div></div>`);
+      <div class="abs" style="left:0;right:0;top:${slide ? 955 : 1370}px;text-align:center"><span class="chip w gsub" style="${slide ? "" : "max-width:860px;white-space:normal;line-height:1.15"}">${esc(s.sub || "")}</span></div></div>`);
     const av = el.querySelector(".pav"), sub = el.querySelector(".gsub");
     return { el, after() { fit(el.querySelector(".t"), 940, slide ? 250 : 280, 150); },
       draw(lt) {
@@ -132,41 +132,52 @@ let R = null;
 const SCENES = {
   // ── "HC Offside" cartoon story: drawn scenery, Offík acts (the global mascot moves in big), speech bubble, props, sidekick ──
   kscene(s) {
-    // centered composition: title + bubble in the middle; Offík centered (or left when a sidekick/fans stand on the right);
-    // the bracelet is always the hero prop
+    // centered composition: title + bubble; the bracelet is the hero (big, in the middle); Offík below
+    // (or bracelet left + sidekick/fans right when somebody else is in the scene)
     const side = !!(s.cast || s.fans);
     const el = h(`<div class="fill">${sceneryHTML(s.scene)}
+      ${s.episode ? `<div class="abs" style="left:0;right:0;top:250px;text-align:center"><span class="chip kep">DÍL ${s.episode}</span></div>` : ""}
       <div class="abs it t ksh" style="left:70px;top:360px;text-align:center">${wordsHTML(s.text)}</div>
-      ${s.sub ? `<div class="abs kbubw" style="left:150px;right:150px;top:700px;text-align:center"><div class="kbub">${esc(s.sub)}</div></div>` : ""}
-      ${s.bracelet ? `<div class="abs kbr" style="${side ? "left:70px;width:420px" : "left:0;right:0"};top:940px">${laceHTML(s.bracelet.code || "OFF", s.bracelet.color || "#E30613")}</div>` : ""}
-      ${s.props && !(side && s.bracelet) ? `<div class="abs kprops" style="left:70px;top:${side ? 920 : 1010}px;font-size:80px;line-height:1;white-space:nowrap">${esc(s.props)}</div>` : ""}
+      ${s.sub || (s.props && s.bracelet && !side) ? `<div class="abs kbubw" style="left:120px;right:120px;top:690px;text-align:center"><div class="kbub">${s.props && s.bracelet && !side ? esc(s.props) + " " : ""}${esc(s.sub || "")}</div></div>` : ""}
+      ${s.bracelet ? `<div class="abs kbr" style="${side ? "left:60px;width:460px" : "left:0;right:0"};top:930px">${laceHTML(s.bracelet.code || "OFF", s.bracelet.color || "#E30613")}</div>` : ""}
+      ${s.props && !s.bracelet ? `<div class="abs kprops" style="left:70px;top:${s.bracelet ? 1100 : 1010}px;font-size:80px;line-height:1;white-space:nowrap">${esc(s.props)}</div>` : ""}
       ${s.cast ? `<div class="pav kcast" style="left:660px;top:1000px;width:340px">${playerSVG({ jersey: s.cast.jersey, trim: s.cast.trim, num: s.cast.num })}</div>` : ""}
-      ${s.fans ? `<div class="abs kfans" style="left:630px;top:1060px;width:390px;display:flex;gap:10px">${s.fans.map((f) => `<div style="width:190px">${fanSVG(f[0], f[1])}</div>`).join("")}</div>` : ""}</div>`);
-    const bub = el.querySelector(".kbub"), props = el.querySelector(".kprops"), cast = el.querySelector(".kcast"), br = el.querySelector(".kbr"), fans = el.querySelector(".kfans");
-    return { el, side, after() { fit(el.querySelector(".t"), 940, 300, 140); if (br) { const l = br.querySelector(".lace"); l.style.transform = "translateX(-50%) scale(.55)"; } },
-      draw(lt) {
-        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.1) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
-        if (bub) { const b = back((lt - 0.45) / 0.3); bub.style.opacity = clamp((lt - 0.45) / 0.1); bub.style.transform = `scale(${0.6 + 0.4 * b})`; }
-        if (br) { const b = back((lt - 0.25) / 0.4); br.style.opacity = clamp((lt - 0.25) / 0.1); br.style.transform = `translateY(${(1 - b) * 200 + Math.sin(lt * 3) * 8}px) rotate(${Math.sin(lt * 2) * 3}deg)`; br.style.filter = `drop-shadow(0 0 ${20 + 14 * Math.sin(lt * 5)}px rgba(255,210,80,.7))`; }
-        if (props) props.style.transform = `translateY(${Math.sin(lt * 4) * 12}px) rotate(${Math.sin(lt * 3) * 8}deg)`;
-        if (cast) { const c = back((lt - 0.2) / 0.4); cast.style.transform = `translateX(${(1 - c) * 500}px) rotate(${Math.sin(lt * 5) * 3}deg)`; }
-        if (fans) [...fans.children].forEach((f, i) => { f.style.transform = `translateY(${Math.abs(Math.sin(lt * 6 + i)) * -26}px)`; });
+      ${s.fans ? `<div class="abs kfans" style="left:610px;top:1060px;width:390px;display:flex;gap:10px">${s.fans.map((f) => `<div style="width:190px">${fanSVG(f[0], f[1])}</div>`).join("")}</div>` : ""}</div>`);
+    const bub = el.querySelector(".kbub"), props = el.querySelector(".kprops"), cast = el.querySelector(".kcast"), br = el.querySelector(".kbr"), fans = el.querySelector(".kfans"), bg = el.querySelector(".scenery");
+    return { el, side, after() {
+        const t = el.querySelector(".t"); fit(t, 940, 300, 140);
+        if (bub) { const w = el.querySelector(".kbubw"); w.style.top = Math.max(690, t.offsetTop + t.offsetHeight + 40) + "px"; }
+        if (br) { const l = br.querySelector(".lace"); const k = Math.min(side ? 0.62 : 0.85, (side ? 440 : 900) / Math.max(1, l.offsetWidth)); l.style.transform = `translateX(-50%) scale(${k.toFixed(3)})`; }
+      },
+      draw(lt, dur = 2.5) {
+        if (bg) bg.style.transform = `scale(${(1 + 0.05 * clamp(lt / dur)).toFixed(4)})`; // slow push-in keeps the still alive
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.07) / 0.22); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.07) / 0.06); w.style.transform = `scale(${1.35 - 0.35 * p})`; });
+        if (bub) { const b = back((lt - 0.3) / 0.25); bub.style.opacity = clamp((lt - 0.3) / 0.08); bub.style.transform = `scale(${0.7 + 0.3 * b})`; }
+        if (br) { const b = back((lt - 0.12) / 0.3); br.style.opacity = clamp((lt - 0.12) / 0.08); br.style.transform = `scale(${0.7 + 0.3 * b})`; br.style.filter = "drop-shadow(0 0 26px rgba(255,210,80,.55))"; }
+        if (props) props.style.transform = `translateY(${Math.sin(lt * 4) * 8}px)`;
+        if (cast) { const c = back(lt / 0.25); cast.style.transform = `translateX(${(1 - c) * 300}px)`; }
+        if (fans) [...fans.children].forEach((f, i) => { f.style.transform = `translateY(${Math.abs(Math.sin(lt * 6 + i)) * -18}px)`; });
       } };
   },
   // reward card: a custom bracelet weaves itself letter by letter + discount code by DM + configurator
   kpromo(s) {
-    const el = h(`<div class="fill">${sceneryHTML("dilna")}<div class="abs" style="left:0;right:0;top:0;bottom:0;background:rgba(10,10,14,.55)"></div>
-      <div class="abs it t ksh" style="left:70px;top:360px;text-align:center">${accent(s.text)}</div>
-      <div class="lw abs" style="left:0;right:0;top:640px">${laceHTML(s.word || "TVOJE", "#E30613")}</div>
-      <div class="abs kcode" style="left:150px;right:150px;top:860px;text-align:center"><div class="kbub" style="font-size:44px">💬 KOMENT · ➕ FOLLOW = <span class="red">KÓD DO ZPRÁV</span> 📩</div></div>
-      <div class="abs sb ksh" style="left:110px;right:110px;top:1070px;text-align:center;font:800 46px/1.25 Montserrat">${esc(s.sub || "")}</div>
-      <div class="abs" style="left:0;right:0;top:1290px;text-align:center"><span class="chip w" style="font-size:44px">🧵 offsidestore.cz · konfigurátor</span></div></div>`);
-    const chs = [...el.querySelectorAll(".ch")], lace = el.querySelector(".lace"), code = el.querySelector(".kcode"), sb = el.querySelector(".sb");
-    return { el, after() { fit(el.querySelector(".t"), 940, 230, 130); const w = lace.offsetWidth; lace.style.transform = `translateX(-50%) scale(${Math.min(0.8, 860 / w)})`; fit(sb, 860, 190, 46, 30); },
+    // sales card: REAL product photo of the story's bracelet (catalog), price, free shipping for a comment, configurator
+    const item = (CAT || []).find((c) => c.id === s.item) || (CAT || []).find((c) => c.type === "naramek" && c.code === s.code);
+    const conf = (CAT || []).find((c) => /zakladni-konfiguracni-naramek/.test(c.image || ""));
+    const photo = item?.image || conf?.image, price = item?.price || conf?.price;
+    const el = h(`<div class="fill">${sceneryHTML("dilna")}<div class="abs" style="left:0;right:0;top:0;bottom:0;background:rgba(10,10,14,.6)"></div>
+      <div class="abs it t ksh" style="left:70px;top:330px;text-align:center">${accent(s.text)}</div>
+      <div class="abs kph" style="left:290px;width:500px;top:580px;height:460px;border-radius:44px;border:8px solid #fff;overflow:hidden;background:#222 center/cover no-repeat;${photo ? `background-image:url('${photo}')` : ""};box-shadow:0 30px 80px rgba(0,0,0,.6)"></div>
+      <div class="abs kpr" style="left:0;right:0;top:1075px;text-align:center"><span class="chip">${esc(item ? `${item.code} · ${item.short || item.club || ""}` : `„${s.code || "TVŮJ NÁPIS"}“ · na míru`)}${price ? ` · ${price} Kč` : ""}</span></div>
+      <div class="abs kcode" style="left:100px;right:100px;top:1185px;text-align:center"><div class="kbub" style="font-size:42px">${esc(s.sub || "")}</div></div>
+      <div class="abs kurl" style="left:0;right:0;top:1400px;text-align:center"><span class="chip w" style="font-size:40px">🧵 offsidestore.cz${item ? "" : " · konfigurátor"}</span></div></div>`);
+    const ph = el.querySelector(".kph"), pr = el.querySelector(".kpr"), code = el.querySelector(".kcode"), url = el.querySelector(".kurl");
+    return { el, after() { fit(el.querySelector(".t"), 940, 200, 120); },
       draw(lt) {
-        chs.forEach((c, i) => { const t0 = 0.2 + i * 0.16, p = back((lt - t0) / 0.3); c.style.transform = `translateY(${(1 - p) * -220}px) rotate(${(1 - p) * -25}deg)`; c.style.opacity = clamp((lt - t0) / 0.08); });
-        const k = back((lt - 1.1) / 0.35); code.style.opacity = clamp((lt - 1.1) / 0.1); code.style.transform = `scale(${0.6 + 0.4 * k})`;
-        sb.style.opacity = clamp((lt - 1.5) / 0.3);
+        const k = back((lt - 0.1) / 0.35); ph.style.opacity = clamp((lt - 0.1) / 0.08); ph.style.transform = `rotate(${(-3 * k).toFixed(2)}deg) scale(${(0.75 + 0.25 * k + 0.02 * Math.sin(lt * 3)).toFixed(4)})`;
+        pr.style.opacity = clamp((lt - 0.45) / 0.15);
+        const c = back((lt - 0.7) / 0.3); code.style.opacity = clamp((lt - 0.7) / 0.08); code.style.transform = `scale(${0.7 + 0.3 * c})`;
+        url.style.opacity = clamp((lt - 1.0) / 0.2);
       } };
   },
   // ── "Kasa: stavíme spolu" series ──
@@ -207,20 +218,20 @@ const SCENES = {
   kpledge(s) {
     const v = s.values || {}, rows = [["❤️", "LAJK", v.like], ["💬", "KOMENTÁŘ", v.com], ["🔁", "SDÍLENÍ", v.share], ["➕", "FOLLOW", v.follow]];
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
-      <div class="abs it t" style="left:70px;top:370px;text-align:center">${accent(s.text)}</div>
-      ${rows.map(([e, l], i) => `<div class="krow" style="top:${640 + i * 190}px"><span class="kic">${e}</span><span class="it kl">${l}</span><span class="it kam" data-v="${rows[i][2]}">0</span></div>`).join("")}
-      <div class="abs sb" style="left:100px;right:100px;top:1420px;text-align:center;font:700 44px/1.3 Montserrat;opacity:.9">${accent(s.reward || "")}</div></div>`);
+      <div class="abs it t" style="left:70px;top:330px;text-align:center">${accent(s.text)}</div>
+      ${rows.map(([e, l], i) => `<div class="krow" style="top:${600 + i * 180}px"><span class="kic">${e}</span><span class="it kl">${l}</span><span class="it kam" data-v="${rows[i][2]}">0</span></div>`).join("")}
+      <div class="abs sb" style="left:100px;right:100px;top:1350px;text-align:center;font:700 44px/1.3 Montserrat;opacity:.9">${accent(s.reward || "")}</div></div>`);
     const unit = s.unit || "Kč";
     const R = [...el.querySelectorAll(".krow")], sb = el.querySelector(".sb");
     return { el, after() { fit(el.querySelector(".t"), 940, 230, 120); },
       draw(lt) {
         R.forEach((r, i) => {
-          const t0 = 0.25 + i * 0.45, p = back((lt - t0) / 0.35), am = r.querySelector(".kam"), target = +am.dataset.v;
+          const t0 = 0.15 + i * 0.28, p = ease((lt - t0) / 0.3), am = r.querySelector(".kam"), target = +am.dataset.v;
           r.style.opacity = clamp((lt - t0) / 0.1); r.style.transform = `translateX(${(1 - p) * -700}px)`;
           const nn = Math.round(target * ease((lt - t0 - 0.1) / 0.5)); am.textContent = unit === "Kč" ? `${nn.toLocaleString("cs-CZ")} Kč` : `+${nn.toLocaleString("cs-CZ")} b.`;
           am.style.transform = `scale(${1 + 0.25 * Math.exp(-Math.max(0, lt - t0 - 0.6) * 8) * (lt > t0 + 0.6 ? 1 : 0)})`;
         });
-        sb.style.opacity = clamp((lt - 2.2) / 0.3);
+        sb.style.opacity = clamp((lt - 1.4) / 0.3);
       } };
   },
   kchoice(s) {
@@ -366,8 +377,9 @@ function timeline(spec, voice) {
 
 // Safe zone for Instagram Reels + TikTok UI (top bar, bottom caption, right action rail):
 // every reel's foreground (texts, cards, avatar, captions, bubble) lives in a layer that maps the design
-// area x 60–1020 / y 230–1610 into x 60–915 / y 250–1480. Backgrounds (photos, pattern, gradients) stay full-bleed.
-const SAFE = { s: 0.891 }; SAFE.tx = 60 * (1 - SAFE.s); SAFE.ty = 250 - 230 * SAFE.s;
+// area x 60–1020 / y 230–1610 into the middle of x 60–1020 / y 250–1480. Backgrounds (photos, pattern, gradients) stay full-bleed.
+// centered horizontally (x 60–1020 → ≈116–953; the rail rule below y 800 is right ≤ 945) and vertically in y 250–1480
+const SAFE = { s: 0.86 }; SAFE.tx = 530 - 540 * SAFE.s; SAFE.ty = 250 + (1230 - 1380 * SAFE.s) / 2 - 230 * SAFE.s;
 const safeLayer = () => { const d = h(`<div class="safe"></div>`); d.style.transform = `translate(${SAFE.tx}px,${SAFE.ty}px) scale(${SAFE.s})`; return d; };
 const isBg = (c) => c.matches(".darkpat, .studio, .photo, .glow, .flash, .scenery") ||
   (!c.textContent.trim() && !c.querySelector("svg, .pav, .lace, .ch, div[style*='background-image']") && /gradient/.test(c.getAttribute("style") || ""));
@@ -419,7 +431,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
@@ -458,18 +470,19 @@ window.renderAt = (t) => {
   scenes[i].draw(lt, dur);
   const pat = scenes[i].el.querySelector(".pat"); if (pat) pat.style.transform = `rotate(-28deg) translateX(${-60 - t * 38}px)`;
   // transitions: each scene punches in, a red diagonal wipe covers the cut (±0.17 s)
-  const punch = 1 - ease(lt / 0.28);
+  const hard = spec.cuts === "hard"; // cartoon stories: clean hard cuts, no wipe / flash / punch-in
+  const punch = hard ? 0 : 1 - ease(lt / 0.28);
   // energy: pulse on every beat of the 128 BPM bed, shake on the hook / reveal hit
   const beatPh = (t % (60 / 128)) / (60 / 128), pulse = spec.music !== false ? 0.016 * Math.exp(-beatPh * 9) : 0;
-  const hit = (s.type === "hook" || s.type === "ghook" || s.type === "greveal") && lt < 0.3 ? (1 - lt / 0.3) : 0;
+  const hit = !hard && (s.type === "hook" || s.type === "ghook" || s.type === "greveal") && lt < 0.3 ? (1 - lt / 0.3) : 0;
   const sx = hit ? Math.sin(t * 97) * 14 * hit : 0, sy = hit ? Math.cos(t * 83) * 10 * hit : 0;
   const sc = 1 + (i > 0 ? 0.07 * punch : 0) + pulse;
   scenes[i].el.style.transform = sc !== 1 || hit ? `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) scale(${sc.toFixed(4)})` : "";
   // white flash right after every cut
   const since = i > 0 ? t - tl.scenes[i].start : 9;
-  R.flash.style.opacity = since >= 0 && since < 0.12 ? String(0.32 * (1 - since / 0.12)) : "0";
+  R.flash.style.opacity = !hard && since >= 0 && since < 0.12 ? String(0.32 * (1 - since / 0.12)) : "0";
   let wd = null;
-  for (let k = 1; k < tl.scenes.length; k++) { const d = t - tl.scenes[k].start; if (Math.abs(d) < 0.17) { wd = d; break; } }
+  if (!hard) for (let k = 1; k < tl.scenes.length; k++) { const d = t - tl.scenes[k].start; if (Math.abs(d) < 0.17) { wd = d; break; } }
   R.wipe.style.display = wd == null ? "none" : "";
   if (wd != null) R.wipe.style.transform = `translateX(${(wd / 0.17) * 1700}px) skewX(-16deg)`;
 
@@ -498,7 +511,7 @@ window.renderAt = (t) => {
   let w = 400 + (660 - 400) * k;
   let x = 660 + (210 - 660) * k;
   let y = 1920 - w * 700 / 640 + 40 + (1 - enter) * 500;
-  if (actor) { const a = back(lt / 0.35), side = scenes[i].side; w = side ? 480 : 520; x = (side ? 40 : 290) - (1 - a) * 700; y = (side ? 1040 : 1010) + Math.sin(t * 6) * 8; } // Offík plays the scene
+  if (actor) { const a = i > 0 && spec.scenes[i - 1].type === "kscene" ? 1 : back(lt / 0.35), side = scenes[i].side; w = side ? 480 : 520; x = (side ? 40 : 290) - (1 - a) * 700; y = (side ? 1040 : 1010) + Math.sin(t * 6) * 8; } // Offík plays the scene
   Object.assign(masc.style, { width: w + "px", left: x + "px", top: y + "px" });
   let open = mouthAt(t);
   bubble.style.display = "none";

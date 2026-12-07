@@ -67,7 +67,7 @@ html, body { background: #000; overflow: hidden; }
 .glow { position: absolute; left: 50%; top: 38%; width: 1200px; height: 1200px; transform: translate(-50%,-50%);
   background: radial-gradient(circle, rgba(227,6,19,.28) 0%, rgba(227,6,19,0) 60%); }
 .glow.on { background: radial-gradient(circle, rgba(255,255,255,.22) 0%, rgba(227,6,19,.18) 35%, rgba(227,6,19,0) 62%); }
-.gcard { position: absolute; left: 60px; right: 60px; display: flex; align-items: center; gap: 26px; padding: 0 28px;
+.gcard { position: absolute; left: 72px; right: 72px; display: flex; align-items: center; gap: 26px; padding: 0 28px;
   background: #16161a; border: 2px solid #2a2a30; border-radius: 26px; }
 .gcard.cur { background: #fff; color: #000; border-color: #fff; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
 .gic { flex: none; width: 96px; height: 96px; border-radius: 22px; background: #E30613; display: grid; place-items: center; }
