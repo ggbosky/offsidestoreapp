@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1796637274749">
-<link rel="stylesheet" href="viral.css?v=1796637274749">
+<link rel="stylesheet" href="app.css?v=1796637652706">
+<link rel="stylesheet" href="viral.css?v=1796637652706">
 </head>
 <body>
 <header>
@@ -59,7 +59,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796637274750"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796637652707"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -180,7 +180,7 @@
   <p class="muted small">Opiš čísla z Instagramu (statistiky reelu) a vlož komentáře — spočítám kasu a hlasy A/B.</p>
   <div class="four"><label class="small">❤️ lajky<input id="neLike" inputmode="numeric" value="0"></label><label class="small">💬 komentáře<input id="neCom" inputmode="numeric" value="0"></label>
     <label class="small">🔁 sdílení<input id="neShare" inputmode="numeric" value="0"></label><label class="small">➕ nové follow<input id="neFollow" inputmode="numeric" value="0"></label></div>
-  <label class="small">Co se od minula REÁLNĚ stalo? (AI z toho napíše díl — nic si nevymyslí)<textarea id="neReal" rows="3" placeholder="např. Objednali jsme tkaničky v barvách Plzně, první vzorek je hotový, Jirka ho testoval na tréninku."></textarea></label>
+  <label class="small">Nápad na děj (nepovinné) — AI napíše vtipné pokračování podle toho, co lidi vybrali<textarea id="neReal" rows="3" placeholder="např. při opravě střechy spadl děda Pepa do kaluže a objevil v ní starý puk"></textarea></label>
   <label class="small">Komentáře (zkopíruj z Instagramu, každý na řádek) — spočítám A a B<textarea id="neComments" rows="5" placeholder="petr: A&#10;lucie: béčko!&#10;tom: A jasně"></textarea></label>
   <div class="two2"><label class="small">Hlasy A<input id="neA" inputmode="numeric" value="0"></label><label class="small">Hlasy B<input id="neB" inputmode="numeric" value="0"></label></div>
   <p id="neSum" class="diag"></p>
@@ -200,8 +200,8 @@
     <p class="muted small">Kód musí existovat i v e-shopu (Shopify → Slevy) — studio ho jen ukáže.</p>
   </div>
   <div id="pickKasaRow" hidden>
-    <label class="small">Režim kasy <select id="pickKasaMode"><option value="projekt">🏒 Offside projekt — body za interakce, odměna nový klub (vybírají sledující)</option><option value="dar">❤️ Skutečný dar — peníze opravdu pošleš (např. mládeži)</option></select></label>
-    <p class="muted small">Jde o skutečný slib: odměnu (např. přidat vítězný klub do nabídky) nebo dar musíš opravdu splnit a v dalším díle ukázat. Cíl, odměnu i body si upravíš v editoru.</p>
+    <label class="small">Režim kasy <select id="pickKasaMode"><option value="pribeh">📖 Kreslený příběh s Offíkem (smyšlený, kasa je jen v příběhu)</option></select></label>
+    <p class="muted small">Smyšlený vtipný příběh v hokejovém světě Offside — žádné skutečné peníze. Texty, scény, částky i volbu A/B upravíš v editoru.</p>
   </div>
   <div id="pickMsgRow" hidden>
     <label class="small">Co chceš oznámit? <textarea id="pickMsg" rows="3" placeholder="např. Od pondělí posíláme objednávky do 24 h. / V pátek přidáváme nový klub Plzeň."></textarea></label>
@@ -212,8 +212,8 @@
   <div class="row"><button id="pickGo" class="pill red">Vytvořit</button><button id="pickCancel" class="pill ghost">Zrušit</button></div>
 </dialog>
 <div id="toast"></div>
-<script src="viral.js?v=1796637274749"></script>
-<script type="module" src="local/local-api.js?v=1796637274749"></script>
-<script type="module" src="app.js?v=1796637274749"></script>
+<script src="viral.js?v=1796637652706"></script>
+<script type="module" src="local/local-api.js?v=1796637652706"></script>
+<script type="module" src="app.js?v=1796637652706"></script>
 </body>
 </html>

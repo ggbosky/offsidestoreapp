@@ -1,8 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796637274762";
-import { playerSVG, clueIcon } from "./player.js?v=1796637274762";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796637652723";
+import { playerSVG, clueIcon } from "./player.js?v=1796637652723";
+import { sceneryHTML } from "./scenery.js?v=1796637652723";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -129,6 +130,22 @@ const GUESS = {
 /* ───────────────────────── REELS ───────────────────────── */
 let R = null;
 const SCENES = {
+  // ── "HC Offside" cartoon story: drawn scenery, Offík acts (the global mascot moves in big), speech bubble, props, sidekick ──
+  kscene(s) {
+    const el = h(`<div class="fill">${sceneryHTML(s.scene)}
+      <div class="abs it t ksh" style="left:70px;top:360px;text-align:center">${wordsHTML(s.text)}</div>
+      ${s.props ? `<div class="abs kprops" style="left:70px;top:900px;font-size:100px;line-height:1;white-space:nowrap">${esc(s.props)}</div>` : ""}
+      ${s.cast ? `<div class="pav kcast" style="left:660px;top:980px;width:340px">${playerSVG({ jersey: s.cast.jersey, trim: s.cast.trim, num: s.cast.num })}</div>` : ""}
+      ${s.sub ? `<div class="abs kbub" style="left:360px;right:80px;top:710px">${esc(s.sub)}</div>` : ""}</div>`);
+    const bub = el.querySelector(".kbub"), props = el.querySelector(".kprops"), cast = el.querySelector(".kcast");
+    return { el, after() { fit(el.querySelector(".t"), 940, 300, 140); },
+      draw(lt) {
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.1) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
+        if (bub) { const b = back((lt - 0.45) / 0.3); bub.style.opacity = clamp((lt - 0.45) / 0.1); bub.style.transform = `scale(${0.6 + 0.4 * b})`; }
+        if (props) props.style.transform = `translateY(${Math.sin(lt * 4) * 12}px) rotate(${Math.sin(lt * 3) * 8}deg)`;
+        if (cast) { const c = back((lt - 0.2) / 0.4); cast.style.transform = `translateX(${(1 - c) * 500}px) rotate(${Math.sin(lt * 5) * 3}deg)`; }
+      } };
+  },
   // ── "Kasa: stavíme spolu" series ──
   kbeat(s) {
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
@@ -329,7 +346,7 @@ function timeline(spec, voice) {
 // area x 60–1020 / y 230–1610 into x 60–915 / y 250–1480. Backgrounds (photos, pattern, gradients) stay full-bleed.
 const SAFE = { s: 0.891 }; SAFE.tx = 60 * (1 - SAFE.s); SAFE.ty = 250 - 230 * SAFE.s;
 const safeLayer = () => { const d = h(`<div class="safe"></div>`); d.style.transform = `translate(${SAFE.tx}px,${SAFE.ty}px) scale(${SAFE.s})`; return d; };
-const isBg = (c) => c.matches(".darkpat, .studio, .photo, .glow, .flash") ||
+const isBg = (c) => c.matches(".darkpat, .studio, .photo, .glow, .flash, .scenery") ||
   (!c.textContent.trim() && !c.querySelector("svg, .pav, .lace, .ch, div[style*='background-image']") && /gradient/.test(c.getAttribute("style") || ""));
 function safeWrap(el) { const box = safeLayer(); [...el.children].forEach((c) => { if (!isBg(c)) box.appendChild(c); }); el.appendChild(box); }
 
@@ -379,7 +396,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".kbub, .kprops, .kcast, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
@@ -452,12 +469,13 @@ window.renderAt = (t) => {
   }
 
   // mascot: sticker bottom-right, big for the CTA
-  const isCta = s.type === "cta";
+  const isCta = s.type === "cta", actor = s.type === "kscene";
   const k = isCta ? back(lt / 0.45) : 0;
   const enter = back(t / 0.5);
-  const w = 400 + (660 - 400) * k;
-  const x = 660 + (210 - 660) * k;
-  const y = 1920 - w * 700 / 640 + 40 + (1 - enter) * 500;
+  let w = 400 + (660 - 400) * k;
+  let x = 660 + (210 - 660) * k;
+  let y = 1920 - w * 700 / 640 + 40 + (1 - enter) * 500;
+  if (actor) { const a = back(lt / 0.35); w = 520; x = 50 - (1 - a) * 600; y = 1010 + Math.sin(t * 6) * 8; } // Offík plays the scene
   Object.assign(masc.style, { width: w + "px", left: x + "px", top: y + "px" });
   let open = mouthAt(t);
   bubble.style.display = "none";
@@ -465,7 +483,7 @@ window.renderAt = (t) => {
     const talking = s.say && lt < Math.min(dur * 0.75, 0.2 + s.say.length * 0.06);
     open = talking ? Math.abs(Math.sin(t * Math.PI * 5.2)) * 0.8 : 0;
     const norm = (x) => plain(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice"].includes(s.type) && norm(s.say) !== norm(s.text);
+    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice", "kscene"].includes(s.type) && norm(s.say) !== norm(s.text);
     if (spec.mascot?.bubble && s.say && spec.mascot?.on && !s.noBubble && adds) {
       bubble.textContent = plain(s.say);
       bubble.style.display = "";
@@ -474,7 +492,7 @@ window.renderAt = (t) => {
       else Object.assign(bubble.style, { left: "", right: "300px", top: "", bottom: "500px" });
     }
   }
-  poseMascot(masc.querySelector("svg"), { t, open, wave: isCta ? 1 : 0.35, excited: isCta ? 1 : 0 });
+  poseMascot(masc.querySelector("svg"), { t, open, wave: isCta ? 1 : actor ? 0.6 : 0.35, excited: isCta || actor ? 1 : 0 });
   return i;
 };
 

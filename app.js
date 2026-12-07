@@ -1,9 +1,9 @@
-import { playerSVG } from "./player.js?v=1796637274762";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796637274762";
-import { ai, hasAI } from "./ai.js?v=1796637274762";
-import * as OSGemini from "./gemini.js?v=1796637274762";
+import { playerSVG } from "./player.js?v=1796637652723";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796637652723";
+import { ai, hasAI } from "./ai.js?v=1796637652723";
+import * as OSGemini from "./gemini.js?v=1796637652723";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796637274762";
+import { initTools, refreshTools } from "./tools.js?v=1796637652723";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -141,6 +141,8 @@ const fields = (s, i) => {
       <div class="three"><label>B emoji<input data-kc="b.emoji" value="${esc(s.b.emoji)}"></label><label style="grid-column:span 2">B text<input data-kc="b.text" value="${esc(s.b.text)}"></label></div>
       <button class="alt" data-next>➡️ Další díl (spočítat kasu a hlasy)</button>` : ""}
     ${s.type === "kbeat" ? `<label>Emoji<input data-k="emoji" value="${esc(s.emoji || "")}"></label>` : ""}
+    ${s.type === "kscene" ? `<div class="two"><label>Prostředí<select data-k="scene">${[["zimak", "Zimák (venku, prší)"], ["led", "Kluziště s brankou"], ["satna", "Šatna"], ["tribuna", "Tribuna"]].map(([k, n]) => `<option value="${k}" ${s.scene === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label>Rekvizity (emoji)<input data-k="props" value="${esc(s.props || "")}"></label></div>` : ""}
     ${s.type === "scode" ? `<label>Událost (nahoře)<input data-k="label" value="${esc(s.label)}"></label>
       <div class="three"><label>Sleva %<input data-k="pct" value="${esc(s.pct)}"></label><label>Kód<input data-k="code" value="${esc(s.code)}"></label><label>Platí<input data-k="until" value="${esc(s.until)}"></label></div>` : ""}
     ${s.sticker ? `<label>Nálepka ${esc(s.sticker.kind)} — text<input data-sk="text" value="${esc(s.sticker.text || "")}"></label>
@@ -631,23 +633,28 @@ $("#neGo").onclick = () => busy($("#neGo"), async () => {
   const { total, win } = nextSummary(); if (!win) throw new Error("Nerozhodně — uprav hlasy A/B");
   const k = P.spec.kasa, ep = (k.episode || 1) + 1, real = $("#neReal").value.trim();
   const opts = { kind: "reel", template: "kasa", mode: k.mode, episode: ep, prev: win.text, kasa: total, values: k.values, target: k.target, reward: k.reward, unit: k.unit };
-  if (hasAI() && real) {
+  if (hasAI() && (real || k.mode === "pribeh")) {
     toast("AI píše pokračování příběhu…");
     try {
       const story = P.spec.scenes.map((x) => [x.text, x.sub].filter(Boolean).join(" — ").replace(/\*/g, "")).join(" / ");
-      const j = await ai(`Píšeš ${ep}. díl série „Stavíme Offside spolu“ na Instagram — skutečný příběh e-shopu Offside Store (ručně pletené náramky z hokejových tkaniček v barvách klubů).
+      const fiction = `Píšeš ${ep}. díl SMYŠLENÉ vtipné kreslené série „HC Offside“ na Instagram: maskot Offík (husky v černé mikině Offside) koupil zimák za 1 Kč a staví hokejový tým od nuly; v týmu je děda Pepa (brankář v kulichu s lopatou). Je to fikce, kasa je jen v příběhu.
+Minulý díl: ${story}. Diváci vybrali: „${win.text}“. V týmové kase je ${total} Kč.${real ? ` Nápad na děj od autora: ${real}` : ""}
+Napiš 2 krátké vtipné momenty, co se stalo, když se tým pustil do „${win.text}“ (něco se pokazí nebo překvapí), hokejový svět, bez vulgarit. Ke každému vyber prostředí scene z: zimak, led, satna, tribuna; props = 1–2 emoji rekvizity.
+A novou volbu A/B na příště (2 vtipné, ale hokejové možnosti).
+Vrať JSON {"beats":[{"scene":"led","props":"…","text":"MAX 5 SLOV VELKÝMI, jedno *klíčové* slovo","sub":"bublina, 1 krátká věta","say":"co řekne Offík, max 12 slov"}],"goal":"CÍL: … (max 5 slov, *klíčové*)","choice":{"text":"OTÁZKA? (max 3 slova)","a":{"emoji":"…","text":"max 3 slova"},"b":{"emoji":"…","text":"max 3 slova"}}}`;
+      const j = k.mode === "pribeh" ? await ai(fiction, { json: true, temperature: 1 }) : await ai(`Píšeš ${ep}. díl série „Stavíme Offside spolu“ na Instagram — skutečný příběh e-shopu Offside Store (ručně pletené náramky z hokejových tkaniček v barvách klubů).
 ${k.mode === "dar" ? "Je to SKUTEČNÁ sbírka." : `Sledující sbírají body interakcemi (${k.reward || ""}).`} NIC SI NEVYMÝŠLEJ — piš jen o tom, co se reálně stalo (níž). Žádná vymyšlená čísla ani události.
 Minulý díl: ${story}. Sledující vybrali: „${win.text}“. Stav: ${total}${k.target ? " z " + k.target : ""} ${k.unit === "Kč" ? "Kč" : "bodů"}.
 Co se REÁLNĚ stalo od minula: ${real}
 Napiš 2 krátké momenty přesně podle toho (s energií, konkrétně) a novou volbu A/B na příště, která dává smysl pro e-shop (např. další klub, barva, edice).
 Vrať JSON {"beats":[{"emoji":"…","text":"MAX 5 SLOV VELKÝMI, jedno klíčové *slovo*","sub":"1 věta","say":"co řekne hlas, max 12 slov"}],"goal":"CÍL: … (max 5 slov, *klíčové*)","choice":{"text":"OTÁZKA? (max 3 slova)","a":{"emoji":"…","text":"max 3 slova"},"b":{"emoji":"…","text":"max 3 slova"}}}`, { json: true, temperature: 0.9 });
-      if (Array.isArray(j.beats)) opts.beats = j.beats.slice(0, 2).map((x) => ({ emoji: x.emoji, text: x.text, sub: x.sub, say: x.say || x.sub }));
+      if (Array.isArray(j.beats)) opts.beats = j.beats.slice(0, 2).map((x) => ({ emoji: x.emoji, scene: ["zimak", "led", "satna", "tribuna"].includes(x.scene) ? x.scene : "led", props: x.props, text: x.text, sub: x.sub, say: x.say || x.sub }));
       if (j.goal) opts.goal = j.goal;
       if (j.choice?.a && j.choice?.b) opts.choice = j.choice;
     } catch (e) { toast("AI: " + e.message); }
   }
   if (!opts.choice) opts.choice = { text: "CO DÁL?", a: { emoji: "🅰️", text: "Možnost A" }, b: { emoji: "🅱️", text: "Možnost B" } };
-  if (!opts.beats) opts.beats = [{ emoji: win.emoji || "✅", text: `JDEME NA *${win.text.toUpperCase()}*`, sub: "Co se stalo dál, si dopiš v editoru.", say: `Jdeme na to: ${win.text}.` }];
+  if (!opts.beats) opts.beats = [{ emoji: win.emoji || "✅", scene: "led", props: win.emoji || "🏒", text: `JDEME NA *${win.text.toUpperCase()}*`, sub: "Co se stalo dál, si dopiš v editoru.", say: `Jdeme na to: ${win.text}.` }];
   const prevTitle = P.title.replace(/ — díl \d+$/, "");
   P = await createProject(opts);
   P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: `${prevTitle} — díl ${ep}` } });
