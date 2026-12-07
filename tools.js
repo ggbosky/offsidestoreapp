@@ -1,10 +1,11 @@
 // "Nástroje" tab — the content team in a box:
 //   Reel builder · Carousel builder · Popisek & hashtagy · Bio & profil · Odpovědi na komentáře
 // Rule-based out of the box; with a Gemini key (Nastavení) every tool also has an ✨ AI button.
-import { buildSpec } from "./lib/templates.mjs?v=1796645772534";
-import { caption } from "./lib/captions.mjs?v=1796645772534";
-import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796645772534";
-import { ai, hasAI } from "./ai.js?v=1796645772534";
+import { buildSpec } from "./lib/templates.mjs?v=1796646257283";
+import { tryonTool } from "./tryon.js?v=1796646257283";
+import { caption } from "./lib/captions.mjs?v=1796646257283";
+import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796646257283";
+import { ai, hasAI } from "./ai.js?v=1796646257283";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -24,7 +25,7 @@ export function refreshTools() { const cur = $("#toolNav button.on")?.dataset.to
 
 function show(tool) {
   document.querySelectorAll("#toolNav button").forEach((b) => b.classList.toggle("on", b.dataset.tool === tool));
-  ({ reel: reelBuilder, carousel: carouselBuilder, caption: captionTool, bio: bioTool, comments: commentTool })[tool]();
+  ({ reel: reelBuilder, carousel: carouselBuilder, caption: captionTool, bio: bioTool, comments: commentTool, tryon: () => tryonTool(X) })[tool]();
 }
 const aiBtn = (id, label = "✨ Navrhnout s AI") => `<button class="pill small" id="${id}" ${hasAI() ? "" : `title="Vlož Gemini klíč v Nastavení"`}>${label}${hasAI() ? "" : " 🔒"}</button>`;
 

@@ -1,10 +1,11 @@
-import { playerSVG } from "./player.js?v=1796645772534";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796645772534";
-import { ai, hasAI } from "./ai.js?v=1796645772534";
-import * as OSGemini from "./gemini.js?v=1796645772534";
+import { playerSVG } from "./player.js?v=1796646257283";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796646257283";
+import { ai, hasAI } from "./ai.js?v=1796646257283";
+import * as OSGemini from "./gemini.js?v=1796646257283";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796645772534";
-import { paintIcons } from "./icons.js?v=1796645772534";
+import { initTools, refreshTools } from "./tools.js?v=1796646257283";
+import { paintIcons } from "./icons.js?v=1796646257283";
+import { tryonSelect } from "./tryon.js?v=1796646257283";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -402,7 +403,9 @@ $("#render").onclick = () => busy($("#render"), async () => {
 function drawCatalog() {
   $("#catInfo").textContent = `${CAT.length} produktů` + (window.CATU ? ` · načteno ${new Date(window.CATU).toLocaleString("cs-CZ")}` : "");
   $("#catGrid").innerHTML = CAT.map((c) => `<div class="card"><div class="ph" style="background-image:url('${c.image}')"></div>
-    <div class="b"><span class="sw" style="background:${c.color}"></span><b>${esc(c.code || "")}</b><div>${esc(c.club || c.name)}</div><small class="muted">${c.price ? c.price + " Kč" : ""} · ${c.source === "upload" ? "vlastní" : "e-shop"}</small></div></div>`).join("");
+    <div class="b"><span class="sw" style="background:${c.color}"></span><b>${esc(c.code || "")}</b><div>${esc(c.club || c.name)}</div><small class="muted">${c.price ? c.price + " Kč" : ""} · ${c.source === "upload" ? "vlastní" : "e-shop"}</small>
+    ${c.type === "naramek" ? `<button class="pill small toBtn" data-try="${c.id}">👋 Na ruce</button>` : ""}</div></div>`).join("");
+  $("#catGrid").querySelectorAll("[data-try]").forEach((b) => b.onclick = () => { tryonSelect(b.dataset.try); goTool("tryon"); });
 }
 async function loadCat() { const c = await api("/api/catalog"); CAT = c.items; window.CATU = c.updated; }
 $("#catRefresh").onclick = () => busy($("#catRefresh"), async () => { const c = await api("/api/catalog/refresh", { method: "POST" }); CAT = c.items; window.CATU = c.updated; drawCatalog(); toast("Katalog aktualizován"); });
@@ -699,7 +702,7 @@ function cmdItems() {
   add("Vytvořit", "mascot", "Příběh s Offíkem", "kreslená série", () => startFormat("kasa"));
   add("Vytvořit", "bolt", "Naplánovat týden", "5 příspěvků na volné dny", () => { goTab("dashboard"); $("#dWeek").click(); });
   for (const [t, n] of Object.entries(TAB_NAMES)) if (t !== "nastroje" && (t !== "nastaveni" || WEB)) add("Přejít", { dashboard: "home", projekty: "folder", viral: "brain", katalog: "tag", nastaveni: "gear" }[t], n, "", () => goTab(t));
-  for (const [t, n, ic] of [["reel", "Reel builder", "wand"], ["carousel", "Carousel builder", "layers"], ["caption", "Popisek a hashtagy", "pen"], ["bio", "Bio a profil", "user"], ["comments", "Odpovědi na komentáře", "chat"]]) add("Nástroje", ic, n, "", () => goTool(t));
+  for (const [t, n, ic] of [["reel", "Reel builder", "wand"], ["carousel", "Carousel builder", "layers"], ["caption", "Popisek a hashtagy", "pen"], ["bio", "Bio a profil", "user"], ["comments", "Odpovědi na komentáře", "chat"], ["tryon", "Na ruce – náramek na realistické ruce", "hand"]]) add("Nástroje", ic, n, "", () => goTool(t));
   for (const p of LIST) { const [, ic] = LOOK(p); add("Projekty", ic, plainT(p.title), `${KL(p.kind)} · ${stOf(p)[1]}`, () => open(p.id)); }
   for (const [kind, k, v] of TPL()) add("Šablony", { reel: "reel", carousel: "carousel", story: "story" }[kind], `${KL(kind).charAt(0) + KL(kind).slice(1).toLowerCase()}: ${v.name}`, v.desc, () => openPicker(kind, { template: k }));
   add("Odkazy", "cart", "Otevřít e-shop offsidestore.cz", "", () => window.open("https://offsidestore.cz/", "_blank", "noopener"));
