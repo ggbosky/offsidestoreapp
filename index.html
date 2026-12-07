@@ -2,35 +2,115 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Offside Studio</title>
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0d0f">
+<meta name="description" content="Offside Studio — reels, carousely a stories pro offsidestore.cz">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Offside Studio">
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1796644489577">
-<link rel="stylesheet" href="viral.css?v=1796644489577">
+<link rel="stylesheet" href="app.css?v=1796645772516">
+<link rel="stylesheet" href="viral.css?v=1796645772516">
 </head>
 <body>
-<header>
-  <div class="brand"><svg viewBox="0 0 74 92" width="20" height="25"><circle cx="10" cy="58" r="10" fill="#fff"/><rect x="30" y="0" width="14" height="92" rx="3" fill="#fff"/><circle cx="64" cy="20" r="10" fill="#E30613"/></svg>
-    <b>OFFSIDE</b> STUDIO</div>
-  <nav><button data-tab="dashboard" class="on">Přehled</button><button data-tab="projekty">Projekty</button><button data-tab="nastroje">Nástroje</button><button data-tab="viral">🧠 Virál</button><button data-tab="katalog">Katalog</button><button data-tab="nastaveni" id="tabSettings" hidden>Nastavení</button></nav>
-</header>
+<button id="sideOpen" class="sideOpen" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<div id="side">
+  <div class="sBrand"><span class="sLogo"><svg viewBox="0 0 74 92" width="22" height="27"><circle cx="10" cy="58" r="10" fill="#fff"/><rect x="30" y="0" width="14" height="92" rx="3" fill="#fff"/><circle cx="64" cy="20" r="10" fill="#E30613"/></svg></span>
+    <span class="sName"><b>OFFSIDE</b><i>STUDIO</i></span></div>
+  <button class="sSearch" id="cmdOpen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Hledat a příkazy</span><kbd id="cmdKey">Ctrl K</kbd></button>
+  <div class="sScroll">
+    <p class="sLab">Start</p>
+    <nav class="sGroup">
+      <button data-tab="dashboard" class="on"><i data-ic="home"></i><span>Přehled<small>rychlý start a rozpracované</small></span></button>
+      <button data-tab="nastroje" hidden></button>
+      <button data-tab="projekty"><i data-ic="folder"></i><span>Projekty<small>editor, náhled, render</small></span></button>
+    </nav>
+    <p class="sLab">Tvořit</p>
+    <div class="sGroup">
+      <button data-new-kind="reel"><i data-ic="reel"></i><span>Nový reel<small>video 9:16 s hlasem</small></span></button>
+      <button data-new-kind="carousel"><i data-ic="carousel"></i><span>Carousel<small>více slidů, swipe</small></span></button>
+      <button data-new-kind="story"><i data-ic="story"></i><span>Stories<small>anketa, kvíz, slevový kód</small></span></button>
+      <button data-new-kind="reel" data-new-t="uhodni-hrace"><i data-ic="goat"></i><span>Uhodni hráče<small>kvíz s nápovědami</small></span></button>
+      <button data-new-kind="reel" data-new-t="kasa"><i data-ic="mascot"></i><span>Příběh s Offíkem<small>kreslená série, volba A/B</small></span></button>
+    </div>
+    <p class="sLab">Nástroje</p>
+    <div class="sGroup">
+      <button data-go-tool="reel"><i data-ic="wand"></i><span>Reel builder<small>cíl → hook → výzva</small></span></button>
+      <button data-go-tool="carousel"><i data-ic="layers"></i><span>Carousel builder<small>slidy podle cíle</small></span></button>
+      <button data-go-tool="caption"><i data-ic="pen"></i><span>Popisek a hashtagy<small>3 varianty + 1. komentář</small></span></button>
+      <button data-go-tool="bio"><i data-ic="user"></i><span>Bio a profil<small>150 znaků, co prodávají</small></span></button>
+      <button data-go-tool="comments"><i data-ic="chat"></i><span>Odpovědi na komentáře<small>veřejně + DM s kódem</small></span></button>
+    </div>
+    <p class="sLab">Analýza a obchod</p>
+    <nav class="sGroup">
+      <button data-tab="viral"><i data-ic="brain"></i><span>Virální potenciál<small>AI ohodnotí video</small></span></button>
+      <button data-tab="katalog"><i data-ic="tag"></i><span>Katalog<small>náramky a kluby</small></span></button>
+      <button data-tab="nastaveni" id="tabSettings" hidden><i data-ic="gear"></i><span>Nastavení<small>Gemini klíč a hlas</small></span></button>
+    </nav>
+  </div>
+  <a class="sShop" href="https://offsidestore.cz/" target="_blank" rel="noopener"><i data-ic="cart"></i><span>offsidestore.cz<small>otevřít e-shop</small></span><i data-ic="ext"></i></a>
+</div>
+<div id="shell">
 
 <main id="dashboard">
   <div class="dash">
-    <div class="dHead">
-      <div><h2>Přehled</h2><p class="muted" id="dToday"></p></div>
-      <div class="row"><button class="pill red" id="dWeek">⚡ Naplánovat týden</button><button class="pill" id="dGuess">🐐 Nový „Uhodni hráče“</button></div>
+    <section class="hero">
+      <p class="kick" id="dToday"></p>
+      <h1>Co dnes vytvoříme?</h1>
+      <p class="heroSub">Napiš nápad – AI vybere formát, napíše háček a připraví projekt. Nebo začni rovnou kliknutím na formát.</p>
+      <div class="heroBox">
+        <textarea id="heroIdea" rows="2" placeholder="např. Proč nosit na derby náramek v barvách klubu…"></textarea>
+        <button class="heroDice" id="heroDice" title="Náhodný nápad">🎲</button>
+      </div>
+      <div class="heroRow"><span class="kick">Vytvořit jako</span>
+        <div class="heroChips" id="heroChips">
+          <button data-hk="reel" class="on"><i data-ic="reel"></i>Reel</button>
+          <button data-hk="carousel"><i data-ic="carousel"></i>Carousel</button>
+          <button data-hk="story"><i data-ic="story"></i>Story</button>
+          <button data-hk="guess"><i data-ic="goat"></i>Uhodni hráče</button>
+          <button data-hk="kasa"><i data-ic="mascot"></i>Příběh</button>
+        </div>
+        <button class="heroGo" id="heroGo">Vytvořit <span>Ctrl ↵</span></button>
+      </div>
+      <p class="heroAi" id="heroAi"></p>
+    </section>
+
+    <div class="fmts" id="dFormats"></div>
+
+    <section class="card statCard">
+      <div class="cHead"><h3><i data-ic="chart"></i>Tvůj obsah · tento týden</h3><span class="badge" id="dWeekBadge"></span></div>
+      <div class="stats" id="dKpis"></div>
+    </section>
+
+    <div class="cols2">
+      <section class="card"><div class="cHead"><h3 class="slash">Pokračuj v práci</h3></div>
+        <div id="dRecent" class="recent"></div>
+        <div class="cFoot"><button class="ghostBtn" data-goto="projekty">Všechny projekty →</button></div></section>
+      <section class="card"><div class="cHead"><h3 class="slash">Příštích 7 dní</h3></div>
+        <div id="dPlan" class="plan7"></div>
+        <div class="cFoot"><button class="ghostBtn" id="dWeek">⚡ Naplánovat týden</button><button class="ghostBtn" id="dPlanAdd">+ Přidat</button></div></section>
     </div>
-    <div class="kpis" id="dKpis"></div>
-    <section id="phViral"></section>
-    <section class="dBlock"><div class="bHead"><h3>Plán na 7 dní</h3><span class="muted small">Klikni na den a přidej obsah. Doporučený rytmus: 3 reely a 2 carousely týdně.</span></div><div class="week" id="dPlan"></div></section>
-    <div class="dCols">
-      <section class="dBlock"><div class="bHead"><h3>🐐 Uhodni hráče — série</h3><span class="muted small" id="dSeries"></span></div><div class="players" id="dPlayers"></div></section>
-      <section class="dBlock"><div class="bHead"><h3>Poslední projekty</h3></div><div id="dRecent" class="recent"></div></section>
+
+    <section id="phViral" class="card"></section>
+
+    <div class="cols2">
+      <section class="card hot"><div class="cHead"><h3 class="slash">📅 Blíží se</h3><span class="muted small">Akce připrav aspoň týden předem</span></div><div id="dOcc"></div></section>
+      <section class="card"><div class="cHead"><h3 class="slash">Nastavení a zkratky</h3></div><div id="dSet"></div></section>
     </div>
-    <section class="dBlock"><div class="bHead"><h3>Rychlý start</h3><span class="muted small">Jedním klikem nový projekt ze šablony</span></div><div class="tpls" id="dTpls"></div></section>
+
+    <section class="card"><div class="cHead"><h3 class="slash">🐐 Uhodni hráče — série</h3><span class="muted small" id="dSeries"></span></div><div class="players" id="dPlayers"></div></section>
+
+    <details class="card tplCard"><summary><h3 class="slash">Všechny šablony</h3><span class="muted small" id="dTplCount"></span></summary><div class="tpls" id="dTpls"></div></details>
+
+    <footer class="dFoot"><svg viewBox="0 0 74 92" width="16" height="20"><circle cx="10" cy="58" r="10" fill="#666"/><rect x="30" y="0" width="14" height="92" rx="3" fill="#666"/><circle cx="64" cy="20" r="10" fill="#E30613"/></svg>
+      <span>Offside Studio · obsahová dílna <a href="https://offsidestore.cz/" target="_blank" rel="noopener">offsidestore.cz</a>. Projekty, styl i AI klíč zůstávají jen v tomhle prohlížeči.</span></footer>
   </div>
 </main>
 
@@ -59,7 +139,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796644489578"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796645772517"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -175,6 +255,8 @@
   </div>
 </main>
 
+</div><!-- /shell -->
+
 <dialog id="nextEp">
   <h3>Další díl série</h3>
   <p class="muted small">Opiš čísla z Instagramu (statistiky reelu) a vlož komentáře — spočítám kasu a hlasy A/B.</p>
@@ -219,9 +301,14 @@
   <label id="pickWordRow" class="small">Zkratka pro „Vlastní zkratka“: <input id="pickWord" value="TATA" maxlength="12"></label>
   <div class="row"><button id="pickGo" class="pill red">Vytvořit</button><button id="pickCancel" class="pill ghost">Zrušit</button></div>
 </dialog>
+<div id="cmdk" hidden><div class="cmdBox" role="dialog" aria-label="Hledat a příkazy">
+  <div class="cmdIn"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cmdInput" placeholder="Hledej projekt, šablonu nebo akci…" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div>
+  <div id="cmdList"></div>
+  <div class="cmdFoot"><span><kbd>↑</kbd><kbd>↓</kbd> vybrat</span><span><kbd>↵</kbd> otevřít</span><span><kbd>Esc</kbd> zavřít</span></div>
+</div></div>
 <div id="toast"></div>
-<script src="viral.js?v=1796644489577"></script>
-<script type="module" src="local/local-api.js?v=1796644489577"></script>
-<script type="module" src="app.js?v=1796644489577"></script>
+<script src="viral.js?v=1796645772516"></script>
+<script type="module" src="local/local-api.js?v=1796645772516"></script>
+<script type="module" src="app.js?v=1796645772516"></script>
 </body>
 </html>
