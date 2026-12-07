@@ -32,6 +32,8 @@ aside { width: 250px; border-right: 1px solid #222; padding: 16px; overflow: aut
 #frameWrap { width: 360px; height: 640px; overflow: hidden; border-radius: 18px; background: #000; box-shadow: 0 20px 60px rgba(0,0,0,.6); position: relative; }
 #frameWrap.slide { height: 450px; }
 #frameWrap.slide.story { height: 640px; }
+#nextEp .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } #nextEp .two2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #nextEp label { display: grid; gap: 3px; } #nextEp textarea, #nextEp input { width: 100%; } #nextEp { display: none; } #nextEp[open] { display: grid; gap: 10px; }
+#pickKasaRow { display: grid; gap: 6px; margin: 6px 0; } #pickKasaRow select { width: 100%; }
 #pickCodeRow { display: grid; gap: 6px; margin: 6px 0; } #pickCodeRow .three { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 6px; } #pickCodeRow input, #pickCodeRow select { width: 100%; }
 #pickMsgRow { display: grid; gap: 6px; margin: 6px 0; } #pickMsgRow textarea, #pickMsgRow input { width: 100%; }
 .stk-item { background: #151518; border: 1px solid #222; border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; display: grid; gap: 6px; font-size: 13px; }

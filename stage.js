@@ -1,8 +1,8 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796566544527";
-import { playerSVG, clueIcon } from "./player.js?v=1796566544527";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796634871191";
+import { playerSVG, clueIcon } from "./player.js?v=1796634871191";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -129,10 +129,71 @@ const GUESS = {
 /* ───────────────────────── REELS ───────────────────────── */
 let R = null;
 const SCENES = {
+  // ── "Kasa: stavíme spolu" series ──
+  kbeat(s) {
+    const el = h(`<div class="fill">${dark()}<div class="glow"></div>
+      <div class="abs kemo" style="left:70px;right:70px;top:400px;text-align:center;font-size:250px;line-height:1">${esc(s.emoji || "🏒")}</div>
+      <div class="abs it t" style="left:70px;top:760px;text-align:center">${wordsHTML(s.text)}</div>
+      <div class="abs sb" style="left:100px;right:100px;top:1110px;text-align:center;font:700 50px/1.3 Montserrat">${esc(s.sub || "")}</div></div>`);
+    const emo = el.querySelector(".kemo"), sb = el.querySelector(".sb");
+    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 300, 140); sb.style.top = (t.offsetTop + t.offsetHeight + 44) + "px"; },
+      draw(lt) {
+        const a = back(lt / 0.4); emo.style.transform = `scale(${0.3 + 0.7 * a}) rotate(${(1 - a) * -20 + Math.sin(lt * 3) * 3}deg)`;
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - 0.15 - i * 0.09) / 0.28); w.style.opacity = i === 0 ? 1 : clamp((lt - 0.15 - i * 0.09) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
+        sb.style.opacity = clamp((lt - 0.6) / 0.25); sb.style.transform = `translateY(${(1 - ease((lt - 0.6) / 0.3)) * 40}px)`;
+      } };
+  },
+  kgoal(s) {
+    const pct = s.target ? Math.min(1, s.kasa / s.target) : 0;
+    const el = h(`<div class="fill">${dark()}<div class="glow"></div>
+      <div class="abs" style="left:0;right:0;top:340px;text-align:center"><span class="chip">DÍL ${s.episode || 1}</span></div>
+      <div class="abs it t" style="left:70px;top:470px;text-align:center">${accent(s.text)}</div>
+      ${s.kasa || s.target ? `<div class="abs kbar" style="left:110px;right:110px;top:860px"><i></i></div>
+        <div class="abs it kval" style="left:70px;right:70px;top:960px;text-align:center;font-size:84px">💰 0 Kč</div>` : `<div class="abs" style="left:0;right:0;top:860px;text-align:center;font-size:230px;line-height:1">🏆</div>`}
+      <div class="abs sb" style="left:100px;right:100px;top:1130px;text-align:center;font:700 50px/1.3 Montserrat">${esc(s.sub || "")}</div></div>`);
+    const bar = el.querySelector(".kbar i"), val = el.querySelector(".kval");
+    return { el, after() { fit(el.querySelector(".t"), 940, 330, 140); },
+      draw(lt) {
+        const p = ease((lt - 0.3) / 1.1);
+        if (bar) bar.style.width = `${Math.max(4, (s.target ? pct : 0.5) * 100 * p)}%`;
+        if (val) val.textContent = `💰 ${Math.round((s.kasa || 0) * p).toLocaleString("cs-CZ")} Kč${s.target ? ` / ${Number(s.target).toLocaleString("cs-CZ")}` : ""}`;
+      } };
+  },
+  kpledge(s) {
+    const v = s.values || {}, rows = [["❤️", "LAJK", v.like], ["💬", "KOMENTÁŘ", v.com], ["🔁", "SDÍLENÍ", v.share], ["➕", "FOLLOW", v.follow]];
+    const el = h(`<div class="fill">${dark()}<div class="glow"></div>
+      <div class="abs it t" style="left:70px;top:370px;text-align:center">${accent(s.text)}</div>
+      ${rows.map(([e, l], i) => `<div class="krow" style="top:${640 + i * 190}px"><span class="kic">${e}</span><span class="it kl">${l}</span><span class="it kam" data-v="${rows[i][2]}">0 Kč</span></div>`).join("")}
+      <div class="abs sb" style="left:100px;right:100px;top:1420px;text-align:center;font:700 44px/1.3 Montserrat;opacity:.9">${s.mode === "dar" ? "Peníze opravdu pošleme — důkaz v dalším díle." : "Čím víc vás, tím rychleji to postavíme."}</div></div>`);
+    const R = [...el.querySelectorAll(".krow")], sb = el.querySelector(".sb");
+    return { el, after() { fit(el.querySelector(".t"), 940, 230, 120); },
+      draw(lt) {
+        R.forEach((r, i) => {
+          const t0 = 0.25 + i * 0.45, p = back((lt - t0) / 0.35), am = r.querySelector(".kam"), target = +am.dataset.v;
+          r.style.opacity = clamp((lt - t0) / 0.1); r.style.transform = `translateX(${(1 - p) * -700}px)`;
+          am.textContent = `${Math.round(target * ease((lt - t0 - 0.1) / 0.5)).toLocaleString("cs-CZ")} Kč`;
+          am.style.transform = `scale(${1 + 0.25 * Math.exp(-Math.max(0, lt - t0 - 0.6) * 8) * (lt > t0 + 0.6 ? 1 : 0)})`;
+        });
+        sb.style.opacity = clamp((lt - 2.2) / 0.3);
+      } };
+  },
+  kchoice(s) {
+    const card = (L, o, x) => `<div class="kcard" style="left:${x}px"><div class="it kL">${L}</div><div class="kce">${esc(o?.emoji || "")}</div><div class="it kct">${esc(o?.text || "")}</div></div>`;
+    const el = h(`<div class="fill">${dark()}<div class="glow"></div>
+      <div class="abs it t" style="left:70px;top:380px;text-align:center">${accent(s.text)}</div>
+      ${card("A", s.a, 90)}${card("B", s.b, 570)}
+      <div class="abs" style="left:0;right:0;top:1250px;text-align:center"><span class="chip w kask" style="font-size:54px;padding:20px 40px">Napiš A, nebo B 👇</span></div></div>`);
+    const C = [...el.querySelectorAll(".kcard")], ask = el.querySelector(".kask");
+    return { el, after() { fit(el.querySelector(".t"), 940, 240, 140); el.querySelectorAll(".kct").forEach((x) => fit(x, 360, 130, 60, 30)); },
+      draw(lt) {
+        C.forEach((c, i) => { const p = back((lt - 0.2 - i * 0.2) / 0.4); c.style.opacity = clamp((lt - 0.2 - i * 0.2) / 0.1); c.style.transform = `translateY(${(1 - p) * 300}px) rotate(${i ? 2 : -2}deg)`; });
+        const k = back((lt - 0.9) / 0.35); ask.style.opacity = clamp((lt - 0.9) / 0.1); ask.style.display = "inline-block"; ask.style.transform = `scale(${0.6 + 0.4 * k + 0.04 * Math.sin(lt * 8) * (lt > 1.3 ? 1 : 0)})`;
+      } };
+  },
   ghook: (s) => GUESS.hook(s, 1920), gclue: (s) => GUESS.clue(s, 1920), gcount: (s) => GUESS.count(s, 1920), greveal: (s) => GUESS.reveal(s, 1920),
   hook(s) {
     const el = h(`<div class="fill">${dark()}<div class="abs it" style="left:70px;top:0;text-align:center">${wordsHTML(s.text)}</div></div>`);
-    return { el, after() { const t = el.querySelector(".it"); fit(t, 940, 900, 170); t.style.top = (840 - t.offsetHeight / 2) + "px"; },
+    return { el, after() { const t = el.querySelector(".it"); fit(t, 940, 560, 170); t.style.top = (790 - t.offsetHeight / 2) + "px"; },
       draw(lt) { el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.1) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; }); } };
   },
   product(s) {
@@ -266,11 +327,15 @@ const isBg = (c) => c.matches(".darkpat, .studio, .photo, .glow, .flash") ||
   (!c.textContent.trim() && !c.querySelector("svg, .pav, .lace, .ch, div[style*='background-image']") && /gradient/.test(c.getAttribute("style") || ""));
 function safeWrap(el) { const box = safeLayer(); [...el.children].forEach((c) => { if (!isBg(c)) box.appendChild(c); }); el.appendChild(box); }
 
+// measure only once every face is really loaded — otherwise fit() sizes text with a fallback font and it overflows later
+let fontsP = null;
+const fontsReady = () => (fontsP ||= Promise.all(["600 40px Montserrat", "700 40px Montserrat", "800 40px Montserrat", "800 italic 40px Montserrat", "900 italic 40px Montserrat", "700 40px Oswald"]
+  .map((f) => document.fonts.load(f, "AÁČĎŽž09"))).then(() => document.fonts.ready));
 window.loadReel = async (spec, catalog, voice) => {
   CAT = catalog; SPEC = spec;
   stage.className = "";
   stage.innerHTML = "";
-  await document.fonts.ready;
+  await fontsReady();
   const tl = timeline(spec, voice);
   const scenes = spec.scenes.map((s) => { const sc = (SCENES[s.type] || SCENES.hook)(s); safeWrap(sc.el); sc.el.style.display = "none"; stage.appendChild(sc.el); return sc; });
   const wipe = h(`<div class="wipe"></div>`); stage.appendChild(wipe);
@@ -394,7 +459,7 @@ window.renderAt = (t) => {
     const talking = s.say && lt < Math.min(dur * 0.75, 0.2 + s.say.length * 0.06);
     open = talking ? Math.abs(Math.sin(t * Math.PI * 5.2)) * 0.8 : 0;
     const norm = (x) => plain(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal"].includes(s.type) && norm(s.say) !== norm(s.text);
+    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice"].includes(s.type) && norm(s.say) !== norm(s.text);
     if (spec.mascot?.bubble && s.say && spec.mascot?.on && !s.noBubble && adds) {
       bubble.textContent = plain(s.say);
       bubble.style.display = "";
@@ -586,7 +651,7 @@ const SLIDES = {
 window.loadSlides = async (spec, catalog, opts = {}) => {
   CAT = catalog; SPEC = spec;
   stage.className = spec.kind === "story" ? "slide story" + (opts.export ? " export" : "") : "slide";
-  await document.fonts.ready;
+  await fontsReady();
   C = { spec };
   return spec.slides.length;
 };

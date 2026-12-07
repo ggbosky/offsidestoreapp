@@ -1,9 +1,9 @@
-import { playerSVG } from "./player.js?v=1796566544527";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796566544527";
-import { ai, hasAI } from "./ai.js?v=1796566544527";
-import * as OSGemini from "./gemini.js?v=1796566544527";
+import { playerSVG } from "./player.js?v=1796634871191";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796634871191";
+import { ai, hasAI } from "./ai.js?v=1796634871191";
+import * as OSGemini from "./gemini.js?v=1796634871191";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796566544527";
+import { initTools, refreshTools } from "./tools.js?v=1796634871191";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -24,6 +24,7 @@ const frame = $("#frame");
 const post = (m) => frame.contentWindow.postMessage(m, "*");
 const TYPE = { hook: "Háček", product: "Produkt", fact: "Fakt", quiz: "Kvíz", letters: "Písmena", poll: "Anketa", code: "Slevový kód", cta: "Výzva",
   cover: "Obálka", grid: "Mřížka", promo: "Promo", comment: "Komentáře",
+  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B",
   spoll: "Anketa", squiz: "Kvíz", sreveal: "Odpověď", sask: "Otázky", sslider: "Posuvník", snew: "Novinka", spromo: "Akce", sannounce: "Oznámení", snewpost: "Nové video", scode: "Slevový kód",
   ghook: "Úvod", gclue: "Nápověda", gcount: "Odpočet", greveal: "Odhalení", gcover: "Obálka" };
 let LIST = [], FILTER = "all";
@@ -74,6 +75,8 @@ function openPicker(kind, preset = {}) {
     const guess = pick.template === "uhodni-hrace" || (kind === "story" && pick.template === "kviz"), used = usedPlayers();
     $("#pickMsgRow").hidden = !(kind === "story" && pick.template === "oznameni");
     $("#pickCodeRow").hidden = !(kind === "story" && pick.template === "kod-udalost");
+    $("#pickKasaRow").hidden = !(kind === "reel" && pick.template === "kasa");
+    if (kind === "reel" && pick.template === "kasa") { $("#pickClubs").hidden = true; $("#pickClubs").previousElementSibling.hidden = true; }
     $("#pickClubs").previousElementSibling.hidden = kind === "story" && ["otazky", "akce", "oznameni", "nove-video", "kod-udalost"].includes(pick.template);
     $("#pickClubs").hidden = guess; $("#pickPlayers").hidden = !guess;
     $("#pickHint").textContent = guess ? "Hráč (bez výběru = náhodný, kterého jsi ještě nepoužil):" : "Kluby (nepovinné — jinak se vyberou náhodně):";
@@ -98,6 +101,7 @@ document.querySelectorAll("[data-new]").forEach((b) => b.onclick = () => openPic
 $("#pickCancel").onclick = () => $("#picker").close();
 $("#pickGo").onclick = () => busy($("#pickGo"), async () => {
   const extra = {};
+  if (pick.kind === "reel" && pick.template === "kasa") extra.mode = $("#pickKasaMode").value;
   if (pick.kind === "story" && pick.template === "kod-udalost")
     Object.assign(extra, { event: $("#pickEvent").value, pct: $("#pickPct").value, code: $("#pickCode").value.trim(), until: $("#pickUntil").value.trim() });
   if (pick.kind === "story" && pick.template === "oznameni") {
@@ -131,6 +135,12 @@ const fields = (s, i) => {
     ${i === 0 && (HOOKS[P.template] || COVERS[P.template]) ? `<button class="alt" data-alt="hook">🎣 Jiný hook</button>` : ""}
     ${s.type === "cta" || (!isReel && i === list.length - 1 && s.bubble !== undefined) ? `<label>Cíl výzvy<select data-goal>${`<option value="">— vyber —</option>` + Object.entries(GOALS).map(([k, g]) => `<option value="${k}">${g.name}: ${esc(isReel ? g.say : g.bubble)}</option>`).join("")}</select></label>` : ""}
     ${s.date !== undefined ? `<label>Datum / termín<input data-k="date" value="${esc(s.date)}"></label>` : ""}
+    ${s.type === "kpledge" ? `<div class="three"><label>❤️ lajk Kč<input data-kv="like" value="${esc(s.values.like)}"></label><label>💬 komentář Kč<input data-kv="com" value="${esc(s.values.com)}"></label><label>🔁 sdílení Kč<input data-kv="share" value="${esc(s.values.share)}"></label></div>
+      <label>➕ follow Kč<input data-kv="follow" value="${esc(s.values.follow)}"></label>` : ""}
+    ${s.type === "kchoice" ? `<div class="three"><label>A emoji<input data-kc="a.emoji" value="${esc(s.a.emoji)}"></label><label style="grid-column:span 2">A text<input data-kc="a.text" value="${esc(s.a.text)}"></label></div>
+      <div class="three"><label>B emoji<input data-kc="b.emoji" value="${esc(s.b.emoji)}"></label><label style="grid-column:span 2">B text<input data-kc="b.text" value="${esc(s.b.text)}"></label></div>
+      <button class="alt" data-next>➡️ Další díl (spočítat kasu a hlasy)</button>` : ""}
+    ${s.type === "kbeat" ? `<label>Emoji<input data-k="emoji" value="${esc(s.emoji || "")}"></label>` : ""}
     ${s.type === "scode" ? `<label>Událost (nahoře)<input data-k="label" value="${esc(s.label)}"></label>
       <div class="three"><label>Sleva %<input data-k="pct" value="${esc(s.pct)}"></label><label>Kód<input data-k="code" value="${esc(s.code)}"></label><label>Platí<input data-k="until" value="${esc(s.until)}"></label></div>` : ""}
     ${s.sticker ? `<label>Nálepka ${esc(s.sticker.kind)} — text<input data-sk="text" value="${esc(s.sticker.text || "")}"></label>
@@ -184,6 +194,16 @@ function draw() {
       save(true); draw();
     });
     el.querySelector("[data-kw]")?.addEventListener("change", (e) => { P.spec.keyword = e.target.value.trim().toUpperCase().replace(/[^A-ZÁ-Ž0-9]/g, "") || "KLUB"; applyKw(list[i]); });
+    el.querySelectorAll("[data-kv]").forEach((inp) => inp.oninput = () => {
+      list[i].values[inp.dataset.kv] = Number(inp.value.replace(/\D/g, "")) || 0; P.spec.kasa.values = list[i].values;
+      list[i].say = `${list[i].mode === "dar" ? "Každá interakce pomůže." : "Tým stavíme spolu."} Lajk je ${list[i].values.like} korun, komentář ${list[i].values.com}, sdílení ${list[i].values.share} a follow ${list[i].values.follow}.`;
+      save(); refresh();
+    });
+    el.querySelectorAll("[data-kc]").forEach((inp) => inp.oninput = () => {
+      const [o, k] = inp.dataset.kc.split("."); list[i][o] = { ...list[i][o], [k]: inp.value }; P.spec.kasa.choice = { text: list[i].text, a: list[i].a, b: list[i].b };
+      save(); refresh();
+    });
+    el.querySelector("[data-next]")?.addEventListener("click", () => openNextEpisode());
     el.querySelectorAll("[data-sk]").forEach((inp) => inp.oninput = () => {
       const st = list[i].sticker, k = inp.dataset.sk;
       st[k] = k === "options" ? inp.value.split("|").map((x) => x.trim()).filter(Boolean) : inp.value;
@@ -576,4 +596,54 @@ document.addEventListener("os:vylepsit", async (e) => {
     if (P?.id === v.projekt) { P = await api("/api/projects/" + v.projekt); draw(); }
     loadList();
   } catch (err) { kolo(`Vylepšení se zastavilo: ${err.message}`, log); }
+});
+
+/* ───────── "Kasa" series: next episode (count the kitty + A/B votes) ───────── */
+const normC = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+function tallyAB(raw) {
+  let a = 0, b = 0;
+  for (const line of raw.split(/\n+/)) {
+    const t = normC(line.replace(/^@?[\w.]{2,30}\s*[:\-–]\s*/, "")).trim();
+    if (/^(a|acko|ackem|moznost a|varianta a)\b|^a[!.)?]*$/.test(t) || /\b(hlasuju|volim|beru|davam) a\b/.test(t)) a++;
+    else if (/^(b|becko|beckem|moznost b|varianta b)\b|^b[!.)?]*$/.test(t) || /\b(hlasuju|volim|beru|davam) b\b/.test(t)) b++;
+  }
+  return { a, b };
+}
+function nextSummary() {
+  const k = P.spec.kasa, v = k.values, num = (id) => Number(($(id).value || "0").replace(/\D/g, "")) || 0;
+  const add = num("#neLike") * v.like + num("#neCom") * v.com + num("#neShare") * v.share + num("#neFollow") * v.follow;
+  const total = (k.kasa || 0) + add, A = num("#neA"), B = num("#neB"), win = A === B ? null : A > B ? k.choice.a : k.choice.b;
+  $("#neSum").innerHTML = `Do kasy přibude <b>${add.toLocaleString("cs-CZ")} Kč</b> → celkem <b>${total.toLocaleString("cs-CZ")} Kč</b>.<br>` +
+    (win ? `Vyhrává <b>${A > B ? "A" : "B"}: ${esc(win.emoji)} ${esc(win.text)}</b> (${A} : ${B}).` : `Hlasy jsou nerozhodně (${A} : ${B}) — rozhodni sám, uprav čísla.`);
+  return { total, win, A, B };
+}
+function openNextEpisode() {
+  for (const id of ["#neLike", "#neCom", "#neShare", "#neFollow", "#neA", "#neB"]) $(id).value = "0";
+  $("#neComments").value = ""; nextSummary(); $("#nextEp").showModal();
+}
+for (const id of ["#neLike", "#neCom", "#neShare", "#neFollow", "#neA", "#neB"]) $(id).oninput = nextSummary;
+$("#neComments").oninput = () => { const t = tallyAB($("#neComments").value); $("#neA").value = t.a; $("#neB").value = t.b; nextSummary(); };
+$("#neCancel").onclick = () => $("#nextEp").close();
+$("#neGo").onclick = () => busy($("#neGo"), async () => {
+  const { total, win } = nextSummary(); if (!win) throw new Error("Nerozhodně — uprav hlasy A/B");
+  const k = P.spec.kasa, ep = (k.episode || 1) + 1, opts = { kind: "reel", template: "kasa", mode: k.mode, episode: ep, prev: win.text, kasa: total, values: k.values };
+  if (hasAI()) {
+    toast("AI píše pokračování příběhu…");
+    try {
+      const story = P.spec.scenes.map((x) => [x.text, x.sub].filter(Boolean).join(" — ").replace(/\*/g, "")).join(" / ");
+      const j = await ai(`Píšeš ${ep}. díl příběhové série na Instagram (Offside Store, hokej). ${k.mode === "dar" ? "Je to SKUTEČNÁ sbírka — nevymýšlej nic, co se nestalo." : "Kasa je herní, součást příběhu (maskot Offík staví hokejový tým)."}
+Minulý díl: ${story}. Diváci vybrali: „${win.text}“. V kase je ${total} Kč.
+Napiš 2 krátké příběhové momenty, co se teď stalo (vtipně, s napětím, konkrétně), a novou volbu A/B na příště.
+Vrať JSON {"beats":[{"emoji":"…","text":"MAX 5 SLOV VELKÝMI, jedno klíčové *slovo*","sub":"1 věta","say":"co řekne hlas, max 12 slov"}],"goal":"CÍL: … (max 5 slov, *klíčové*)","choice":{"text":"OTÁZKA? (max 3 slova)","a":{"emoji":"…","text":"max 3 slova"},"b":{"emoji":"…","text":"max 3 slova"}}}`, { json: true, temperature: 0.9 });
+      if (Array.isArray(j.beats)) opts.beats = j.beats.slice(0, 2).map((x) => ({ emoji: x.emoji, text: x.text, sub: x.sub, say: x.say || x.sub }));
+      if (j.goal) opts.goal = j.goal;
+      if (j.choice?.a && j.choice?.b) opts.choice = j.choice;
+    } catch (e) { toast("AI: " + e.message); }
+  }
+  if (!opts.choice) opts.choice = { text: "CO DÁL?", a: { emoji: "🅰️", text: "Možnost A" }, b: { emoji: "🅱️", text: "Možnost B" } };
+  if (!opts.beats) opts.beats = [{ emoji: win.emoji || "✅", text: `JDEME NA *${win.text.toUpperCase()}*`, sub: "Co se stalo dál, si dopiš v editoru.", say: `Jdeme na to: ${win.text}.` }];
+  const prevTitle = P.title.replace(/ — díl \d+$/, "");
+  P = await createProject(opts);
+  P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: `${prevTitle} — díl ${ep}` } });
+  $("#nextEp").close(); slide = 0; tNow = 1; draw(); loadList(); toast(`Díl ${ep} je připravený`);
 });
