@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1796637652706">
-<link rel="stylesheet" href="viral.css?v=1796637652706">
+<link rel="stylesheet" href="app.css?v=1796644224133">
+<link rel="stylesheet" href="viral.css?v=1796644224133">
 </head>
 <body>
 <header>
@@ -59,7 +59,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796637652707"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796644224134"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -200,7 +200,14 @@
     <p class="muted small">Kód musí existovat i v e-shopu (Shopify → Slevy) — studio ho jen ukáže.</p>
   </div>
   <div id="pickKasaRow" hidden>
-    <label class="small">Režim kasy <select id="pickKasaMode"><option value="pribeh">📖 Kreslený příběh s Offíkem (smyšlený, kasa je jen v příběhu)</option></select></label>
+    <label class="small">Příběh <select id="pickSeries">
+      <option value="ztraceny">🔦 Ztracený náramek — hledání před derby</option>
+      <option value="pepa">🧤 Šťastný náramek dědy Pepy — brankář, co nedostal gól</option>
+      <option value="derby">🔥 Derby: sázka o náramek — fanoušci rivalů</option>
+      <option value="dilna">🧵 Offík v dílně — chaos s objednávkami</option>
+      <option value="zlaty">🏆 Zápas o zlatý náramek — turnaj amatérů</option>
+      <option value="hc-offside">🏒 HC Offside od nuly — zimák za 1 Kč</option>
+    </select></label>
     <p class="muted small">Smyšlený vtipný příběh v hokejovém světě Offside — žádné skutečné peníze. Texty, scény, částky i volbu A/B upravíš v editoru.</p>
   </div>
   <div id="pickMsgRow" hidden>
@@ -212,8 +219,8 @@
   <div class="row"><button id="pickGo" class="pill red">Vytvořit</button><button id="pickCancel" class="pill ghost">Zrušit</button></div>
 </dialog>
 <div id="toast"></div>
-<script src="viral.js?v=1796637652706"></script>
-<script type="module" src="local/local-api.js?v=1796637652706"></script>
-<script type="module" src="app.js?v=1796637652706"></script>
+<script src="viral.js?v=1796644224133"></script>
+<script type="module" src="local/local-api.js?v=1796644224133"></script>
+<script type="module" src="app.js?v=1796644224133"></script>
 </body>
 </html>

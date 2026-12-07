@@ -1,10 +1,10 @@
 // "Nástroje" tab — the content team in a box:
 //   Reel builder · Carousel builder · Popisek & hashtagy · Bio & profil · Odpovědi na komentáře
 // Rule-based out of the box; with a Gemini key (Nastavení) every tool also has an ✨ AI button.
-import { buildSpec } from "./lib/templates.mjs?v=1796637652723";
-import { caption } from "./lib/captions.mjs?v=1796637652723";
-import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796637652723";
-import { ai, hasAI } from "./ai.js?v=1796637652723";
+import { buildSpec } from "./lib/templates.mjs?v=1796644224145";
+import { caption } from "./lib/captions.mjs?v=1796644224145";
+import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796644224145";
+import { ai, hasAI } from "./ai.js?v=1796644224145";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -245,6 +245,15 @@ function clubIn(t) {
 function reply(name, text, ctx) {
   const n = norm(text), at = name ? `@${name.replace(/^@/, "")} ` : "", club = clubIn(text), out = [];
   let dm = null;
+  if (ctx?.template === "kasa" && ctx.spec?.kasa?.mode === "pribeh") {
+    const t = n.replace(/^@?[\w.]{2,30}\s*[:\-–]\s*/, "").trim();
+    const vote = /^(a|acko|moznost a)\b|^a[!.)?]*$|\b(hlasuju|volim|beru|davam) a\b/.test(t) ? "A" : /^(b|becko|moznost b)\b|^b[!.)?]*$|\b(hlasuju|volim|beru|davam) b\b/.test(t) ? "B" : null;
+    if (vote) {
+      const ch = ctx.spec.kasa.choice?.[vote.toLowerCase()], conf = X.cat().find((c) => c.type === "konfigurator" && /naramek/.test(c.id))?.url || SHOP;
+      return { tags: [`hlas ${vote}`], text: `${at}Hlas pro ${vote}${ch ? ` (${ch.text})` : ""} započítán ✅ Kód ti letí do zpráv 📩`,
+        dm: `Ahoj${name ? " " + name.replace(/^@/, "") : ""}! 👋 Díky za hlas pro ${vote}! Slíbený kód: ${ctx.spec.code || "OFFSIDE15"} = −15 % 🎁\nVlastní náramek (barva + až 12 znaků) si poskládáš tady: ${conf}\nKód zadáš v košíku. Ať se líbí! 🏒` };
+    }
+  }
   const kw = norm(CM.kw || ctx?.spec?.keyword || "");
   if (kw && new RegExp(`(^|[^a-z0-9])${kw}([^a-z0-9]|$)`).test(n)) {
     // keyword CTA: warm public reply WITHOUT a link, the link goes to the DM

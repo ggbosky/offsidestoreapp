@@ -50,7 +50,38 @@ const SCENERY = {
     ${Array.from({ length: 6 }, (_, r) => `<rect x="0" y="${640 + r * 150}" width="1080" height="110" fill="${["#3b3f5c", "#33374f"][r % 2]}"/>` +
       Array.from({ length: 7 }, (_, c) => (r * 7 + c) % 3 ? "" : `<g ${sw}><circle cx="${90 + c * 150}" cy="${620 + r * 150}" r="38" fill="${["#ffd36b", "#f1c7a5", "#c98a5b"][(r + c) % 3]}"/><rect x="${55 + c * 150}" y="${650 + r * 150}" width="70" height="60" rx="18" fill="${["#E30613", "#2f6fd6", "#f3f3f3"][(r + c) % 3]}"/></g>`).join("")).join("")}
     <rect x="0" y="1540" width="1080" height="380" fill="url(#ice-${K})"/>`,
+  // live match: packed stands, scoreboard, lights, rink with center circle
+  zapas: () => `${sky("#11131f", "#1d2133")}
+    <g fill="#ffd36b">${Array.from({ length: 6 }, (_, i) => `<circle cx="${90 + i * 180}" cy="120" r="40" opacity=".9"/><rect x="${70 + i * 180}" y="150" width="40" height="40" fill="#555"/>`).join("")}</g>
+    ${Array.from({ length: 5 }, (_, r) => `<rect x="0" y="${300 + r * 110}" width="1080" height="90" fill="${["#2b3050", "#252a46"][r % 2]}"/>` +
+      Array.from({ length: 12 }, (_, c) => `<circle cx="${45 + c * 90 + (r % 2) * 45}" cy="${300 + r * 110}" r="30" fill="${["#E30613", "#2f6fd6", "#ffd36b", "#f3f3f3", "#1F4FBF"][(r * 3 + c) % 5]}" stroke="${O}" stroke-width="6"/>`).join("")).join("")}
+    <rect x="0" y="230" width="1080" height="640" fill="#0b0d16" opacity=".62"/>
+    <g ${sw}><rect x="330" y="40" width="420" height="150" rx="18" fill="#1b1b22"/></g>
+    <text x="540" y="140" text-anchor="middle" font-family="Montserrat" font-weight="900" font-size="88" fill="#ffd36b">2 : 2</text>
+    <g ${sw}><rect x="-20" y="860" width="1120" height="110" fill="#f3f3f3"/></g><rect x="-20" y="925" width="1120" height="20" fill="#E30613"/>
+    <rect x="0" y="970" width="1080" height="950" fill="url(#ice-${K})"/>
+    <rect x="530" y="970" width="20" height="950" fill="#E30613" opacity=".55"/>
+    <circle cx="540" cy="1500" r="200" fill="none" stroke="#2f6fd6" stroke-width="12" opacity=".6"/>`,
+  // workshop: wooden table, spools of hockey laces, metal letters, a lamp
+  dilna: () => `<rect width="1080" height="1920" fill="#3a2f3f"/>
+    <g ${sw}><rect x="100" y="300" width="380" height="260" rx="20" fill="#4c4155"/><rect x="600" y="300" width="380" height="260" rx="20" fill="#4c4155"/></g>
+    ${["#E30613", "#2f6fd6", "#ffd36b", "#5BE33A", "#f3f3f3"].map((c, i) => `<g ${sw}><circle cx="${170 + i * 180}" cy="700" r="70" fill="${c}"/><circle cx="${170 + i * 180}" cy="700" r="22" fill="#2a2230"/></g>`).join("")}
+    <g ${sw}><rect x="-20" y="1180" width="1120" height="120" rx="10" fill="#a0764e"/><rect x="60" y="1300" width="60" height="620" fill="#7a5638"/><rect x="960" y="1300" width="60" height="620" fill="#7a5638"/></g>
+    ${"OFFSIDE".split("").map((ch, i) => `<g ${sw}><rect x="${150 + i * 115}" y="1090" width="90" height="90" rx="14" fill="#cfd6df"/></g><text x="${195 + i * 115}" y="1160" text-anchor="middle" font-family="Montserrat" font-weight="900" font-size="64" fill="#3a3f48">${ch}</text>`).join("")}
+    <path d="M540 0 v180" stroke="${O}" stroke-width="10"/><g ${sw}><path d="M440 180 h200 l-40 -60 h-120 z" fill="#ffd36b"/></g>
+    <path d="M440 180 L240 900 H840 L640 180 Z" fill="#ffd36b" opacity=".08"/>`,
 };
+
+// cartoon fan (head + scarf in club colours) — for crowds next to Offík
+export function fanSVG(c1 = "#E30613", c2 = "#f3f3f3", skin = "#f1c7a5") {
+  return `<svg viewBox="0 0 300 380" xmlns="http://www.w3.org/2000/svg"><g ${sw}>
+    <path d="M40 380 C50 290 90 250 150 250 C210 250 250 290 260 380 Z" fill="${c1}"/>
+    <circle cx="150" cy="150" r="95" fill="${skin}"/><path d="M60 120 C70 40 230 40 240 120 C200 100 100 100 60 120 Z" fill="${c1}"/>
+    <circle cx="150" cy="40" r="22" fill="${c2}"/>
+    <path d="M70 245 C120 275 180 275 230 245 L232 290 C180 315 120 315 68 290 Z" fill="${c2}"/><rect x="180" y="280" width="34" height="90" fill="${c1}"/><rect x="180" y="300" width="34" height="18" fill="${c2}"/>
+  </g><circle cx="118" cy="150" r="11" fill="${O}"/><circle cx="182" cy="150" r="11" fill="${O}"/>
+  <path d="M110 195 C135 225 165 225 190 195" fill="none" stroke="${O}" stroke-width="9" stroke-linecap="round"/></svg>`;
+}
 
 export function sceneryHTML(kind = "zimak") {
   K = SCENERY[kind] ? kind : "zimak";

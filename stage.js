@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796637652723";
-import { playerSVG, clueIcon } from "./player.js?v=1796637652723";
-import { sceneryHTML } from "./scenery.js?v=1796637652723";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796644224145";
+import { playerSVG, clueIcon } from "./player.js?v=1796644224145";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1796644224145";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -132,18 +132,41 @@ let R = null;
 const SCENES = {
   // ── "HC Offside" cartoon story: drawn scenery, Offík acts (the global mascot moves in big), speech bubble, props, sidekick ──
   kscene(s) {
+    // centered composition: title + bubble in the middle; Offík centered (or left when a sidekick/fans stand on the right);
+    // the bracelet is always the hero prop
+    const side = !!(s.cast || s.fans);
     const el = h(`<div class="fill">${sceneryHTML(s.scene)}
       <div class="abs it t ksh" style="left:70px;top:360px;text-align:center">${wordsHTML(s.text)}</div>
-      ${s.props ? `<div class="abs kprops" style="left:70px;top:900px;font-size:100px;line-height:1;white-space:nowrap">${esc(s.props)}</div>` : ""}
-      ${s.cast ? `<div class="pav kcast" style="left:660px;top:980px;width:340px">${playerSVG({ jersey: s.cast.jersey, trim: s.cast.trim, num: s.cast.num })}</div>` : ""}
-      ${s.sub ? `<div class="abs kbub" style="left:360px;right:80px;top:710px">${esc(s.sub)}</div>` : ""}</div>`);
-    const bub = el.querySelector(".kbub"), props = el.querySelector(".kprops"), cast = el.querySelector(".kcast");
-    return { el, after() { fit(el.querySelector(".t"), 940, 300, 140); },
+      ${s.sub ? `<div class="abs kbubw" style="left:150px;right:150px;top:700px;text-align:center"><div class="kbub">${esc(s.sub)}</div></div>` : ""}
+      ${s.bracelet ? `<div class="abs kbr" style="${side ? "left:70px;width:420px" : "left:0;right:0"};top:940px">${laceHTML(s.bracelet.code || "OFF", s.bracelet.color || "#E30613")}</div>` : ""}
+      ${s.props && !(side && s.bracelet) ? `<div class="abs kprops" style="left:70px;top:${side ? 920 : 1010}px;font-size:80px;line-height:1;white-space:nowrap">${esc(s.props)}</div>` : ""}
+      ${s.cast ? `<div class="pav kcast" style="left:660px;top:1000px;width:340px">${playerSVG({ jersey: s.cast.jersey, trim: s.cast.trim, num: s.cast.num })}</div>` : ""}
+      ${s.fans ? `<div class="abs kfans" style="left:630px;top:1060px;width:390px;display:flex;gap:10px">${s.fans.map((f) => `<div style="width:190px">${fanSVG(f[0], f[1])}</div>`).join("")}</div>` : ""}</div>`);
+    const bub = el.querySelector(".kbub"), props = el.querySelector(".kprops"), cast = el.querySelector(".kcast"), br = el.querySelector(".kbr"), fans = el.querySelector(".kfans");
+    return { el, side, after() { fit(el.querySelector(".t"), 940, 300, 140); if (br) { const l = br.querySelector(".lace"); l.style.transform = "translateX(-50%) scale(.55)"; } },
       draw(lt) {
         el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.1) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
         if (bub) { const b = back((lt - 0.45) / 0.3); bub.style.opacity = clamp((lt - 0.45) / 0.1); bub.style.transform = `scale(${0.6 + 0.4 * b})`; }
+        if (br) { const b = back((lt - 0.25) / 0.4); br.style.opacity = clamp((lt - 0.25) / 0.1); br.style.transform = `translateY(${(1 - b) * 200 + Math.sin(lt * 3) * 8}px) rotate(${Math.sin(lt * 2) * 3}deg)`; br.style.filter = `drop-shadow(0 0 ${20 + 14 * Math.sin(lt * 5)}px rgba(255,210,80,.7))`; }
         if (props) props.style.transform = `translateY(${Math.sin(lt * 4) * 12}px) rotate(${Math.sin(lt * 3) * 8}deg)`;
         if (cast) { const c = back((lt - 0.2) / 0.4); cast.style.transform = `translateX(${(1 - c) * 500}px) rotate(${Math.sin(lt * 5) * 3}deg)`; }
+        if (fans) [...fans.children].forEach((f, i) => { f.style.transform = `translateY(${Math.abs(Math.sin(lt * 6 + i)) * -26}px)`; });
+      } };
+  },
+  // reward card: a custom bracelet weaves itself letter by letter + discount code by DM + configurator
+  kpromo(s) {
+    const el = h(`<div class="fill">${sceneryHTML("dilna")}<div class="abs" style="left:0;right:0;top:0;bottom:0;background:rgba(10,10,14,.55)"></div>
+      <div class="abs it t ksh" style="left:70px;top:360px;text-align:center">${accent(s.text)}</div>
+      <div class="lw abs" style="left:0;right:0;top:640px">${laceHTML(s.word || "TVOJE", "#E30613")}</div>
+      <div class="abs kcode" style="left:150px;right:150px;top:860px;text-align:center"><div class="kbub" style="font-size:44px">KÓD <span class="red">${esc(s.code || "OFFSIDE15")}</span> = −15 %</div></div>
+      <div class="abs sb ksh" style="left:110px;right:110px;top:1040px;text-align:center;font:800 46px/1.25 Montserrat">${esc(s.sub || "")}</div>
+      <div class="abs" style="left:0;right:0;top:1290px;text-align:center"><span class="chip w" style="font-size:44px">🧵 offsidestore.cz · konfigurátor</span></div></div>`);
+    const chs = [...el.querySelectorAll(".ch")], lace = el.querySelector(".lace"), code = el.querySelector(".kcode"), sb = el.querySelector(".sb");
+    return { el, after() { fit(el.querySelector(".t"), 940, 230, 130); const w = lace.offsetWidth; lace.style.transform = `translateX(-50%) scale(${Math.min(0.8, 860 / w)})`; fit(sb, 860, 190, 46, 30); },
+      draw(lt) {
+        chs.forEach((c, i) => { const t0 = 0.2 + i * 0.16, p = back((lt - t0) / 0.3); c.style.transform = `translateY(${(1 - p) * -220}px) rotate(${(1 - p) * -25}deg)`; c.style.opacity = clamp((lt - t0) / 0.08); });
+        const k = back((lt - 1.1) / 0.35); code.style.opacity = clamp((lt - 1.1) / 0.1); code.style.transform = `scale(${0.6 + 0.4 * k})`;
+        sb.style.opacity = clamp((lt - 1.5) / 0.3);
       } };
   },
   // ── "Kasa: stavíme spolu" series ──
@@ -396,7 +419,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".kbub, .kprops, .kcast, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
@@ -475,7 +498,7 @@ window.renderAt = (t) => {
   let w = 400 + (660 - 400) * k;
   let x = 660 + (210 - 660) * k;
   let y = 1920 - w * 700 / 640 + 40 + (1 - enter) * 500;
-  if (actor) { const a = back(lt / 0.35); w = 520; x = 50 - (1 - a) * 600; y = 1010 + Math.sin(t * 6) * 8; } // Offík plays the scene
+  if (actor) { const a = back(lt / 0.35), side = scenes[i].side; w = side ? 480 : 520; x = (side ? 40 : 290) - (1 - a) * 700; y = (side ? 1040 : 1010) + Math.sin(t * 6) * 8; } // Offík plays the scene
   Object.assign(masc.style, { width: w + "px", left: x + "px", top: y + "px" });
   let open = mouthAt(t);
   bubble.style.display = "none";
@@ -483,7 +506,7 @@ window.renderAt = (t) => {
     const talking = s.say && lt < Math.min(dur * 0.75, 0.2 + s.say.length * 0.06);
     open = talking ? Math.abs(Math.sin(t * Math.PI * 5.2)) * 0.8 : 0;
     const norm = (x) => plain(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice", "kscene"].includes(s.type) && norm(s.say) !== norm(s.text);
+    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo"].includes(s.type) && norm(s.say) !== norm(s.text);
     if (spec.mascot?.bubble && s.say && spec.mascot?.on && !s.noBubble && adds) {
       bubble.textContent = plain(s.say);
       bubble.style.display = "";
