@@ -14,7 +14,7 @@ function apiKey() {
   return k;
 }
 const voiceName = () => { try { return localStorage.getItem("offside-gemini-voice") || "Puck"; } catch { return "Puck"; } };
-import { quotaInfo, ttsModels, BILLING_HELP } from "../gemini.js?v=1796644224145";
+import { quotaInfo, ttsModels, BILLING_HELP } from "../gemini.js?v=1796644489593";
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // director's notes per scene type (Gemini TTS follows natural-language style instructions)

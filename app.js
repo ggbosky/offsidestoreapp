@@ -1,9 +1,9 @@
-import { playerSVG } from "./player.js?v=1796644224145";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796644224145";
-import { ai, hasAI } from "./ai.js?v=1796644224145";
-import * as OSGemini from "./gemini.js?v=1796644224145";
+import { playerSVG } from "./player.js?v=1796644489593";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796644489593";
+import { ai, hasAI } from "./ai.js?v=1796644489593";
+import * as OSGemini from "./gemini.js?v=1796644489593";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796644224145";
+import { initTools, refreshTools } from "./tools.js?v=1796644489593";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -24,7 +24,7 @@ const frame = $("#frame");
 const post = (m) => frame.contentWindow.postMessage(m, "*");
 const TYPE = { hook: "Háček", product: "Produkt", fact: "Fakt", quiz: "Kvíz", letters: "Písmena", poll: "Anketa", code: "Slevový kód", cta: "Výzva",
   cover: "Obálka", grid: "Mřížka", promo: "Promo", comment: "Komentáře",
-  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Sleva za hlas",
+  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Doprava zdarma",
   spoll: "Anketa", squiz: "Kvíz", sreveal: "Odpověď", sask: "Otázky", sslider: "Posuvník", snew: "Novinka", spromo: "Akce", sannounce: "Oznámení", snewpost: "Nové video", scode: "Slevový kód",
   ghook: "Úvod", gclue: "Nápověda", gcount: "Odpočet", greveal: "Odhalení", gcover: "Obálka" };
 let LIST = [], FILTER = "all";
@@ -76,6 +76,7 @@ function openPicker(kind, preset = {}) {
     $("#pickMsgRow").hidden = !(kind === "story" && pick.template === "oznameni");
     $("#pickCodeRow").hidden = !(kind === "story" && pick.template === "kod-udalost");
     $("#pickKasaRow").hidden = !(kind === "reel" && pick.template === "kasa");
+    try { if (!$("#pickShip").value) $("#pickShip").value = localStorage.getItem("offside-ship-code") || ""; } catch {}
     if (kind === "reel" && pick.template === "kasa") { $("#pickClubs").hidden = true; $("#pickClubs").previousElementSibling.hidden = true; }
     $("#pickClubs").previousElementSibling.hidden = kind === "story" && ["otazky", "akce", "oznameni", "nove-video", "kod-udalost"].includes(pick.template);
     $("#pickClubs").hidden = guess; $("#pickPlayers").hidden = !guess;
@@ -101,7 +102,7 @@ document.querySelectorAll("[data-new]").forEach((b) => b.onclick = () => openPic
 $("#pickCancel").onclick = () => $("#picker").close();
 $("#pickGo").onclick = () => busy($("#pickGo"), async () => {
   const extra = {};
-  if (pick.kind === "reel" && pick.template === "kasa") { extra.mode = "pribeh"; extra.series = $("#pickSeries").value; }
+  if (pick.kind === "reel" && pick.template === "kasa") { extra.mode = "pribeh"; extra.series = $("#pickSeries").value; extra.shipCode = $("#pickShip").value.trim(); try { localStorage.setItem("offside-ship-code", extra.shipCode); } catch {} }
   if (pick.kind === "story" && pick.template === "kod-udalost")
     Object.assign(extra, { event: $("#pickEvent").value, pct: $("#pickPct").value, code: $("#pickCode").value.trim(), until: $("#pickUntil").value.trim() });
   if (pick.kind === "story" && pick.template === "oznameni") {
@@ -632,7 +633,7 @@ $("#neCancel").onclick = () => $("#nextEp").close();
 $("#neGo").onclick = () => busy($("#neGo"), async () => {
   const { total, win } = nextSummary(); if (!win) throw new Error("Nerozhodně — uprav hlasy A/B");
   const k = P.spec.kasa, ep = (k.episode || 1) + 1, real = $("#neReal").value.trim();
-  const opts = { kind: "reel", template: "kasa", mode: k.mode, series: k.series, episode: ep, prev: win.text, kasa: total, values: k.values, target: k.target, reward: k.reward, unit: k.unit };
+  const opts = { kind: "reel", template: "kasa", mode: k.mode, series: k.series, shipCode: P?.spec?.shipCode, episode: ep, prev: win.text, kasa: total, values: k.values, target: k.target, reward: k.reward, unit: k.unit };
   if (hasAI() && (real || k.mode === "pribeh")) {
     toast("AI píše pokračování příběhu…");
     try {

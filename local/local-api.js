@@ -1,11 +1,11 @@
 // In-browser replacement for server.mjs, used by the GitHub Pages build (no Node, no ffmpeg).
 // Same routes as the server, so public/app.js runs unchanged: projects, voice and renders live in IndexedDB.
-import { REELS, CAROUSELS, STORIES, buildSpec } from "../lib/templates.mjs?v=1796644224145";
-import { caption } from "../lib/captions.mjs?v=1796644224145";
-import { PLAYERS } from "../lib/players.mjs?v=1796644224145";
-import { analyseVoice, decode } from "./align.js?v=1796644224145";
-import { geminiVoice } from "./tts.js?v=1796644224145";
-import { renderReel, renderCarousel, previewMix } from "./render-web.js?v=1796644224145";
+import { REELS, CAROUSELS, STORIES, buildSpec } from "../lib/templates.mjs?v=1796644489593";
+import { caption } from "../lib/captions.mjs?v=1796644489593";
+import { PLAYERS } from "../lib/players.mjs?v=1796644489593";
+import { analyseVoice, decode } from "./align.js?v=1796644489593";
+import { geminiVoice } from "./tts.js?v=1796644489593";
+import { renderReel, renderCarousel, previewMix } from "./render-web.js?v=1796644489593";
 
 /* ── storage ─────────────────────────────────────────── */
 const dbp = new Promise((ok, bad) => {
@@ -122,7 +122,7 @@ async function route(url, opts) {
   }
   if ((r = p.match(/^\/api\/projects\/([\w-]+)\/rebuild$/)) && m === "POST") {
     const x = await loadP(r[1]), cat = await items();
-    x.spec = { ...buildSpec(x.kind, x.template, cat, { ...body, code: x.spec.code }), mascot: x.spec.mascot };
+    x.spec = { ...buildSpec(x.kind, x.template, cat, { shipCode: x.spec.shipCode, ...body, code: x.spec.code }), mascot: x.spec.mascot };
     x.caption = caption(x.spec, cat);
     await saveP(x); return full(r[1]);
   }

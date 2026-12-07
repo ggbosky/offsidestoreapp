@@ -1,10 +1,10 @@
 // "Nástroje" tab — the content team in a box:
 //   Reel builder · Carousel builder · Popisek & hashtagy · Bio & profil · Odpovědi na komentáře
 // Rule-based out of the box; with a Gemini key (Nastavení) every tool also has an ✨ AI button.
-import { buildSpec } from "./lib/templates.mjs?v=1796644224145";
-import { caption } from "./lib/captions.mjs?v=1796644224145";
-import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796644224145";
-import { ai, hasAI } from "./ai.js?v=1796644224145";
+import { buildSpec } from "./lib/templates.mjs?v=1796644489593";
+import { caption } from "./lib/captions.mjs?v=1796644489593";
+import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796644489593";
+import { ai, hasAI } from "./ai.js?v=1796644489593";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -248,11 +248,12 @@ function reply(name, text, ctx) {
   if (ctx?.template === "kasa" && ctx.spec?.kasa?.mode === "pribeh") {
     const t = n.replace(/^@?[\w.]{2,30}\s*[:\-–]\s*/, "").trim();
     const vote = /^(a|acko|moznost a)\b|^a[!.)?]*$|\b(hlasuju|volim|beru|davam) a\b/.test(t) ? "A" : /^(b|becko|moznost b)\b|^b[!.)?]*$|\b(hlasuju|volim|beru|davam) b\b/.test(t) ? "B" : null;
-    if (vote) {
-      const ch = ctx.spec.kasa.choice?.[vote.toLowerCase()], conf = X.cat().find((c) => c.type === "konfigurator" && /naramek/.test(c.id))?.url || SHOP;
-      return { tags: [`hlas ${vote}`], text: `${at}Hlas pro ${vote}${ch ? ` (${ch.text})` : ""} započítán ✅ Kód ti letí do zpráv 📩`,
-        dm: `Ahoj${name ? " " + name.replace(/^@/, "") : ""}! 👋 Díky za hlas pro ${vote}! Slíbený kód: ${ctx.spec.code || "OFFSIDE15"} = −15 % 🎁\nVlastní náramek (barva + až 12 znaků) si poskládáš tady: ${conf}\nKód zadáš v košíku. Ať se líbí! 🏒` };
-    }
+    // every comment on a story episode earns the free-shipping code — sent ONLY by DM (never public)
+    const ch = vote && ctx.spec.kasa.choice?.[vote.toLowerCase()], conf = X.cat().find((c) => c.type === "konfigurator" && /naramek/.test(c.id))?.url || SHOP;
+    const code = ctx.spec.shipCode || "‹KÓD NA DOPRAVU›", hi = `Ahoj${name ? " " + name.replace(/^@/, "") : ""}! 👋`;
+    return { tags: [vote ? `hlas ${vote}` : "komentář", "🚚 poslat kód"],
+      text: vote ? `${at}Hlas pro ${vote}${ch ? ` (${ch.text})` : ""} započítán ✅ Kód na dopravu zdarma ti letí do zpráv 📩` : `${at}Díky za koment 🙌 Kód na dopravu zdarma ti letí do zpráv 📩`,
+      dm: `${hi} Díky za ${vote ? "hlas pro " + vote : "komentář"}! Slíbený kód na DOPRAVU ZDARMA: ${code} 🚚\nNáramek v barvách klubu i s vlastním nápisem si poskládáš tady: ${conf}\nKód zadáš v košíku. Prosím, nepřeposílej ho dál 🙏🏒` };
   }
   const kw = norm(CM.kw || ctx?.spec?.keyword || "");
   if (kw && new RegExp(`(^|[^a-z0-9])${kw}([^a-z0-9]|$)`).test(n)) {
@@ -301,6 +302,7 @@ async function commentTool() {
         <label class="small muted">Klíčové slovo z CTA (kdo ho napíše, dostane veřejně krátkou odpověď bez odkazu a odkaz do DM)<input id="cmKw" placeholder="např. KLUB" value="${esc(CM.kw)}"></label>
         <textarea id="cmRaw" rows="12" placeholder="petr_hokej: kolik to stojí?\nanna.k: máte i Kometu?\ntomas99: Jágr\nlucie: pecka 🔥">${esc(CM.raw)}</textarea>
         <div class="row"><button class="pill red" id="cmGo">Napsat odpovědi</button>${aiBtn("cmAi", "✨ Odpovědi s AI")}</div>
+        <div id="cmFollow"></div>
         <p class="muted small">Odeslat to za tebe nejde — Instagram to cizím aplikacím bez schváleného Meta Business API nedovolí. Odpovědi a zprávy proto jen zkopíruješ jedním klikem.</p>
       </div>
       <div class="tCol" id="cmOut">${CM.out ? "" : `<p class="muted">Odpovědi se ukážou tady.</p>`}</div>
@@ -316,7 +318,18 @@ async function commentTool() {
     $("#cmOut").querySelectorAll("[data-dm]").forEach((b) => b.onclick = () => copy(CM.out[b.dataset.dm].dm, X));
   };
   drawOut();
-  $("#cmCtx").onchange = async (e) => { CM.ctx = e.target.value; const p = CM.ctx ? await X.api("/api/projects/" + CM.ctx) : null; if (p?.spec?.keyword && !CM.kw) { CM.kw = p.spec.keyword; $("#cmKw").value = CM.kw; } };
+  // story series: ready DM for new followers (follow = free-shipping code, sent only by DM)
+  const drawFollow = (p) => {
+    const box = $("#cmFollow"); if (!box) return;
+    if (!(p?.template === "kasa" && p.spec?.kasa?.mode === "pribeh")) { box.innerHTML = ""; return; }
+    const conf = X.cat().find((c) => c.type === "konfigurator" && /naramek/.test(c.id))?.url || SHOP;
+    const dm = `Ahoj! 👋 Díky za follow 🙌 Slíbený kód na DOPRAVU ZDARMA: ${p.spec.shipCode || "‹KÓD NA DOPRAVU›"} 🚚\nNáramek v barvách klubu i s vlastním nápisem si poskládáš tady: ${conf}\nKód zadáš v košíku. Prosím, nepřeposílej ho dál 🙏🏒`;
+    box.innerHTML = `<div class="var"><div class="vHead"><b class="small">➕ DM pro nového followera</b><button class="pill small red" id="cmFollowCp">Kopírovat DM</button></div><pre class="dm">${esc(dm)}</pre>
+      <p class="muted small">Kdo dá follow, tomu tohle pošli do zpráv. Komentujícím se zpráva s kódem připraví sama níž.${p.spec.shipCode ? "" : " ⚠ Kód nemáš vyplněný — doplň ho při vytváření dílu."}</p></div>`;
+    $("#cmFollowCp").onclick = () => copy(dm, X);
+  };
+  if (CM.ctx) X.api("/api/projects/" + CM.ctx).then(drawFollow).catch(() => {});
+  $("#cmCtx").onchange = async (e) => { CM.ctx = e.target.value; const p = CM.ctx ? await X.api("/api/projects/" + CM.ctx) : null; drawFollow(p); if (p?.spec?.keyword && !CM.kw) { CM.kw = p.spec.keyword; $("#cmKw").value = CM.kw; } };
   $("#cmKw").oninput = (e) => (CM.kw = e.target.value.trim());
   $("#cmRaw").oninput = (e) => (CM.raw = e.target.value);
   const ctxProj = async () => (CM.ctx ? X.api("/api/projects/" + CM.ctx) : null);
@@ -328,6 +341,8 @@ async function commentTool() {
   $("#cmAi").onclick = () => X.busy($("#cmAi"), async () => {
     const ctx = await ctxProj(), cs = parseComments(CM.raw);
     if (!cs.length) throw new Error("Vlož komentáře");
+    // story episode: every comment = free-shipping code by DM — fixed rule, no AI guessing
+    if (ctx?.template === "kasa" && ctx.spec?.kasa?.mode === "pribeh") { CM.out = cs.map((c) => { const r = reply(c.name, c.text, ctx); return { ...c, reply: r.text, dm: r.dm, tags: r.tags }; }); drawOut(); return; }
     const clubs = X.cat().filter((c) => c.type === "naramek").map((c) => `${c.short} (${c.code}): ${c.url || SHOP}`).join("; ");
     const j = await ai(`Odpověz na komentáře pod naším Instagram příspěvkem${ctx ? ` „${ctx.title}“` : ""}.${ctx?.spec?.player ? ` Je to kvíz, správná odpověď: ${ctx.spec.player.name} (neprozrazuj ji tomu, kdo netrefil).` : ""}
 Kluby v nabídce: ${clubs}. Konfigurátor vlastní zkratky: ${SHOP}.

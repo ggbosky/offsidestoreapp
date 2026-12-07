@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796644224145";
-import { playerSVG, clueIcon } from "./player.js?v=1796644224145";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1796644224145";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796644489593";
+import { playerSVG, clueIcon } from "./player.js?v=1796644489593";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1796644489593";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -158,8 +158,8 @@ const SCENES = {
     const el = h(`<div class="fill">${sceneryHTML("dilna")}<div class="abs" style="left:0;right:0;top:0;bottom:0;background:rgba(10,10,14,.55)"></div>
       <div class="abs it t ksh" style="left:70px;top:360px;text-align:center">${accent(s.text)}</div>
       <div class="lw abs" style="left:0;right:0;top:640px">${laceHTML(s.word || "TVOJE", "#E30613")}</div>
-      <div class="abs kcode" style="left:150px;right:150px;top:860px;text-align:center"><div class="kbub" style="font-size:44px">KÓD <span class="red">${esc(s.code || "OFFSIDE15")}</span> = −15 %</div></div>
-      <div class="abs sb ksh" style="left:110px;right:110px;top:1040px;text-align:center;font:800 46px/1.25 Montserrat">${esc(s.sub || "")}</div>
+      <div class="abs kcode" style="left:150px;right:150px;top:860px;text-align:center"><div class="kbub" style="font-size:44px">💬 KOMENT · ➕ FOLLOW = <span class="red">KÓD DO ZPRÁV</span> 📩</div></div>
+      <div class="abs sb ksh" style="left:110px;right:110px;top:1070px;text-align:center;font:800 46px/1.25 Montserrat">${esc(s.sub || "")}</div>
       <div class="abs" style="left:0;right:0;top:1290px;text-align:center"><span class="chip w" style="font-size:44px">🧵 offsidestore.cz · konfigurátor</span></div></div>`);
     const chs = [...el.querySelectorAll(".ch")], lace = el.querySelector(".lace"), code = el.querySelector(".kcode"), sb = el.querySelector(".sb");
     return { el, after() { fit(el.querySelector(".t"), 940, 230, 130); const w = lace.offsetWidth; lace.style.transform = `translateX(-50%) scale(${Math.min(0.8, 860 / w)})`; fit(sb, 860, 190, 46, 30); },
