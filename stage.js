@@ -1,8 +1,8 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796634871191";
-import { playerSVG, clueIcon } from "./player.js?v=1796634871191";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796637274762";
+import { playerSVG, clueIcon } from "./player.js?v=1796637274762";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -148,30 +148,36 @@ const SCENES = {
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
       <div class="abs" style="left:0;right:0;top:340px;text-align:center"><span class="chip">DÍL ${s.episode || 1}</span></div>
       <div class="abs it t" style="left:70px;top:470px;text-align:center">${accent(s.text)}</div>
-      ${s.kasa || s.target ? `<div class="abs kbar" style="left:110px;right:110px;top:860px"><i></i></div>
-        <div class="abs it kval" style="left:70px;right:70px;top:960px;text-align:center;font-size:84px">💰 0 Kč</div>` : `<div class="abs" style="left:0;right:0;top:860px;text-align:center;font-size:230px;line-height:1">🏆</div>`}
+      ${s.target || s.kasa ? `<div class="abs kbar" style="left:110px;right:110px;top:860px"><i></i></div>
+        <div class="abs it kval" style="left:70px;right:70px;top:960px;text-align:center;font-size:84px">0</div>` : `<div class="abs" style="left:0;right:0;top:860px;text-align:center;font-size:230px;line-height:1">🏆</div>`}
       <div class="abs sb" style="left:100px;right:100px;top:1130px;text-align:center;font:700 50px/1.3 Montserrat">${esc(s.sub || "")}</div></div>`);
-    const bar = el.querySelector(".kbar i"), val = el.querySelector(".kval");
-    return { el, after() { fit(el.querySelector(".t"), 940, 330, 140); },
+    const bar = el.querySelector(".kbar i"), val = el.querySelector(".kval"), sbk = el.querySelector(".sb");
+    return { el, after() {
+        fit(el.querySelector(".t"), 940, 330, 140);
+        if (val) { val.textContent = `⭐ ${Number(s.kasa || 0).toLocaleString("cs-CZ")}${s.target ? " / " + Number(s.target).toLocaleString("cs-CZ") : ""} ${s.unit === "Kč" ? "Kč" : "bodů"}`;
+          val.style.whiteSpace = "nowrap"; fit(val, 940, 100, 84, 40); sbk.style.top = Math.max(1130, val.offsetTop + val.offsetHeight + 50) + "px"; }
+      },
       draw(lt) {
         const p = ease((lt - 0.3) / 1.1);
         if (bar) bar.style.width = `${Math.max(4, (s.target ? pct : 0.5) * 100 * p)}%`;
-        if (val) val.textContent = `💰 ${Math.round((s.kasa || 0) * p).toLocaleString("cs-CZ")} Kč${s.target ? ` / ${Number(s.target).toLocaleString("cs-CZ")}` : ""}`;
+        const u = s.unit === "Kč" ? "Kč" : "bodů";
+        if (val) val.textContent = `${s.unit === "Kč" ? "💰" : "⭐"} ${Math.round((s.kasa || 0) * p).toLocaleString("cs-CZ")}${s.target ? ` / ${Number(s.target).toLocaleString("cs-CZ")}` : ""} ${u}`;
       } };
   },
   kpledge(s) {
     const v = s.values || {}, rows = [["❤️", "LAJK", v.like], ["💬", "KOMENTÁŘ", v.com], ["🔁", "SDÍLENÍ", v.share], ["➕", "FOLLOW", v.follow]];
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
       <div class="abs it t" style="left:70px;top:370px;text-align:center">${accent(s.text)}</div>
-      ${rows.map(([e, l], i) => `<div class="krow" style="top:${640 + i * 190}px"><span class="kic">${e}</span><span class="it kl">${l}</span><span class="it kam" data-v="${rows[i][2]}">0 Kč</span></div>`).join("")}
-      <div class="abs sb" style="left:100px;right:100px;top:1420px;text-align:center;font:700 44px/1.3 Montserrat;opacity:.9">${s.mode === "dar" ? "Peníze opravdu pošleme — důkaz v dalším díle." : "Čím víc vás, tím rychleji to postavíme."}</div></div>`);
+      ${rows.map(([e, l], i) => `<div class="krow" style="top:${640 + i * 190}px"><span class="kic">${e}</span><span class="it kl">${l}</span><span class="it kam" data-v="${rows[i][2]}">0</span></div>`).join("")}
+      <div class="abs sb" style="left:100px;right:100px;top:1420px;text-align:center;font:700 44px/1.3 Montserrat;opacity:.9">${accent(s.reward || "")}</div></div>`);
+    const unit = s.unit || "Kč";
     const R = [...el.querySelectorAll(".krow")], sb = el.querySelector(".sb");
     return { el, after() { fit(el.querySelector(".t"), 940, 230, 120); },
       draw(lt) {
         R.forEach((r, i) => {
           const t0 = 0.25 + i * 0.45, p = back((lt - t0) / 0.35), am = r.querySelector(".kam"), target = +am.dataset.v;
           r.style.opacity = clamp((lt - t0) / 0.1); r.style.transform = `translateX(${(1 - p) * -700}px)`;
-          am.textContent = `${Math.round(target * ease((lt - t0 - 0.1) / 0.5)).toLocaleString("cs-CZ")} Kč`;
+          const nn = Math.round(target * ease((lt - t0 - 0.1) / 0.5)); am.textContent = unit === "Kč" ? `${nn.toLocaleString("cs-CZ")} Kč` : `+${nn.toLocaleString("cs-CZ")} b.`;
           am.style.transform = `scale(${1 + 0.25 * Math.exp(-Math.max(0, lt - t0 - 0.6) * 8) * (lt > t0 + 0.6 ? 1 : 0)})`;
         });
         sb.style.opacity = clamp((lt - 2.2) / 0.3);
