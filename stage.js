@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796826878693";
-import { playerSVG, clueIcon } from "./player.js?v=1796826878693";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1796826878693";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796834610026";
+import { playerSVG, clueIcon } from "./player.js?v=1796834610026";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1796834610026";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -136,7 +136,7 @@ const SCENES = {
     // (or bracelet left + sidekick/fans right when somebody else is in the scene)
     const side = !!(s.cast || s.fans);
     const el = h(`<div class="fill">${sceneryHTML(s.scene)}
-      ${s.episode ? `<div class="abs" style="left:0;right:0;top:250px;text-align:center"><span class="chip kep">DÍL ${s.episode}</span></div>` : ""}
+      ${s.episode || s.mystery ? `<div class="abs" style="left:0;right:0;top:250px;text-align:center"><span class="chip kep${s.mystery ? " kmy" : ""}">${[s.episode ? "DÍL " + s.episode : "", esc(s.mystery || "")].filter(Boolean).join(" · ")}</span></div>` : ""}
       <div class="abs it t ksh" style="left:70px;top:360px;text-align:center">${wordsHTML(s.text)}</div>
       ${s.sub || (s.props && s.bracelet && !side) ? `<div class="abs kbubw" style="left:120px;right:120px;top:690px;text-align:center"><div class="kbub">${s.props && s.bracelet && !side ? esc(s.props) + " " : ""}${esc(s.sub || "")}</div></div>` : ""}
       ${s.bracelet ? `<div class="abs kbr" style="${side ? "left:60px;width:460px" : "left:0;right:0"};top:930px">${laceHTML(s.bracelet.code || "OFF", s.bracelet.color || "#E30613")}</div>` : ""}
@@ -214,6 +214,31 @@ const SCENES = {
         if (ff) { const f = back((lt - tFifty) / 0.25); ff.style.opacity = lt < tFifty ? 0 : clamp(1 - (lt - tFifty - 0.7) / 0.2); ff.style.transform = `scale(${0.5 + 0.5 * f}) rotate(-6deg)`; }
         if (s.last) { const c = back((lt - 1.4) / 0.3); end.style.opacity = clamp((lt - 1.4) / 0.08); end.style.transform = `scale(${0.7 + 0.3 * c + (lt > 2 ? 0.04 * Math.sin(lt * 8) : 0)})`; }
         else { const left = Math.max(0, Math.ceil(10 * (1 - lt / Math.max(0.1, tLock)))); endC.textContent = lt >= tShow ? "✓ SPRÁVNĚ!" : lt >= tLock ? "🔒 KONEČNÁ" : `⏱ ${left}`; endC.classList.toggle("qok", lt >= tShow); end.style.opacity = clamp((lt - 0.8) / 0.15); }
+      } };
+  },
+  // "Koho podepsat?" candidate card: player, club bracelet, 3 stats, strength — and the secret (the open loop)
+  kcand(s) {
+    const stars = (n) => "★".repeat(n) + "☆".repeat(Math.max(0, 5 - n)), c = s.club || {};
+    const el = h(`<div class="fill">${sceneryHTML("satna")}<div class="abs" style="left:0;right:0;top:0;bottom:0;background:linear-gradient(rgba(10,10,14,.6),rgba(10,10,14,.6))"></div>
+      ${s.mystery ? `<div class="abs" style="left:0;right:0;top:250px;text-align:center"><span class="chip kep kmy">${esc(s.mystery)}</span></div>` : ""}
+      <div class="abs kcd" style="left:110px;width:860px;top:360px">
+        <div class="kcL">${esc(s.letter || "A")}</div>
+        <div class="kcTop"><div class="pav kcAv">${playerSVG({ jersey: c.color || "#E30613", trim: "#ffffff", num: s.num || "" })}</div>
+          <div class="kcId"><div class="it kcN">${esc(s.text || "")}</div><div class="kcP">${esc((s.pos || "").replace(/^./, (x) => x.toUpperCase()))} · ${esc(String(s.age || ""))} let</div>
+            <div class="kcBr">${laceHTML(c.code || "OFF", c.color || "#E30613")}</div></div></div>
+        ${(s.stats || []).map(([l, n]) => `<div class="kcS"><span>${esc(l)}</span><b>${stars(n)}</b></div>`).join("")}
+        <div class="kcPlus">✅ ${esc(s.plus || "")}</div>
+        <div class="kcSec">❓ ${esc(s.sub || "")}</div></div></div>`);
+    const card = el.querySelector(".kcd"), sec = el.querySelector(".kcSec"), S = [...el.querySelectorAll(".kcS, .kcPlus")], br = el.querySelector(".kcBr");
+    return { el, after() {
+        fit(el.querySelector(".kcN"), 440, 110, 96, 50);
+        const l = br.querySelector(".lace"); l.style.transform = `scale(${Math.min(0.5, 420 / Math.max(1, l.offsetWidth)).toFixed(3)})`;
+      },
+      draw(lt, dur = 3.5) {
+        const k = back(lt / 0.3); card.style.opacity = clamp(lt / 0.06); card.style.transform = `translateX(${(1 - k) * (s.letter === "B" ? 500 : -500)}px) rotate(${(s.letter === "B" ? 1.2 : -1.2) * k}deg)`;
+        br.style.filter = `drop-shadow(0 0 ${14 + 8 * Math.sin(lt * 5)}px rgba(255,200,60,.6))`;
+        S.forEach((x, i) => { x.style.opacity = clamp((lt - 0.3 - i * 0.12) / 0.1); });
+        const t = Math.max(0.9, dur * 0.55), p = back((lt - t) / 0.3); sec.style.opacity = clamp((lt - t) / 0.08); sec.style.transform = `scale(${0.7 + 0.3 * p + (lt > t + 0.4 ? 0.02 * Math.sin(lt * 9) : 0)})`;
       } };
   },
   // reward card: a custom bracelet weaves itself letter by letter + discount code by DM + configurator
@@ -488,7 +513,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
@@ -576,7 +601,7 @@ window.renderAt = (t) => {
     const talking = s.say && lt < Math.min(dur * 0.75, 0.2 + s.say.length * 0.06);
     open = talking ? Math.abs(Math.sin(t * Math.PI * 5.2)) * 0.8 : 0;
     const norm = (x) => plain(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask"].includes(s.type) && norm(s.say) !== norm(s.text);
+    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "kcand"].includes(s.type) && norm(s.say) !== norm(s.text);
     if (spec.mascot?.bubble && s.say && spec.mascot?.on && !s.noBubble && adds) {
       bubble.textContent = plain(s.say);
       bubble.style.display = "";

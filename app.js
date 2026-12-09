@@ -1,11 +1,11 @@
-import { playerSVG } from "./player.js?v=1796826878693";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796826878693";
-import { ai, hasAI } from "./ai.js?v=1796826878693";
-import * as OSGemini from "./gemini.js?v=1796826878693";
+import { playerSVG } from "./player.js?v=1796834610026";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796834610026";
+import { ai, hasAI } from "./ai.js?v=1796834610026";
+import * as OSGemini from "./gemini.js?v=1796834610026";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796826878693";
-import { paintIcons } from "./icons.js?v=1796826878693";
-import { tryonSelect } from "./tryon.js?v=1796826878693";
+import { initTools, refreshTools } from "./tools.js?v=1796834610026";
+import { paintIcons } from "./icons.js?v=1796834610026";
+import { tryonSelect } from "./tryon.js?v=1796834610026";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -26,7 +26,7 @@ const frame = $("#frame");
 const post = (m) => frame.contentWindow.postMessage(m, "*");
 const TYPE = { hook: "Háček", product: "Produkt", fact: "Fakt", quiz: "Kvíz", letters: "Písmena", poll: "Anketa", code: "Slevový kód", cta: "Výzva",
   cover: "Obálka", grid: "Mřížka", promo: "Promo", comment: "Komentáře",
-  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Náramek + doprava zdarma", qintro: "Úvod kvízu", qask: "Otázka",
+  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Náramek + doprava zdarma", qintro: "Úvod kvízu", qask: "Otázka", kcand: "Kandidát",
   spoll: "Anketa", squiz: "Kvíz", sreveal: "Odpověď", sask: "Otázky", sslider: "Posuvník", snew: "Novinka", spromo: "Akce", sannounce: "Oznámení", snewpost: "Nové video", scode: "Slevový kód",
   ghook: "Úvod", gclue: "Nápověda", gcount: "Odpočet", greveal: "Odhalení", gcover: "Obálka" };
 let LIST = [], FILTER = "all";
@@ -899,7 +899,7 @@ $("#neCancel").onclick = () => $("#nextEp").close();
 $("#neGo").onclick = () => busy($("#neGo"), async () => {
   const { total, win } = nextSummary(); if (!win) throw new Error("Nerozhodně — uprav hlasy A/B");
   const k = P.spec.kasa, ep = (k.episode || 1) + 1, real = $("#neReal").value.trim();
-  const opts = { kind: "reel", template: "kasa", mode: k.mode, series: k.series, premise: k.premise, name: k.name, shipCode: P?.spec?.shipCode, hero: P?.spec?.hero, episode: ep, prev: win.text, kasa: total, values: k.values, target: k.target, reward: k.reward, unit: k.unit };
+  const opts = { kind: "reel", template: "kasa", mode: k.mode, series: k.series, premise: k.premise, name: k.name, mystery: k.mystery, shipCode: P?.spec?.shipCode, hero: P?.spec?.hero, episode: ep, prev: win.text, kasa: total, values: k.values, target: k.target, reward: k.reward, unit: k.unit };
   if (hasAI() && (real || k.mode === "pribeh")) {
     toast("AI píše pokračování příběhu…");
     try {
@@ -911,7 +911,8 @@ Cíl: video musí mít obrovský dosah — lidi ho musí dokoukat a komentovat. 
 Hlavní hrdina příběhu je NÁRAMEK (${P.spec.hero?.code || "náramek"}) — v každé scéně musí hrát roli (ztratí se, září, rozhodne zápas, někdo ho chce…). Postavy mluví: "sub" je replika ve tvaru „Jméno: věta“ nebo krátký komentář. Hokejový svět, fanoušci, zápasy, bez vulgarit, žádná skutečná jména hráčů.
 Ke každé scéně vyber prostředí scene z: zimak, led, satna, tribuna, zapas, dilna; props = 1–2 emoji. Volitelně "fans":true (fanoušci) nebo "cast":true (hráč/brankář).
 A novou volbu A/B na příště (2 vtipné, napínavé, hokejové možnosti — obě musí lákat k napsání komentáře).
-Vrať JSON {"beats":[{"scene":"led","props":"…","fans":false,"cast":false,"text":"MAX 4 SLOVA VELKÝMI, jedno *klíčové* slovo","sub":"replika, max 7 slov","say":"vypravěč, max 11 slov, úderně"}],"goal":"","choice":{"text":"OTÁZKA? (max 3 slova)","a":{"emoji":"…","text":"max 3 slova"},"b":{"emoji":"…","text":"max 3 slova"}}}`;
+Celým dílem musí viset jedna nezodpovězená otázka (otevřená smyčka), kterou divák chce rozluštit — napiš ji do "mystery" (začni ❓, max 4 slova, např. „❓ KDO TO UDĚLAL?“). Odpověď na ni v tomhle díle NEPROZRAZUJ.
+Vrať JSON {"beats":[{"scene":"led","props":"…","fans":false,"cast":false,"text":"MAX 4 SLOVA VELKÝMI, jedno *klíčové* slovo","sub":"replika, max 7 slov","say":"vypravěč, max 11 slov, úderně"}],"goal":"","mystery":"❓ …","choice":{"text":"OTÁZKA? (max 3 slova)","a":{"emoji":"…","text":"max 3 slova"},"b":{"emoji":"…","text":"max 3 slova"}}}`;
       const j = k.mode === "pribeh" ? await ai(fiction, { json: true, temperature: 1 }) : await ai(`Píšeš ${ep}. díl série „Stavíme Offside spolu“ na Instagram — skutečný příběh e-shopu Offside Store (ručně pletené náramky z hokejových tkaniček v barvách klubů).
 ${k.mode === "dar" ? "Je to SKUTEČNÁ sbírka." : `Sledující sbírají body interakcemi (${k.reward || ""}).`} NIC SI NEVYMÝŠLEJ — piš jen o tom, co se reálně stalo (níž). Žádná vymyšlená čísla ani události.
 Minulý díl: ${story}. Sledující vybrali: „${win.text}“. Stav: ${total}${k.target ? " z " + k.target : ""} ${k.unit === "Kč" ? "Kč" : "bodů"}.
@@ -922,6 +923,7 @@ Vrať JSON {"beats":[{"emoji":"…","text":"MAX 5 SLOV VELKÝMI, jedno klíčov�
         ...(x.fans ? { fans: [["#E30613", "#ffffff"], ["#2f6fd6", "#ffd36b"]] } : {}), ...(x.cast && !x.fans ? { cast: { jersey: "#14141a", trim: "#E30613", num: String(1 + Math.floor(Math.random() * 98)) } } : {}),
         bracelet: x.bracelet?.code ? { code: String(x.bracelet.code).toUpperCase().slice(0, 6), color: /^#[0-9a-f]{6}$/i.test(x.bracelet.color || "") ? x.bracelet.color : "#E30613" } : undefined, text: x.text, sub: x.sub, say: x.say || x.sub }));
       if (j.goal) opts.goal = j.goal;
+      if (k.mode === "pribeh" && j.mystery) opts.mystery = String(j.mystery).toUpperCase().slice(0, 32);
       if (j.choice?.a && j.choice?.b) opts.choice = j.choice;
     } catch (e) { toast("AI: " + e.message); }
   }

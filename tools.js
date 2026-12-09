@@ -1,11 +1,11 @@
 // "Nástroje" tab — the content team in a box:
 //   Reel builder · Carousel builder · Popisek & hashtagy · Bio & profil · Odpovědi na komentáře
 // Rule-based out of the box; with a Gemini key (Nastavení) every tool also has an ✨ AI button.
-import { buildSpec } from "./lib/templates.mjs?v=1796826878693";
-import { tryonTool } from "./tryon.js?v=1796826878693";
-import { caption } from "./lib/captions.mjs?v=1796826878693";
-import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796826878693";
-import { ai, hasAI } from "./ai.js?v=1796826878693";
+import { buildSpec } from "./lib/templates.mjs?v=1796834610026";
+import { tryonTool } from "./tryon.js?v=1796834610026";
+import { caption } from "./lib/captions.mjs?v=1796834610026";
+import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796834610026";
+import { ai, hasAI } from "./ai.js?v=1796834610026";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
