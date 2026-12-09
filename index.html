@@ -16,8 +16,8 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1796661302644">
-<link rel="stylesheet" href="viral.css?v=1796661302644">
+<link rel="stylesheet" href="app.css?v=1796826878674">
+<link rel="stylesheet" href="viral.css?v=1796826878674">
 </head>
 <body>
 <button id="sideOpen" class="sideOpen" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -39,6 +39,7 @@
       <button data-new-kind="story"><i data-ic="story"></i><span>Stories<small>anketa, kvíz, slevový kód</small></span></button>
       <button data-new-kind="reel" data-new-t="uhodni-hrace"><i data-ic="goat"></i><span>Uhodni hráče<small>kvíz s nápovědami</small></span></button>
       <button data-new-kind="reel" data-new-t="kasa"><i data-ic="mascot"></i><span>Příběh s Offíkem<small>kreslená série, volba A/B</small></span></button>
+      <button data-new-kind="reel" data-new-t="kviz-naramek"><i data-ic="trophy"></i><span>Kdo chce náramek?<small>TV kvíz A–D o náramek</small></span></button>
     </div>
     <p class="sLab">Nástroje</p>
     <div class="sGroup">
@@ -77,6 +78,7 @@
           <button data-hk="story"><i data-ic="story"></i>Story</button>
           <button data-hk="guess"><i data-ic="goat"></i>Uhodni hráče</button>
           <button data-hk="kasa"><i data-ic="mascot"></i>Příběh</button>
+          <button data-hk="quiz"><i data-ic="trophy"></i>Kvíz o náramek</button>
         </div>
         <button class="heroGo" id="heroGo">Vytvořit <span>Ctrl ↵</span></button>
       </div>
@@ -141,7 +143,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796661302644"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796826878675"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -285,6 +287,7 @@
   </div>
   <div id="pickKasaRow" hidden>
     <label class="small">Příběh <select id="pickSeries">
+      <option value="od-nuly" selected>🎲 Od nuly — pokaždé jiný příběh (zimák, rolba, fanklub, tým z hospody…)</option>
       <option value="ztraceny">🔦 Ztracený náramek — hledání před derby</option>
       <option value="pepa">🧤 Šťastný náramek dědy Pepy — brankář, co nedostal gól</option>
       <option value="derby">🔥 Derby: sázka o náramek — fanoušci rivalů</option>
@@ -294,6 +297,11 @@
     </select></label>
     <label class="small">Kód na dopravu zdarma (jen do zpráv, ve videu ani popisku se neukáže) <input id="pickShip" placeholder="např. DOPRAVA0"></label>
     <p class="muted small">Smyšlený vtipný příběh v hokejovém světě Offside — žádné skutečné peníze. Texty, scény, částky i volbu A/B upravíš v editoru.</p>
+  </div>
+  <div id="pickQuizRow" hidden>
+    <label class="small">Kód na dopravu zdarma (jen do zpráv, ve videu ani popisku se neukáže) <input id="pickShipQ" placeholder="např. DOPRAVA0"></label>
+    <label class="small chk"><input type="checkbox" id="pickGive"> Ze správných odpovědí opravdu vylosuju náramek z videa (pak ho musíš poslat)</label>
+    <p class="muted small">3 otázky: lehká, střední s žolíkem 50:50 a poslední „za náramek“, na kterou lidi odpovídají v komentářích. Správnou odpověď uvidíš v editoru — dej ji do připnutého komentáře až za den, ať se stihne komentovat.</p>
   </div>
   <div id="pickMsgRow" hidden>
     <label class="small">Co chceš oznámit? <textarea id="pickMsg" rows="3" placeholder="např. Od pondělí posíláme objednávky do 24 h. / V pátek přidáváme nový klub Plzeň."></textarea></label>
@@ -309,8 +317,8 @@
   <div class="cmdFoot"><span><kbd>↑</kbd><kbd>↓</kbd> vybrat</span><span><kbd>↵</kbd> otevřít</span><span><kbd>Esc</kbd> zavřít</span></div>
 </div></div>
 <div id="toast"></div>
-<script src="viral.js?v=1796661302644"></script>
-<script type="module" src="local/local-api.js?v=1796661302644"></script>
-<script type="module" src="app.js?v=1796661302644"></script>
+<script src="viral.js?v=1796826878674"></script>
+<script type="module" src="local/local-api.js?v=1796826878674"></script>
+<script type="module" src="app.js?v=1796826878674"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
-import { playerSVG } from "./player.js?v=1796661302656";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796661302656";
-import { ai, hasAI } from "./ai.js?v=1796661302656";
-import * as OSGemini from "./gemini.js?v=1796661302656";
+import { playerSVG } from "./player.js?v=1796826878693";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796826878693";
+import { ai, hasAI } from "./ai.js?v=1796826878693";
+import * as OSGemini from "./gemini.js?v=1796826878693";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796661302656";
-import { paintIcons } from "./icons.js?v=1796661302656";
-import { tryonSelect } from "./tryon.js?v=1796661302656";
+import { initTools, refreshTools } from "./tools.js?v=1796826878693";
+import { paintIcons } from "./icons.js?v=1796826878693";
+import { tryonSelect } from "./tryon.js?v=1796826878693";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -26,7 +26,7 @@ const frame = $("#frame");
 const post = (m) => frame.contentWindow.postMessage(m, "*");
 const TYPE = { hook: "Háček", product: "Produkt", fact: "Fakt", quiz: "Kvíz", letters: "Písmena", poll: "Anketa", code: "Slevový kód", cta: "Výzva",
   cover: "Obálka", grid: "Mřížka", promo: "Promo", comment: "Komentáře",
-  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Doprava zdarma",
+  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Náramek + doprava zdarma", qintro: "Úvod kvízu", qask: "Otázka",
   spoll: "Anketa", squiz: "Kvíz", sreveal: "Odpověď", sask: "Otázky", sslider: "Posuvník", snew: "Novinka", spromo: "Akce", sannounce: "Oznámení", snewpost: "Nové video", scode: "Slevový kód",
   ghook: "Úvod", gclue: "Nápověda", gcount: "Odpočet", greveal: "Odhalení", gcover: "Obálka" };
 let LIST = [], FILTER = "all";
@@ -78,6 +78,8 @@ function openPicker(kind, preset = {}) {
     $("#pickMsgRow").hidden = !(kind === "story" && pick.template === "oznameni");
     $("#pickCodeRow").hidden = !(kind === "story" && pick.template === "kod-udalost");
     $("#pickKasaRow").hidden = !(kind === "reel" && pick.template === "kasa");
+    $("#pickQuizRow").hidden = !(kind === "reel" && pick.template === "kviz-naramek");
+    try { if (!$("#pickShipQ").value) $("#pickShipQ").value = localStorage.getItem("offside-ship-code") || ""; } catch {}
     try { if (!$("#pickShip").value) $("#pickShip").value = localStorage.getItem("offside-ship-code") || ""; } catch {}
     if (kind === "reel" && pick.template === "kasa") { $("#pickClubs").hidden = true; $("#pickClubs").previousElementSibling.hidden = true; }
     $("#pickClubs").previousElementSibling.hidden = kind === "story" && ["otazky", "akce", "oznameni", "nove-video", "kod-udalost"].includes(pick.template);
@@ -97,6 +99,30 @@ function openPicker(kind, preset = {}) {
   if (preset.msg) $("#pickMsg").value = preset.msg;
   $("#picker").showModal();
 }
+
+// "Od nuly": with AI every episode 1 is a brand-new story (random start, random bracelet); without AI a random mix from the built-in pools
+const ODN_IDEAS = ["zimák za 1 Kč", "rolba za 1 Kč", "týmový autobus za 1 Kč", "fanklub s jedním členem", "tým z hospody", "zimák na zahradě", "liga na zamrzlém rybníku",
+  "dílna na náramky v garáži", "tým čtyřletých prcků", "stánek s náramky u zimáku", "hokejová rádio stanice z kůlny", "maskot klubu ušitý z ponožek", "střídačka z gauče",
+  "hokejová akademie pro důchodce", "výsledková tabule z krabic", "vlastní hokejový turnaj ve vesnici", "tréninkové centrum v kravíně", "hokejový tým zvířat z farmy"];
+async function aiOdNuly() {
+  const clubs = CAT.filter((c) => c.type === "naramek"), club = clubs[Math.floor(Math.random() * clubs.length)] || { code: "OFF", color: "#E30613" };
+  const start = ODN_IDEAS[Math.floor(Math.random() * ODN_IDEAS.length)];
+  const hero = { code: club.code, color: club.color, item: club.id };
+  toast("AI vymýšlí nový příběh…");
+  try {
+    const j = await ai(`Vymysli 1. díl NOVÉ smyšlené vtipné kreslené série na Instagram/TikTok pro Offside Store (ručně pletené náramky z hokejových tkaniček v barvách klubů).
+Hlavní postava: maskot Offík (husky v černé mikině). Styl: „STAVÍME OD NULY“ — Offík začíná s ničím a buduje to s fanoušky. Začátek: ${start}. Peníze na to vydělává prodejem náramků.
+Video musí mít obrovský dosah: háček v první vteřině (absurdní, vtipný), lidi ho musí dokoukat a komentovat. Žádná skutečná jména hráčů, bez vulgarit, česky, tykání.
+Hrdina příběhu je NÁRAMEK ${club.code} (${club.short || ""}) — musí hrát roli.
+Napiš: hook (úvodní scéna) a PŘESNĚ 5 scén: 1) první průšvih, 2) absurdní postava v týmu, 3) ještě horší katastrofa, 4) PLÁN: NÁRAMKY (prodej náramků zachrání situaci), 5) CLIFFHANGER v nejnapínavějším bodě. A volbu A/B, jak to má pokračovat (obě možnosti vtipné, lákavé k napsání komentáře).
+Ke každé scéně prostředí "scene" z: zimak, led, satna, tribuna, zapas, dilna; "props" = 1–2 emoji; volitelně "cast":true (postava hráče) nebo "fans":true.
+Vrať JSON {"name":"název série, max 4 slova","hook":{"scene":"…","props":"…","text":"MAX 4 SLOVA VELKÝMI, jedno *klíčové* slovo","sub":"pointa, max 6 slov","say":"vypravěč, max 11 slov"},"beats":[{"scene":"…","props":"…","cast":false,"fans":false,"text":"MAX 4 SLOVA VELKÝMI, jedno *klíčové*","sub":"replika nebo pointa, max 7 slov","say":"max 11 slov"}],"choice":{"text":"OTÁZKA? max 3 slova","a":{"emoji":"…","text":"max 3 slova"},"b":{"emoji":"…","text":"max 3 slova"}}}`, { json: true, temperature: 1 });
+    const SC = ["zimak", "led", "satna", "tribuna", "zapas", "dilna"], beat = (x) => ({ scene: SC.includes(x.scene) ? x.scene : "led", props: x.props, text: x.text, sub: x.sub, say: x.say || x.sub,
+      ...(x.fans ? { fans: [["#E30613", "#ffffff"], [club.color, "#ffffff"]] } : {}), ...(x.cast && !x.fans ? { cast: { jersey: "#14141a", trim: "#E30613", num: String(1 + Math.floor(Math.random() * 98)) } } : {}) });
+    if (!Array.isArray(j.beats) || j.beats.length < 3 || !j.hook?.text || !j.choice?.a) throw new Error("neúplná odpověď");
+    return { hero, hookK: beat(j.hook), beats: j.beats.slice(0, 5).map(beat), choice: j.choice, name: j.name || start, premise: `Offík začíná od nuly: ${start}. Staví to s fanoušky a peníze vydělává prodejem náramků.` };
+  } catch (e) { toast("AI: " + e.message + " — použiju náhodný příběh z knihovny"); return {}; }
+}
 async function createProject(body, plan) {
   let x = await api("/api/projects", { method: "POST", body: { ...body, used: usedPlayers() } });
   if (plan) x = await api("/api/projects/" + x.id, { method: "PUT", body: { plan } });
@@ -107,6 +133,11 @@ $("#pickCancel").onclick = () => $("#picker").close();
 $("#pickGo").onclick = () => busy($("#pickGo"), async () => {
   const extra = {};
   if (pick.kind === "reel" && pick.template === "kasa") { extra.mode = "pribeh"; extra.series = $("#pickSeries").value; extra.shipCode = $("#pickShip").value.trim(); try { localStorage.setItem("offside-ship-code", extra.shipCode); } catch {} }
+  if (pick.kind === "reel" && pick.template === "kasa" && extra.series === "od-nuly" && hasAI()) Object.assign(extra, await aiOdNuly());
+  if (pick.kind === "reel" && pick.template === "kviz-naramek") {
+    extra.shipCode = $("#pickShipQ").value.trim(); extra.giveaway = $("#pickGive").checked;
+    try { localStorage.setItem("offside-ship-code", extra.shipCode); extra.usedQ = JSON.parse(localStorage.getItem("offside-quiz-used") || "[]"); } catch {}
+  }
   if (pick.kind === "story" && pick.template === "kod-udalost")
     Object.assign(extra, { event: $("#pickEvent").value, pct: $("#pickPct").value, code: $("#pickCode").value.trim(), until: $("#pickUntil").value.trim() });
   if (pick.kind === "story" && pick.template === "oznameni") {
@@ -122,6 +153,11 @@ Vrať JSON {"title":"...","sub":"..."}: title = úderný titulek VELKÝMI PÍSME
     } else extra.title = "DŮLEŽITÉ *OZNÁMENÍ*";
   }
   P = await createProject({ ...pick, word: $("#pickWord").value, ...extra }, $("#pickPlan").value);
+  if (pick.template === "kviz-naramek" && P.spec?.quiz) {
+    try { const u = JSON.parse(localStorage.getItem("offside-quiz-used") || "[]"); localStorage.setItem("offside-quiz-used", JSON.stringify([...u, ...P.spec.quiz.questions].slice(-40))); } catch {}
+    const c = CAT.find((x) => x.id === P.spec.hero?.item); P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: "Kdo chce náramek? — " + (c?.short || P.spec.hero?.code || "") } });
+  }
+  if (pick.template === "kasa" && P.spec?.kasa?.name) P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: "Příběh: " + P.spec.kasa.name.replace(/ — .*$/, "") } });
   if (extra.title && extra.title !== "DŮLEŽITÉ *OZNÁMENÍ*") { const t = "Oznámení — " + extra.title.replace(/\*/g, "").toLowerCase().replace(/^./, (c) => c.toUpperCase()); P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: t } }); }
   $("#picker").close(); slide = 0; tNow = 1; goTab("projekty"); draw(); loadList();
 });
@@ -145,6 +181,9 @@ const fields = (s, i) => {
     ${s.type === "kchoice" ? `<div class="three"><label>A emoji<input data-kc="a.emoji" value="${esc(s.a.emoji)}"></label><label style="grid-column:span 2">A text<input data-kc="a.text" value="${esc(s.a.text)}"></label></div>
       <div class="three"><label>B emoji<input data-kc="b.emoji" value="${esc(s.b.emoji)}"></label><label style="grid-column:span 2">B text<input data-kc="b.text" value="${esc(s.b.text)}"></label></div>
       <button class="alt" data-next>➡️ Další díl (spočítat kasu a hlasy)</button>` : ""}
+    ${s.type === "qask" ? `<label>Odpovědi A | B | C | D<input data-qa value="${esc((s.answers || []).join(" | "))}"></label>
+      <label>Správná odpověď<select data-qc>${["A", "B", "C", "D"].map((L, k) => `<option value="${k}" ${s.correct === k ? "selected" : ""}>${L}</option>`).join("")}</select></label>
+      ${s.last ? `<p class="muted small">🔒 Tuhle otázku řeší lidi v komentářích, ve videu se odpověď neukáže. Do připnutého komentáře (až za den): <b>„Správně je ${"ABCD"[s.correct]}) ${esc(s.answers?.[s.correct] || "")}“</b></p>` : ""}` : ""}
     ${s.type === "kbeat" ? `<label>Emoji<input data-k="emoji" value="${esc(s.emoji || "")}"></label>` : ""}
     ${s.type === "kscene" ? `<div class="two"><label>Prostředí<select data-k="scene">${[["zimak", "Zimák (venku, prší)"], ["led", "Kluziště s brankou"], ["zapas", "Zápas (plná tribuna)"], ["satna", "Šatna"], ["tribuna", "Tribuna s fanoušky"], ["dilna", "Dílna (pletení)"]].map(([k, n]) => `<option value="${k}" ${s.scene === k ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label>Rekvizity (emoji)<input data-k="props" value="${esc(s.props || "")}"></label></div>` : ""}
@@ -214,6 +253,15 @@ function draw() {
       save(); refresh();
     });
     el.querySelector("[data-next]")?.addEventListener("click", () => openNextEpisode());
+    const qSync = () => {
+      const q = list[i], SAYL = ["áčko", "béčko", "céčko", "déčko"];
+      if (q.fifty) { const w = [0, 1, 2, 3].filter((k) => k !== q.correct); q.hide = w.filter((k) => k !== w[0]).slice(0, 2); }
+      if (q.last && P.spec.quiz) P.spec.quiz.final = { q: plainT(q.text), answers: q.answers, correct: q.correct, letter: "ABCD"[q.correct] };
+      else q.say = `${plainT(q.text)}${q.fifty ? " Bereme padesát na padesát!" : ""} Správně je ${SAYL[q.correct]}, ${q.answers[q.correct] || ""}!`;
+      save(); refresh();
+    };
+    el.querySelector("[data-qa]")?.addEventListener("change", (e) => { const a = e.target.value.split("|").map((x) => x.trim()); list[i].answers = [0, 1, 2, 3].map((k) => a[k] || "—"); qSync(); });
+    el.querySelector("[data-qc]")?.addEventListener("change", (e) => { list[i].correct = Number(e.target.value); qSync(); draw(); });
     el.querySelectorAll("[data-sk]").forEach((inp) => inp.oninput = () => {
       const st = list[i].sticker, k = inp.dataset.sk;
       st[k] = k === "options" ? inp.value.split("|").map((x) => x.trim()).filter(Boolean) : inp.value;
@@ -483,14 +531,15 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const MOD = MAC ? "⌘" : "Ctrl";
 const plainT = (t) => String(t || "").replace(/\*/g, "");
 // colour + icon of a project (by kind / template)
-const LOOK = (p) => p.template === "kasa" ? ["var(--c-kasa)", "mascot"] : p.template === "uhodni-hrace" || p.template === "kviz" ? ["var(--c-guess)", "goat"]
+const LOOK = (p) => p.template === "kasa" ? ["var(--c-kasa)", "mascot"] : p.template === "kviz-naramek" ? ["var(--c-quiz)", "trophy"] : p.template === "uhodni-hrace" || p.template === "kviz" ? ["var(--c-guess)", "goat"]
   : p.kind === "carousel" ? ["var(--c-car)", "carousel"] : p.kind === "story" ? ["var(--c-story)", "story"] : ["var(--c-reel)", "reel"];
 const FORMATS = [
   { k: "reel", c: "var(--c-reel)", ic: "reel", t: "Reel", d: "Video 9:16 s českým hlasem, hudbou 128 BPM a titulky. Hotové MP4 pro IG i TikTok." },
   { k: "carousel", c: "var(--c-car)", ic: "carousel", t: "Carousel", d: "Víc slidů – kluby, kvíz, otázky. Carousely si lidi nejčastěji ukládají." },
   { k: "story", c: "var(--c-story)", ic: "story", t: "Stories", d: "Anketa, kvíz, slevový kód na svátek nebo oznámení novinky." },
   { k: "guess", c: "var(--c-guess)", ic: "goat", t: "Uhodni hráče", d: "Kvíz s 5 nápovědami, odpočtem a odhalením. Nejvíc komentářů." },
-  { k: "kasa", c: "var(--c-kasa)", ic: "mascot", t: "Příběh s Offíkem", d: "Kreslená série o náramcích. Lidi hlasují A/B, za koment kód na dopravu." },
+  { k: "kasa", c: "var(--c-kasa)", ic: "mascot", t: "Příběh od nuly", d: "Kreslená série, pokaždé jiný příběh (zimák, rolba, fanklub…). Lidi hlasují A/B." },
+  { k: "quiz", c: "var(--c-quiz)", ic: "trophy", t: "Kdo chce náramek?", d: "TV kvíz A–D, žolík 50:50. Poslední otázku za náramek odpovídají lidi v komentech." },
 ];
 const IDEAS = [
   "Proč nosit na derby náramek v barvách svého klubu",
@@ -539,7 +588,7 @@ function drawDash() {
   $("#dToday").textContent = `${hi} · ${now.toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
   const n = (f) => LIST.filter(f).length;
   // formats
-  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "uhodni-hrace"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa") };
+  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "uhodni-hrace", "kviz-naramek"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa"), quiz: n((p) => p.template === "kviz-naramek") };
   $("#dFormats").innerHTML = FORMATS.map((f) => `<button class="fmt" data-fmt="${f.k}" style="--c:${f.c}"><span class="ic"><i data-ic="${f.ic}" data-size="24"></i></span><b>${f.t}</b><p>${f.d}</p>
     <span class="row" style="margin:0;justify-content:space-between"><span class="go">Začít →</span><span class="muted small">${cnt[f.k] ? cnt[f.k] + " v projektech" : ""}</span></span></button>`).join("");
   $("#dFormats").querySelectorAll(".fmt").forEach((b) => b.onclick = () => startFormat(b.dataset.fmt));
@@ -610,6 +659,7 @@ function drawDash() {
 function startFormat(k) {
   if (k === "guess") return openPicker("reel", { template: "uhodni-hrace" });
   if (k === "kasa") return openPicker("reel", { template: "kasa" });
+  if (k === "quiz") return openPicker("reel", { template: "kviz-naramek" });
   openPicker(k);
 }
 // one click: a balanced week of content on the free days (3 reels + 2 carousels, two of them "Uhodni hráče")
@@ -633,7 +683,7 @@ let HK = "reel";
 document.querySelectorAll("#heroChips button").forEach((b) => b.onclick = () => { HK = b.dataset.hk; document.querySelectorAll("#heroChips button").forEach((x) => x.classList.toggle("on", x === b)); heroHint(); });
 const heroHint = () => {
   const idea = $("#heroIdea").value.trim();
-  $("#heroAi").innerHTML = HK === "guess" || HK === "kasa" ? "Otevře se výběr hráče / série – nápad tu není potřeba."
+  $("#heroAi").innerHTML = HK === "guess" || HK === "kasa" || HK === "quiz" ? "Otevře se výběr hráče / série – nápad tu není potřeba."
     : HK === "story" ? (idea ? "Z nápadu vznikne story „Vlastní oznámení“" + (hasAI() ? " – AI napíše úderný titulek." : ".") : "Bez nápadu si vybereš šablonu story.")
     : !idea ? "Napiš nápad a AI vybere šablonu a napíše háček – nebo rovnou klikni Vytvořit a vyber si sám."
     : hasAI() ? "✨ AI vybere nejlepší šablonu, napíše háček (text + hlas) a název projektu." : `🔒 Bez Gemini klíče vyberu šablonu podle slov v nápadu. <button data-goto="nastaveni">Vložit klíč</button>`;
@@ -647,7 +697,7 @@ const guessTpl = (kind, t) => {
 };
 async function heroCreate() {
   const idea = $("#heroIdea").value.trim();
-  if (HK === "guess" || HK === "kasa") return startFormat(HK);
+  if (HK === "guess" || HK === "kasa" || HK === "quiz") return startFormat(HK);
   if (HK === "story") return idea ? openPicker("story", { template: "oznameni", msg: idea }) : openPicker("story");
   if (!idea) return openPicker(HK);
   if (!hasAI()) { openPicker(HK, { template: guessTpl(HK, idea) }); return; }
@@ -700,6 +750,7 @@ function cmdItems() {
   add("Vytvořit", "story", "Nová story", "1080×1920", () => openPicker("story"));
   add("Vytvořit", "goat", "Uhodni hráče", "kvíz", () => startFormat("guess"));
   add("Vytvořit", "mascot", "Příběh s Offíkem", "kreslená série", () => startFormat("kasa"));
+  add("Vytvořit", "trophy", "Kdo chce náramek?", "TV kvíz o náramek", () => startFormat("quiz"));
   add("Vytvořit", "bolt", "Naplánovat týden", "5 příspěvků na volné dny", () => { goTab("dashboard"); $("#dWeek").click(); });
   for (const [t, n] of Object.entries(TAB_NAMES)) if (t !== "nastroje" && (t !== "nastaveni" || WEB)) add("Přejít", { dashboard: "home", projekty: "folder", viral: "brain", katalog: "tag", nastaveni: "gear" }[t], n, "", () => goTab(t));
   for (const [t, n, ic] of [["reel", "Reel builder", "wand"], ["carousel", "Carousel builder", "layers"], ["caption", "Popisek a hashtagy", "pen"], ["bio", "Bio a profil", "user"], ["comments", "Odpovědi na komentáře", "chat"], ["tryon", "Na ruce – náramek na realistické ruce", "hand"]]) add("Nástroje", ic, n, "", () => goTool(t));
@@ -848,7 +899,7 @@ $("#neCancel").onclick = () => $("#nextEp").close();
 $("#neGo").onclick = () => busy($("#neGo"), async () => {
   const { total, win } = nextSummary(); if (!win) throw new Error("Nerozhodně — uprav hlasy A/B");
   const k = P.spec.kasa, ep = (k.episode || 1) + 1, real = $("#neReal").value.trim();
-  const opts = { kind: "reel", template: "kasa", mode: k.mode, series: k.series, shipCode: P?.spec?.shipCode, hero: P?.spec?.hero, episode: ep, prev: win.text, kasa: total, values: k.values, target: k.target, reward: k.reward, unit: k.unit };
+  const opts = { kind: "reel", template: "kasa", mode: k.mode, series: k.series, premise: k.premise, name: k.name, shipCode: P?.spec?.shipCode, hero: P?.spec?.hero, episode: ep, prev: win.text, kasa: total, values: k.values, target: k.target, reward: k.reward, unit: k.unit };
   if (hasAI() && (real || k.mode === "pribeh")) {
     toast("AI píše pokračování příběhu…");
     try {

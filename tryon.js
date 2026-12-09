@@ -1,7 +1,7 @@
 // „Na ruce“ — realistic try-on: Gemini image model gets the REAL product photo from the catalogue as a reference
 // (optionally also the user's own hand photo) and returns a photo of a hand wearing exactly that bracelet.
 // Custom bracelets (configurator) use the base configurator photo + colour and letters from the form.
-import { models, quotaInfo, BILLING_HELP, keyOf } from "./gemini.js?v=1796661302656";
+import { models, quotaInfo, BILLING_HELP, keyOf } from "./gemini.js?v=1796826878693";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
