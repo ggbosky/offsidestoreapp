@@ -1,11 +1,11 @@
 // "Nástroje" tab — the content team in a box:
 //   Reel builder · Carousel builder · Popisek & hashtagy · Bio & profil · Odpovědi na komentáře
 // Rule-based out of the box; with a Gemini key (Nastavení) every tool also has an ✨ AI button.
-import { buildSpec } from "./lib/templates.mjs?v=1796834610026";
-import { tryonTool } from "./tryon.js?v=1796834610026";
-import { caption } from "./lib/captions.mjs?v=1796834610026";
-import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796834610026";
-import { ai, hasAI } from "./ai.js?v=1796834610026";
+import { buildSpec } from "./lib/templates.mjs?v=1796837301297";
+import { tryonTool } from "./tryon.js?v=1796837301297";
+import { caption } from "./lib/captions.mjs?v=1796837301297";
+import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796837301297";
+import { ai, hasAI } from "./ai.js?v=1796837301297";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -257,15 +257,18 @@ function reply(name, text, ctx) {
       dm: `${hi} Díky za ${vote ? "hlas pro " + vote : "komentář"}! Slíbený kód na DOPRAVU ZDARMA: ${code} 🚚\nNáramek v barvách klubu i s vlastním nápisem si poskládáš tady: ${conf}\nKód zadáš v košíku. Prosím, nepřeposílej ho dál 🙏🏒` };
   }
   if (ctx?.template === "kviz-naramek") {
-    // quiz: the answer stays secret in public; correct / wrong is tagged for you; every answer = free-shipping code by DM
-    const t = n.replace(/^@?[\w.]{2,30}\s*[:\-–]\s*/, "").trim(), f = ctx.spec.quiz?.final || {};
-    const m = t.match(/^(?:odpoved\s*)?([abcd])(?:\b|[!.)?]|$)/) || t.match(/\b(?:je|dam|davam|beru|volim|tipuju)\s+([abcd])\b/);
-    let L = m ? m[1].toUpperCase() : null;
-    if (!L) (f.answers || []).forEach((a, k) => { if (norm(a).length > 2 && n.includes(norm(a))) L = "ABCD"[k]; });
-    const ok = L && L === f.letter, conf = X.cat().find((c) => c.type === "konfigurator" && /naramek/.test(c.id))?.url || SHOP, code = ctx.spec.shipCode || "‹KÓD NA DOPRAVU›";
-    return { tags: [L ? (ok ? `✅ ${L} správně` : `❌ ${L} špatně`) : "komentář", ...(ctx.spec.quiz?.giveaway && ok ? ["🏆 do losování"] : []), "🚚 poslat kód"],
-      text: L ? `${at}Odpověď ${L} zapsaná 📝 Jestli je správně, uvidíš v připnutém komentáři 👀 Kód na dopravu zdarma ti letí do zpráv 📩` : `${at}Díky 🙌 Hoď sem ještě písmenko A–D 😉 Kód na dopravu zdarma ti letí do zpráv 📩`,
-      dm: `Ahoj${name ? " " + name.replace(/^@/, "") : ""}! 👋 Díky, že hraješ Kdo chce náramek 🏆 Slíbený kód na DOPRAVU ZDARMA: ${code} 🚚\nNáramek v barvách klubu i s vlastním nápisem si poskládáš tady: ${conf}\nKód zadáš v košíku. Prosím, nepřeposílej ho dál 🙏🏒` };
+    // quiz: answers stay secret in public; 3/3 = special discount code by DM, others get a thank-you (+ free shipping if set)
+    const Q = ctx.spec.quiz || {}, key = Q.key || Q.final?.letter || "", t = n.replace(/^@?[\w.]{2,30}\s*[:\-–]\s*/, "").trim();
+    let got = [...t.matchAll(/(?:^|[^a-z])([1-3])\s*[.):=-]?\s*([abcd])(?![a-z])/g)].sort((x, y) => x[1] - y[1]).map((m) => m[2].toUpperCase());
+    if (got.length < key.length) { const m = t.replace(/[^a-z]/g, " ").trim().split(/\s+/).filter((w) => /^[abcd]$/.test(w)); if (m.length >= key.length) got = m.map((x) => x.toUpperCase()); }
+    if (got.length < key.length) { const m = t.match(/\b([abcd]{3})\b/); if (m) got = [...m[1].toUpperCase()]; }
+    const ans = got.slice(0, key.length).join(""), score = ans.length === key.length ? [...ans].filter((c, k) => c === key[k]).length : null;
+    const conf = X.cat().find((c) => c.type === "konfigurator" && /naramek/.test(c.id))?.url || SHOP, hi = `Ahoj${name ? " " + name.replace(/^@/, "") : ""}! 👋`;
+    const win = score === key.length && key.length > 0, prize = Q.prizeCode || "‹SLEVOVÝ KÓD›", ship = ctx.spec.shipCode;
+    return { tags: [score == null ? "bez odpovědi" : win ? `🏆 ${score}/${key.length} — poslat kód` : `${score}/${key.length}`, ...(win || ship ? ["📩 DM"] : [])],
+      text: score == null ? `${at}Hoď sem ještě 3 písmena (třeba 1? 2? 3?) 😉 Kdo dá 3/3, dostane do zpráv slevu 🎁` : `${at}Zapsáno 📝 Vyhodnocení ti přijde do zpráv 📩👀`,
+      dm: win ? `${hi} 🏆 3/3 — všechno správně, gratulujeme! 🔥\nTvůj slevový kód: ${prize} = −${Q.pct || 20} % na celý e-shop 🎁\nPlatí i na náramek z videa a na vlastní nápis v konfigurátoru: ${conf}\nKód zadáš v košíku. Je jen pro tebe, nepřeposílej ho prosím 🙏🏒`
+        : score != null ? `${hi} Díky, že jsi hrál(a)! Tentokrát ${score}/${key.length} — na slevu je potřeba 3/3, zkus to v dalším kvízu 💪${ship ? `\nAspoň malý dárek: kód na DOPRAVU ZDARMA ${ship} 🚚 (${conf})` : ""}` : null };
   }
   const kw = norm(CM.kw || ctx?.spec?.keyword || "");
   if (kw && new RegExp(`(^|[^a-z0-9])${kw}([^a-z0-9]|$)`).test(n)) {

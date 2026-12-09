@@ -148,3 +148,8 @@ html, body { background: #000; overflow: hidden; }
 .kcS b { color: #f5a400; letter-spacing: 4px; font-size: 46px; }
 .kcPlus { font: 800 40px/1.25 Montserrat; color: #1f9d55; padding: 14px 0 4px; border-top: 3px solid #e6e6ea; }
 .kcSec { margin-top: 18px; background: #14141a; color: #ffc93c; border-radius: 28px; padding: 22px 28px; font: 800 42px/1.25 Montserrat; transform-origin: 50% 50%; }
+.qstep.seen { background: rgba(255,255,255,.9); border-color: #fff; color: #14141a; }
+.chip.qtip { background: linear-gradient(180deg,#ffd76a,#d49a14); color: #14141a; }
+.qslot { display: inline-block; width: 230px; height: 230px; margin: 0 18px; border-radius: 40px; background: linear-gradient(180deg,#1d1640,#0d0a20); border: 7px solid #ffc93c;
+  color: #ffc93c; font: 900 italic 150px/215px Montserrat; position: relative; box-shadow: 0 0 40px rgba(255,190,40,.35); }
+.qslot small { position: absolute; left: 18px; top: 14px; font: 800 38px/1 Montserrat; color: #fff; }

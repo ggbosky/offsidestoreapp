@@ -1,6 +1,6 @@
 // Gemini text helper for the studio tools (hooks, captions, bio, comment replies).
 // Uses the same key as the voice (Nastavení → localStorage). Without a key the tools fall back to rule-based text.
-import { quotaInfo, textModels, BILLING_HELP } from "./gemini.js?v=1796834610026";
+import { quotaInfo, textModels, BILLING_HELP } from "./gemini.js?v=1796837301297";
 export const aiKey = () => { try { return localStorage.getItem("offside-gemini-key") || ""; } catch { return ""; } };
 export const hasAI = () => !!aiKey();
 export const BRAND = `Jsi social media manažer českého e-shopu Offside Store (offsidestore.cz): ručně pletené náramky z originálních

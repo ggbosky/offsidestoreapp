@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796834610026";
-import { playerSVG, clueIcon } from "./player.js?v=1796834610026";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1796834610026";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796837301297";
+import { playerSVG, clueIcon } from "./player.js?v=1796837301297";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1796837301297";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -180,16 +180,32 @@ const SCENES = {
         const c = back((lt - 0.9) / 0.3); sub.style.opacity = clamp((lt - 0.9) / 0.08); sub.style.transform = `scale(${0.7 + 0.3 * c})`;
       } };
   },
+  qend(s) {
+    const el = h(`<div class="fill"><div class="qbg" style="background:radial-gradient(90% 60% at 50% 42%,#2b1d52 0%,#120c26 55%,#050309 100%)"></div><div class="qrays"></div>
+      <div class="abs it t qgold" style="left:70px;top:330px;text-align:center">${wordsHTML(s.text)}</div>
+      <div class="abs qslots" style="left:0;right:0;top:660px;text-align:center">${[1, 2, 3].map((n) => `<span class="qslot"><small>${n}.</small>?</span>`).join("")}</div>
+      <div class="abs qask2" style="left:0;right:0;top:980px;text-align:center"><span class="chip" style="font-size:44px;padding:18px 32px">Napiš 3 písmena do komentů 👇</span></div>
+      <div class="abs kcode" style="left:110px;right:110px;top:1130px;text-align:center"><div class="kbub" style="font-size:46px">${esc(s.sub || "")}</div></div></div>`);
+    const slots = [...el.querySelectorAll(".qslot")], ask = el.querySelector(".qask2"), bub = el.querySelector(".kcode"), rays = el.querySelector(".qrays");
+    return { el, after() { fit(el.querySelector(".t"), 940, 260, 140); },
+      draw(lt) {
+        rays.style.transform = `translate(-50%,-50%) rotate(${lt * 14}deg)`;
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = clamp((lt - i * 0.1) / 0.06); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
+        slots.forEach((x, i) => { const p = back((lt - 0.3 - i * 0.15) / 0.3); x.style.opacity = clamp((lt - 0.3 - i * 0.15) / 0.08); x.style.transform = `scale(${(0.5 + 0.5 * p) * (1 + (lt > 1.2 ? 0.05 * Math.sin(lt * 6 + i) : 0))})`; });
+        const a = back((lt - 0.9) / 0.3); ask.style.opacity = clamp((lt - 0.9) / 0.08); ask.style.transform = `scale(${0.7 + 0.3 * a})`;
+        const b = back((lt - 1.3) / 0.3); bub.style.opacity = clamp((lt - 1.3) / 0.08); bub.style.transform = `scale(${0.7 + 0.3 * b})`;
+      } };
+  },
   qask(s) {
     const L = ["A", "B", "C", "D"], hide = s.hide || [];
-    const steps = (s.ladder || []).map((x, k) => `<span class="qstep ${k < s.step ? "done" : k === s.step ? "cur" : ""}">${k < s.step ? "✓ " : ""}${esc(x)}</span>`).join("");
+    const steps = (s.ladder || []).map((x, k) => `<span class="qstep ${k < s.step ? (s.open ? "seen" : "done") : k === s.step ? "cur" : ""}">${k < s.step && !s.open ? "✓ " : ""}${esc(x)}</span>`).join("");
     const el = h(`<div class="fill"><div class="qbg" style="background:radial-gradient(90% 60% at 50% 40%,#2b1d52 0%,#120c26 55%,#050309 100%)"></div>
       <div class="abs qlad" style="left:70px;right:70px;top:250px;text-align:center">${steps}</div>
       <div class="abs kbr qbr" style="left:0;right:0;top:350px">${laceHTML(s.code || "OFF", s.color || "#E30613")}</div>
       <div class="abs qbox" style="left:90px;width:900px;top:500px"><div class="qq">${esc(s.text)}</div></div>
       ${(s.answers || []).map((a, k) => `<div class="abs qa" data-k="${k}" style="left:90px;width:900px;top:${800 + k * 140}px"><b>${L[k]}</b><span>${esc(a)}</span></div>`).join("")}
       ${s.fifty ? `<div class="abs qfifty" style="left:0;right:0;top:1010px;text-align:center"><span>50:50</span></div>` : ""}
-      <div class="abs qend" style="left:0;right:0;top:1380px;text-align:center"><span class="chip ${s.last ? "" : "w"}" style="font-size:44px;padding:18px 34px">${s.last ? "Napiš A, B, C nebo D 👇" : "⏱ 10"}</span></div></div>`);
+      <div class="abs qend" style="left:0;right:0;top:1380px;text-align:center"><span class="chip ${s.last && !s.open ? "" : "w"}" style="font-size:44px;padding:18px 34px">${s.last && !s.open ? "Napiš A, B, C nebo D 👇" : "⏱ 10"}</span></div></div>`);
     const A = [...el.querySelectorAll(".qa")], box = el.querySelector(".qbox"), br = el.querySelector(".qbr"), end = el.querySelector(".qend"), endC = end.querySelector(".chip"), ff = el.querySelector(".qfifty");
     return { el, after() {
         const q = el.querySelector(".qq"); fit(q, 820, 260, 70, 40);
@@ -206,13 +222,14 @@ const SCENES = {
           a.style.opacity = hide.includes(k) && lt > tFifty + 0.35 ? 0.18 : clamp((lt - t0) / 0.08);
           a.style.transform = `translateX(${(1 - p) * (k % 2 ? 260 : -260)}px)`;
           a.classList.toggle("gone", hide.includes(k) && lt > tFifty + 0.35);
-          a.classList.toggle("lock", !s.last && k === s.correct && lt > tLock && lt < tShow);
-          a.classList.toggle("ok", !s.last && k === s.correct && lt >= tShow);
-          if (!s.last && k === s.correct && lt >= tShow) a.style.transform = `scale(${1 + 0.06 * Math.exp(-(lt - tShow) * 6)})`;
-          if (s.last) a.style.transform += ` scale(${lt > 1.6 ? 1 + 0.025 * Math.sin(lt * 7 + k) : 1})`;
+          a.classList.toggle("lock", !s.open && !s.last && k === s.correct && lt > tLock && lt < tShow);
+          a.classList.toggle("ok", !s.open && !s.last && k === s.correct && lt >= tShow);
+          if (!s.open && !s.last && k === s.correct && lt >= tShow) a.style.transform = `scale(${1 + 0.06 * Math.exp(-(lt - tShow) * 6)})`;
+          if (s.last && !s.open) a.style.transform += ` scale(${lt > 1.6 ? 1 + 0.025 * Math.sin(lt * 7 + k) : 1})`;
         });
         if (ff) { const f = back((lt - tFifty) / 0.25); ff.style.opacity = lt < tFifty ? 0 : clamp(1 - (lt - tFifty - 0.7) / 0.2); ff.style.transform = `scale(${0.5 + 0.5 * f}) rotate(-6deg)`; }
-        if (s.last) { const c = back((lt - 1.4) / 0.3); end.style.opacity = clamp((lt - 1.4) / 0.08); end.style.transform = `scale(${0.7 + 0.3 * c + (lt > 2 ? 0.04 * Math.sin(lt * 8) : 0)})`; }
+        if (s.open) { const tEnd = Math.max(1.5, dur - 1.1), left = Math.max(0, Math.ceil(10 * (1 - lt / tEnd))); endC.textContent = lt >= tEnd ? "🤔 TVŮJ TIP?" : `⏱ ${left}`; endC.classList.toggle("qtip", lt >= tEnd); end.style.opacity = clamp((lt - 0.8) / 0.15); end.style.transform = lt >= tEnd ? `scale(${1 + 0.12 * Math.exp(-(lt - tEnd) * 6)})` : ""; }
+        else if (s.last) { const c = back((lt - 1.4) / 0.3); end.style.opacity = clamp((lt - 1.4) / 0.08); end.style.transform = `scale(${0.7 + 0.3 * c + (lt > 2 ? 0.04 * Math.sin(lt * 8) : 0)})`; }
         else { const left = Math.max(0, Math.ceil(10 * (1 - lt / Math.max(0.1, tLock)))); endC.textContent = lt >= tShow ? "✓ SPRÁVNĚ!" : lt >= tLock ? "🔒 KONEČNÁ" : `⏱ ${left}`; endC.classList.toggle("qok", lt >= tShow); end.style.opacity = clamp((lt - 0.8) / 0.15); }
       } };
   },
@@ -513,7 +530,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
@@ -601,7 +618,7 @@ window.renderAt = (t) => {
     const talking = s.say && lt < Math.min(dur * 0.75, 0.2 + s.say.length * 0.06);
     open = talking ? Math.abs(Math.sin(t * Math.PI * 5.2)) * 0.8 : 0;
     const norm = (x) => plain(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "kcand"].includes(s.type) && norm(s.say) !== norm(s.text);
+    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "qend", "kcand"].includes(s.type) && norm(s.say) !== norm(s.text);
     if (spec.mascot?.bubble && s.say && spec.mascot?.on && !s.noBubble && adds) {
       bubble.textContent = plain(s.say);
       bubble.style.display = "";
