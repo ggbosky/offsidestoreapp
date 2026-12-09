@@ -1,11 +1,11 @@
 // In-browser replacement for server.mjs, used by the GitHub Pages build (no Node, no ffmpeg).
 // Same routes as the server, so public/app.js runs unchanged: projects, voice and renders live in IndexedDB.
-import { REELS, CAROUSELS, STORIES, buildSpec } from "../lib/templates.mjs?v=1796837301297";
-import { caption } from "../lib/captions.mjs?v=1796837301297";
-import { PLAYERS } from "../lib/players.mjs?v=1796837301297";
-import { analyseVoice, decode } from "./align.js?v=1796837301297";
-import { geminiVoice } from "./tts.js?v=1796837301297";
-import { renderReel, renderCarousel, previewMix } from "./render-web.js?v=1796837301297";
+import { REELS, CAROUSELS, STORIES, buildSpec } from "../lib/templates.mjs?v=1796838641581";
+import { caption } from "../lib/captions.mjs?v=1796838641581";
+import { PLAYERS } from "../lib/players.mjs?v=1796838641581";
+import { analyseVoice, decode } from "./align.js?v=1796838641581";
+import { geminiVoice } from "./tts.js?v=1796838641581";
+import { renderReel, renderCarousel, previewMix } from "./render-web.js?v=1796838641581";
 
 /* ── storage ─────────────────────────────────────────── */
 const dbp = new Promise((ok, bad) => {

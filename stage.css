@@ -153,3 +153,8 @@ html, body { background: #000; overflow: hidden; }
 .qslot { display: inline-block; width: 230px; height: 230px; margin: 0 18px; border-radius: 40px; background: linear-gradient(180deg,#1d1640,#0d0a20); border: 7px solid #ffc93c;
   color: #ffc93c; font: 900 italic 150px/215px Montserrat; position: relative; box-shadow: 0 0 40px rgba(255,190,40,.35); }
 .qslot small { position: absolute; left: 18px; top: 14px; font: 800 38px/1 Montserrat; color: #fff; }
+.qclubs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 20px; }
+.qcl { position: relative; height: 70px; }
+.qgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.qph { position: relative; aspect-ratio: 1; border-radius: 26px; border: 5px solid #fff; background: #222 center/cover no-repeat; box-shadow: 0 12px 30px rgba(0,0,0,.5); overflow: hidden; }
+.qph span { position: absolute; left: 8px; bottom: 8px; background: #14141a; color: #fff; font: 900 italic 30px/1 Montserrat; padding: 6px 10px; border-radius: 12px; }

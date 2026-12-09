@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796837301297";
-import { playerSVG, clueIcon } from "./player.js?v=1796837301297";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1796837301297";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796838641581";
+import { playerSVG, clueIcon } from "./player.js?v=1796838641581";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1796838641581";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -164,11 +164,14 @@ const SCENES = {
     const el = h(`<div class="fill"><div class="qbg" style="background:radial-gradient(90% 60% at 50% 42%,#2b1d52 0%,#120c26 55%,#050309 100%)"></div><div class="qrays"></div>
       <div class="abs" style="left:0;right:0;top:290px;text-align:center"><span class="chip qtag">OFFSIDE KVÍZ</span></div>
       <div class="abs it t qgold" style="left:70px;top:400px;text-align:center">${wordsHTML(s.text)}</div>
-      <div class="abs kbr qbr" style="left:0;right:0;top:800px">${laceHTML(s.code || "OFF", s.color || "#E30613")}</div>
+      ${s.clubs ? `<div class="abs qclubs" style="left:90px;width:900px;top:780px">${s.clubs.map((c) => `<div class="qcl">${laceHTML(c.code, c.color)}</div>`).join("")}</div>`
+        : `<div class="abs kbr qbr" style="left:0;right:0;top:800px">${laceHTML(s.code || "OFF", s.color || "#E30613")}</div>`}
       <div class="abs qsub" style="left:0;right:0;top:1120px;text-align:center"><span class="chip w" style="font-size:52px;padding:20px 38px">${esc(s.sub || "")}</span></div></div>`);
-    const br = el.querySelector(".qbr"), sub = el.querySelector(".qsub"), rays = el.querySelector(".qrays"), tag = el.querySelector(".qtag");
+    const br = el.querySelector(".qbr, .qclubs"), sub = el.querySelector(".qsub"), rays = el.querySelector(".qrays"), tag = el.querySelector(".qtag"), multi = !!s.clubs;
     return { el, after() {
         const t = el.querySelector(".t"); fit(t, 940, 320, 160);
+        if (multi) { el.querySelectorAll(".qcl .lace").forEach((l) => (l.style.transform = `translateX(-50%) scale(${Math.min(0.36, 280 / Math.max(1, l.offsetWidth)).toFixed(3)})`));
+          br.style.top = Math.max(760, t.offsetTop + t.offsetHeight + 70) + "px"; sub.style.top = br.offsetTop + br.offsetHeight + 50 + "px"; return; }
         const l = br.querySelector(".lace"); l.style.transform = `translateX(-50%) scale(${Math.min(0.85, 900 / Math.max(1, l.offsetWidth)).toFixed(3)})`;
         br.style.top = Math.max(800, t.offsetTop + t.offsetHeight + 90) + "px";
       },
@@ -176,8 +179,25 @@ const SCENES = {
         rays.style.transform = `translate(-50%,-50%) rotate(${lt * 14}deg)`;
         tag.style.opacity = clamp(lt / 0.1);
         el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - 0.05 - i * 0.12) / 0.3); w.style.opacity = clamp((lt - 0.05 - i * 0.12) / 0.06); w.style.transform = `scale(${1.6 - 0.6 * p})`; });
-        const b = back((lt - 0.45) / 0.35); br.style.opacity = clamp((lt - 0.45) / 0.08); br.style.transform = `scale(${0.6 + 0.4 * b})`; br.style.filter = `drop-shadow(0 0 ${30 + 14 * Math.sin(lt * 5)}px rgba(255,200,60,.75))`;
+        if (multi) [...br.children].forEach((c, i) => { const b = back((lt - 0.35 - i * 0.06) / 0.3); c.style.opacity = clamp((lt - 0.35 - i * 0.06) / 0.08); c.style.transform = `scale(${0.5 + 0.5 * b})`; });
+        else { const b = back((lt - 0.45) / 0.35); br.style.opacity = clamp((lt - 0.45) / 0.08); br.style.transform = `scale(${0.6 + 0.4 * b})`; br.style.filter = `drop-shadow(0 0 ${30 + 14 * Math.sin(lt * 5)}px rgba(255,200,60,.75))`; }
         const c = back((lt - 0.9) / 0.3); sub.style.opacity = clamp((lt - 0.9) / 0.08); sub.style.transform = `scale(${0.7 + 0.3 * c})`;
+      } };
+  },
+  qshop(s) {
+    const its = (s.items || []).map((id) => (CAT || []).find((c) => c.id === id)).filter(Boolean);
+    const el = h(`<div class="fill"><div class="qbg" style="background:radial-gradient(90% 60% at 50% 42%,#2b1d52 0%,#120c26 55%,#050309 100%)"></div>
+      <div class="abs it t qgold" style="left:70px;top:320px;text-align:center">${accent(s.text)}</div>
+      <div class="abs qgrid" style="left:110px;width:860px;top:560px">${its.map((c) => `<div class="qph" style="background-image:url('${c.image}')"><span>${esc(c.code)}</span></div>`).join("")}</div>
+      <div class="abs qs1" style="left:0;right:0;top:1250px;text-align:center"><span class="chip" style="font-size:42px;padding:18px 32px">${esc(s.sub || "")}</span></div>
+      <div class="abs kurl" style="left:0;right:0;top:1360px;text-align:center"><span class="chip w" style="font-size:40px">🧵 offsidestore.cz</span></div></div>`);
+    const P = [...el.querySelectorAll(".qph")], s1 = el.querySelector(".qs1"), url = el.querySelector(".kurl"), g = el.querySelector(".qgrid");
+    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 200, 120); g.style.top = Math.max(540, t.offsetTop + t.offsetHeight + 50) + "px";
+        s1.style.top = g.offsetTop + g.offsetHeight + 40 + "px"; url.style.top = s1.offsetTop + 110 + "px"; },
+      draw(lt) {
+        P.forEach((p, i) => { const b = back((lt - 0.1 - i * 0.05) / 0.3); p.style.opacity = clamp((lt - 0.1 - i * 0.05) / 0.08); p.style.transform = `scale(${0.5 + 0.5 * b})`; });
+        const c = back((lt - 0.9) / 0.3); s1.style.opacity = clamp((lt - 0.9) / 0.08); s1.style.transform = `scale(${0.7 + 0.3 * c})`;
+        url.style.opacity = clamp((lt - 1.2) / 0.2);
       } };
   },
   qend(s) {
@@ -196,12 +216,14 @@ const SCENES = {
         const b = back((lt - 1.3) / 0.3); bub.style.opacity = clamp((lt - 1.3) / 0.08); bub.style.transform = `scale(${0.7 + 0.3 * b})`;
       } };
   },
-  qask(s) {
-    const L = ["A", "B", "C", "D"], hide = s.hide || [];
+  qask(s0) {
+    // the video NEVER shows the right answer (also for quizzes created before this rule): no 50:50, no lock-in, no green
+    const s = { ...s0, open: true, hide: [], fifty: false };
+    const L = ["A", "B", "C", "D"], hide = s.hide;
     const steps = (s.ladder || []).map((x, k) => `<span class="qstep ${k < s.step ? (s.open ? "seen" : "done") : k === s.step ? "cur" : ""}">${k < s.step && !s.open ? "✓ " : ""}${esc(x)}</span>`).join("");
     const el = h(`<div class="fill"><div class="qbg" style="background:radial-gradient(90% 60% at 50% 40%,#2b1d52 0%,#120c26 55%,#050309 100%)"></div>
       <div class="abs qlad" style="left:70px;right:70px;top:250px;text-align:center">${steps}</div>
-      <div class="abs kbr qbr" style="left:0;right:0;top:350px">${laceHTML(s.code || "OFF", s.color || "#E30613")}</div>
+      ${s.code ? `<div class="abs kbr qbr" style="left:0;right:0;top:350px">${laceHTML(s.code, s.color || "#E30613")}</div>` : `<div class="abs qprz" style="left:0;right:0;top:360px;text-align:center"><span class="chip qtag" style="font-size:44px">${esc(s.prize || "🎁 3/3 = SLEVA")}</span></div>`}
       <div class="abs qbox" style="left:90px;width:900px;top:500px"><div class="qq">${esc(s.text)}</div></div>
       ${(s.answers || []).map((a, k) => `<div class="abs qa" data-k="${k}" style="left:90px;width:900px;top:${800 + k * 140}px"><b>${L[k]}</b><span>${esc(a)}</span></div>`).join("")}
       ${s.fifty ? `<div class="abs qfifty" style="left:0;right:0;top:1010px;text-align:center"><span>50:50</span></div>` : ""}
@@ -209,13 +231,14 @@ const SCENES = {
     const A = [...el.querySelectorAll(".qa")], box = el.querySelector(".qbox"), br = el.querySelector(".qbr"), end = el.querySelector(".qend"), endC = end.querySelector(".chip"), ff = el.querySelector(".qfifty");
     return { el, after() {
         const q = el.querySelector(".qq"); fit(q, 820, 260, 70, 40);
-        const l = br.querySelector(".lace"); l.style.transform = `translateX(-50%) scale(${Math.min(0.6, 560 / Math.max(1, l.offsetWidth)).toFixed(3)})`;
+        if (br) { const l = br.querySelector(".lace"); l.style.transform = `translateX(-50%) scale(${Math.min(0.6, 560 / Math.max(1, l.offsetWidth)).toFixed(3)})`; }
         const top = Math.max(800, box.offsetTop + box.offsetHeight + 46); A.forEach((a, k) => (a.style.top = top + k * 140 + "px"));
+        end.style.top = Math.max(1380, top + 4 * 140 + 10) + "px";
         if (ff) ff.style.top = top + 190 + "px";
       },
       draw(lt, dur = 5) {
         const qb = back(lt / 0.3); box.style.opacity = clamp(lt / 0.06); box.style.transform = `scale(${0.8 + 0.2 * qb})`;
-        br.style.opacity = 1; br.style.filter = `drop-shadow(0 0 ${18 + 10 * Math.sin(lt * 5)}px rgba(255,200,60,.7))`;
+        if (br) { br.style.opacity = 1; br.style.filter = `drop-shadow(0 0 ${18 + 10 * Math.sin(lt * 5)}px rgba(255,200,60,.7))`; }
         const tFifty = Math.min(dur * 0.42, 2.4), tLock = dur - 1.5, tShow = dur - 0.95;
         A.forEach((a, k) => {
           const t0 = 0.35 + k * 0.12, p = ease((lt - t0) / 0.25);
@@ -530,7 +553,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
@@ -618,7 +641,7 @@ window.renderAt = (t) => {
     const talking = s.say && lt < Math.min(dur * 0.75, 0.2 + s.say.length * 0.06);
     open = talking ? Math.abs(Math.sin(t * Math.PI * 5.2)) * 0.8 : 0;
     const norm = (x) => plain(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "qend", "kcand"].includes(s.type) && norm(s.say) !== norm(s.text);
+    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "qend", "qshop", "kcand"].includes(s.type) && norm(s.say) !== norm(s.text);
     if (spec.mascot?.bubble && s.say && spec.mascot?.on && !s.noBubble && adds) {
       bubble.textContent = plain(s.say);
       bubble.style.display = "";

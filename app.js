@@ -1,11 +1,11 @@
-import { playerSVG } from "./player.js?v=1796837301297";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796837301297";
-import { ai, hasAI } from "./ai.js?v=1796837301297";
-import * as OSGemini from "./gemini.js?v=1796837301297";
+import { playerSVG } from "./player.js?v=1796838641581";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796838641581";
+import { ai, hasAI } from "./ai.js?v=1796838641581";
+import * as OSGemini from "./gemini.js?v=1796838641581";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796837301297";
-import { paintIcons } from "./icons.js?v=1796837301297";
-import { tryonSelect } from "./tryon.js?v=1796837301297";
+import { initTools, refreshTools } from "./tools.js?v=1796838641581";
+import { paintIcons } from "./icons.js?v=1796838641581";
+import { tryonSelect } from "./tryon.js?v=1796838641581";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -26,7 +26,7 @@ const frame = $("#frame");
 const post = (m) => frame.contentWindow.postMessage(m, "*");
 const TYPE = { hook: "Háček", product: "Produkt", fact: "Fakt", quiz: "Kvíz", letters: "Písmena", poll: "Anketa", code: "Slevový kód", cta: "Výzva",
   cover: "Obálka", grid: "Mřížka", promo: "Promo", comment: "Komentáře",
-  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Náramek + doprava zdarma", qintro: "Úvod kvízu", qask: "Otázka", qend: "Tvoje odpovědi", kcand: "Kandidát",
+  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Náramek + doprava zdarma", qshop: "Sleva na všechny kluby", qintro: "Úvod kvízu", qask: "Otázka", qend: "Tvoje odpovědi", kcand: "Kandidát",
   spoll: "Anketa", squiz: "Kvíz", sreveal: "Odpověď", sask: "Otázky", sslider: "Posuvník", snew: "Novinka", spromo: "Akce", sannounce: "Oznámení", snewpost: "Nové video", scode: "Slevový kód",
   ghook: "Úvod", gclue: "Nápověda", gcount: "Odpočet", greveal: "Odhalení", gcover: "Obálka" };
 let LIST = [], FILTER = "all";
@@ -60,7 +60,15 @@ $("#search").oninput = () => loadList();
 document.querySelectorAll("#filters button").forEach((b) => b.onclick = () => { FILTER = b.dataset.f; document.querySelectorAll("#filters button").forEach((x) => x.classList.toggle("on", x === b)); loadList(); });
 const goTab = (t) => document.querySelector(`nav [data-tab="${t}"]`).click();
 
-async function open(id) { P = await api("/api/projects/" + id); stop(); slide = 0; tNow = 1; if ($("#projekty").hidden) goTab("projekty"); draw(); loadList(); }
+// quizzes made before the "never reveal" rule: drop the spoken answer, the 50:50 and the lock-in
+async function migrateQuiz() {
+  if (P?.template !== "kviz-naramek") return;
+  let ch = false;
+  for (const q of P.spec.scenes) if (q.type === "qask" && (!q.open || /Správně je|padesát/.test(q.say || ""))) {
+    Object.assign(q, { open: true, fifty: false, hide: [], say: String(q.say || "").replace(/\s*Bereme padesát na padesát!/, "").replace(/\s*Správně je[^!]*!/, "").replace(/\s*Napiš do komentářů A, B, C, nebo D!/, "").trim() }); ch = true; }
+  if (ch) { P = await api("/api/projects/" + P.id, { method: "PUT", body: { spec: P.spec } }); toast("Kvíz upraven: ve videu se už neukazuje správná odpověď"); }
+}
+async function open(id) { P = await api("/api/projects/" + id); await migrateQuiz(); stop(); slide = 0; tNow = 1; if ($("#projekty").hidden) goTab("projekty"); draw(); loadList(); }
 
 /* new project picker */
 let pick = null;
@@ -156,7 +164,7 @@ Vrať JSON {"title":"...","sub":"..."}: title = úderný titulek VELKÝMI PÍSME
   P = await createProject({ ...pick, word: $("#pickWord").value, ...extra }, $("#pickPlan").value);
   if (pick.template === "kviz-naramek" && P.spec?.quiz) {
     try { const u = JSON.parse(localStorage.getItem("offside-quiz-used") || "[]"); localStorage.setItem("offside-quiz-used", JSON.stringify([...u, ...P.spec.quiz.questions].slice(-40))); } catch {}
-    const c = CAT.find((x) => x.id === P.spec.hero?.item); P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: "Kvíz o slevu — " + (c?.short || P.spec.hero?.code || "") } });
+    P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: "Kvíz o slevu — " + (P.spec.quiz.items?.[0]?.q || "").slice(0, 40) } });
   }
   if (pick.template === "kasa" && P.spec?.kasa?.name) P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: "Příběh: " + P.spec.kasa.name.replace(/ — .*$/, "") } });
   if (extra.title && extra.title !== "DŮLEŽITÉ *OZNÁMENÍ*") { const t = "Oznámení — " + extra.title.replace(/\*/g, "").toLowerCase().replace(/^./, (c) => c.toUpperCase()); P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: t } }); }
