@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796887984268";
-import { playerSVG, clueIcon } from "./player.js?v=1796887984268";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1796887984268";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796888187626";
+import { playerSVG, clueIcon } from "./player.js?v=1796888187626";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1796888187626";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -402,13 +402,13 @@ const SCENES = {
     const bar = el.querySelector(".kbar i"), val = el.querySelector(".kval"), sbk = el.querySelector(".sb");
     return { el, after() {
         fit(el.querySelector(".t"), 940, 330, 140);
-        if (val) { val.textContent = `⭐ ${Number(s.kasa || 0).toLocaleString("cs-CZ")}${s.target ? " / " + Number(s.target).toLocaleString("cs-CZ") : ""} ${s.unit === "Kč" ? "Kč" : "bodů"}`;
+        if (val) { val.textContent = `⭐ ${Number(s.kasa || 0).toLocaleString("cs-CZ")}${s.target ? " / " + Number(s.target).toLocaleString("cs-CZ") : ""} ${s.unit === "Kč" ? "Kč" : s.unit === "🧵" ? "🧵" : "bodů"}`;
           val.style.whiteSpace = "nowrap"; fit(val, 940, 100, 84, 40); sbk.style.top = Math.max(1130, val.offsetTop + val.offsetHeight + 50) + "px"; }
       },
       draw(lt) {
         const p = ease((lt - 0.3) / 1.1);
         if (bar) bar.style.width = `${Math.max(4, (s.target ? pct : 0.5) * 100 * p)}%`;
-        const u = s.unit === "Kč" ? "Kč" : "bodů";
+        const u = s.unit === "Kč" ? "Kč" : s.unit === "🧵" ? "tkaniček" : "bodů";
         if (val) val.textContent = `${s.unit === "Kč" ? "💰" : "⭐"} ${Math.round((s.kasa || 0) * p).toLocaleString("cs-CZ")}${s.target ? ` / ${Number(s.target).toLocaleString("cs-CZ")}` : ""} ${u}`;
       } };
   },
@@ -425,23 +425,25 @@ const SCENES = {
         R.forEach((r, i) => {
           const t0 = 0.15 + i * 0.28, p = ease((lt - t0) / 0.3), am = r.querySelector(".kam"), target = +am.dataset.v;
           r.style.opacity = clamp((lt - t0) / 0.1); r.style.transform = `translateX(${(1 - p) * -700}px)`;
-          const nn = Math.round(target * ease((lt - t0 - 0.1) / 0.5)); am.textContent = unit === "Kč" ? `${nn.toLocaleString("cs-CZ")} Kč` : `+${nn.toLocaleString("cs-CZ")} b.`;
+          const nn = Math.round(target * ease((lt - t0 - 0.1) / 0.5)); am.textContent = unit === "Kč" ? `${nn.toLocaleString("cs-CZ")} Kč` : unit === "🧵" ? `+${nn.toLocaleString("cs-CZ")} 🧵` : `+${nn.toLocaleString("cs-CZ")} b.`;
           am.style.transform = `scale(${1 + 0.25 * Math.exp(-Math.max(0, lt - t0 - 0.6) * 8) * (lt > t0 + 0.6 ? 1 : 0)})`;
         });
         sb.style.opacity = clamp((lt - 1.4) / 0.3);
       } };
   },
   kchoice(s) {
-    const card = (L, o, x) => `<div class="kcard" style="left:${x}px"><div class="it kL">${L}</div><div class="kce">${esc(o?.emoji || "")}</div><div class="it kct">${esc(o?.text || "")}</div></div>`;
+    const card = (L, o, x) => `<div class="kcard" style="left:${x}px"><div class="it kL">${L}</div><div class="kce">${esc(o?.emoji || "")}</div><div class="it kct">${esc(o?.text || "")}</div>${o?.cost ? `<div class="kcost${s.kasa && o.cost > s.kasa ? " no" : ""}">${Number(o.cost).toLocaleString("cs-CZ")} 🧵</div>` : ""}</div>`;
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
       <div class="abs it t" style="left:70px;top:380px;text-align:center">${accent(s.text)}</div>
       ${card("A", s.a, 90)}${card("B", s.b, 570)}
-      <div class="abs" style="left:0;right:0;top:1250px;text-align:center"><span class="chip w kask" style="font-size:54px;padding:20px 40px">Napiš A, nebo B 👇</span></div></div>`);
-    const C = [...el.querySelectorAll(".kcard")], ask = el.querySelector(".kask");
+      <div class="abs" style="left:0;right:0;top:1250px;text-align:center"><span class="chip w kask" style="font-size:54px;padding:20px 40px">Napiš A, nebo B 👇</span></div>
+      ${s.own ? `<div class="abs kown" style="left:140px;width:800px;top:1372px;text-align:center;font:700 34px/1.3 Montserrat;color:#fff;opacity:0">…nebo vlastní nápad 💡 vyhrává nejlajkovanější koment</div>` : ""}</div>`);
+    const C = [...el.querySelectorAll(".kcard")], ask = el.querySelector(".kask"), own = el.querySelector(".kown");
     return { el, after() { fit(el.querySelector(".t"), 940, 240, 140); el.querySelectorAll(".kct").forEach((x) => fit(x, 360, 130, 60, 30)); },
       draw(lt) {
         C.forEach((c, i) => { const p = back((lt - 0.2 - i * 0.2) / 0.4); c.style.opacity = clamp((lt - 0.2 - i * 0.2) / 0.1); c.style.transform = `translateY(${(1 - p) * 300}px) rotate(${i ? 2 : -2}deg)`; });
         const k = back((lt - 0.9) / 0.35); ask.style.opacity = clamp((lt - 0.9) / 0.1); ask.style.display = "inline-block"; ask.style.transform = `scale(${0.6 + 0.4 * k + 0.04 * Math.sin(lt * 8) * (lt > 1.3 ? 1 : 0)})`;
+        if (own) own.style.opacity = clamp((lt - 1.5) / 0.2);
       } };
   },
   ghook: (s) => GUESS.hook(s, 1920), gclue: (s) => GUESS.clue(s, 1920), gcount: (s) => GUESS.count(s, 1920), greveal: (s) => GUESS.reveal(s, 1920),
@@ -628,7 +630,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".kown, .tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }

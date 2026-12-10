@@ -16,8 +16,8 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1796887984258">
-<link rel="stylesheet" href="viral.css?v=1796887984258">
+<link rel="stylesheet" href="app.css?v=1796888187615">
+<link rel="stylesheet" href="viral.css?v=1796888187615">
 </head>
 <body>
 <button id="sideOpen" class="sideOpen" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -144,7 +144,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796887984258"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796888187615"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -270,6 +270,8 @@
   <label class="small">Nápad na děj (nepovinné) — AI napíše vtipné pokračování podle toho, co lidi vybrali<textarea id="neReal" rows="3" placeholder="např. při opravě střechy spadl děda Pepa do kaluže a objevil v ní starý puk"></textarea></label>
   <label class="small">Komentáře (zkopíruj z Instagramu, každý na řádek) — spočítám A a B<textarea id="neComments" rows="5" placeholder="petr: A&#10;lucie: béčko!&#10;tom: A jasně"></textarea></label>
   <div class="two2"><label class="small">Hlasy A<input id="neA" inputmode="numeric" value="0"></label><label class="small">Hlasy B<input id="neB" inputmode="numeric" value="0"></label></div>
+  <label class="small">💡 Vlastní nápad z komentů (nepovinné) — nejlajkovanější koment přebije A/B<input id="neOwn" placeholder="např. koupit rolbu na baterky"></label>
+  <label class="small">🏒 Kdo chce do týmu (z komentů, každý na řádek „jméno: barva nápis“) — dostanou v dílu svého hráče<textarea id="neRec" rows="3" placeholder="petr: modrá a bílá PEPA&#10;lucie: červená"></textarea></label>
   <p id="neSum" class="diag"></p>
   <div class="row"><button id="neGo" class="pill red">Vytvořit další díl</button><button id="neCancel" class="pill ghost">Zrušit</button></div>
 </dialog>
@@ -325,8 +327,8 @@
   <div class="cmdFoot"><span><kbd>↑</kbd><kbd>↓</kbd> vybrat</span><span><kbd>↵</kbd> otevřít</span><span><kbd>Esc</kbd> zavřít</span></div>
 </div></div>
 <div id="toast"></div>
-<script src="viral.js?v=1796887984258"></script>
-<script type="module" src="local/local-api.js?v=1796887984258"></script>
-<script type="module" src="app.js?v=1796887984258"></script>
+<script src="viral.js?v=1796888187615"></script>
+<script type="module" src="local/local-api.js?v=1796888187615"></script>
+<script type="module" src="app.js?v=1796888187615"></script>
 </body>
 </html>

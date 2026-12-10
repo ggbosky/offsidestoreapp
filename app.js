@@ -1,12 +1,12 @@
-import { playerSVG } from "./player.js?v=1796887984268";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796887984268";
-import { parseFan } from "./lib/templates.mjs?v=1796887984268";
-import { ai, hasAI } from "./ai.js?v=1796887984268";
-import * as OSGemini from "./gemini.js?v=1796887984268";
+import { playerSVG } from "./player.js?v=1796888187626";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796888187626";
+import { parseFan } from "./lib/templates.mjs?v=1796888187626";
+import { ai, hasAI } from "./ai.js?v=1796888187626";
+import * as OSGemini from "./gemini.js?v=1796888187626";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796887984268";
-import { paintIcons } from "./icons.js?v=1796887984268";
-import { tryonSelect } from "./tryon.js?v=1796887984268";
+import { initTools, refreshTools } from "./tools.js?v=1796888187626";
+import { paintIcons } from "./icons.js?v=1796888187626";
+import { tryonSelect } from "./tryon.js?v=1796888187626";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -214,8 +214,8 @@ const fields = (s, i) => {
     ${i === 0 && (HOOKS[P.template] || COVERS[P.template]) ? `<button class="alt" data-alt="hook">🎣 Jiný hook</button>` : ""}
     ${s.type === "cta" || (!isReel && i === list.length - 1 && s.bubble !== undefined) ? `<label>Cíl výzvy<select data-goal>${`<option value="">— vyber —</option>` + Object.entries(GOALS).map(([k, g]) => `<option value="${k}">${g.name}: ${esc(isReel ? g.say : g.bubble)}</option>`).join("")}</select></label>` : ""}
     ${s.date !== undefined ? `<label>Datum / termín<input data-k="date" value="${esc(s.date)}"></label>` : ""}
-    ${s.type === "kpledge" ? `<div class="three"><label>❤️ lajk ${s.unit === "Kč" ? "Kč" : "b."}<input data-kv="like" value="${esc(s.values.like)}"></label><label>💬 komentář ${s.unit === "Kč" ? "Kč" : "b."}<input data-kv="com" value="${esc(s.values.com)}"></label><label>🔁 sdílení ${s.unit === "Kč" ? "Kč" : "b."}<input data-kv="share" value="${esc(s.values.share)}"></label></div>
-      <div class="three"><label>➕ follow ${s.unit === "Kč" ? "Kč" : "b."}<input data-kv="follow" value="${esc(s.values.follow)}"></label><label>Cíl (${s.unit === "Kč" ? "Kč" : "bodů"})<input data-kt value="${esc(P.spec.kasa?.target || 0)}"></label><label>Odměna / slib<input data-kr value="${esc(s.reward || "")}"></label></div>` : ""}
+    ${s.type === "kpledge" ? `<div class="three"><label>❤️ lajk ${s.unit === "Kč" ? "Kč" : s.unit === "🧵" ? "🧵" : "b."}<input data-kv="like" value="${esc(s.values.like)}"></label><label>💬 komentář ${s.unit === "Kč" ? "Kč" : s.unit === "🧵" ? "🧵" : "b."}<input data-kv="com" value="${esc(s.values.com)}"></label><label>🔁 sdílení ${s.unit === "Kč" ? "Kč" : s.unit === "🧵" ? "🧵" : "b."}<input data-kv="share" value="${esc(s.values.share)}"></label></div>
+      <div class="three"><label>➕ follow ${s.unit === "Kč" ? "Kč" : s.unit === "🧵" ? "🧵" : "b."}<input data-kv="follow" value="${esc(s.values.follow)}"></label><label>Cíl (${s.unit === "Kč" ? "Kč" : "bodů"})<input data-kt value="${esc(P.spec.kasa?.target || 0)}"></label><label>Odměna / slib<input data-kr value="${esc(s.reward || "")}"></label></div>` : ""}
     ${s.type === "kchoice" ? `<div class="three"><label>A emoji<input data-kc="a.emoji" value="${esc(s.a.emoji)}"></label><label style="grid-column:span 2">A text<input data-kc="a.text" value="${esc(s.a.text)}"></label></div>
       <div class="three"><label>B emoji<input data-kc="b.emoji" value="${esc(s.b.emoji)}"></label><label style="grid-column:span 2">B text<input data-kc="b.text" value="${esc(s.b.text)}"></label></div>
       <button class="alt" data-next>➡️ Další díl (spočítat kasu a hlasy)</button>` : ""}
@@ -281,7 +281,7 @@ function draw() {
     el.querySelector("[data-kw]")?.addEventListener("change", (e) => { P.spec.keyword = e.target.value.trim().toUpperCase().replace(/[^A-ZÁ-Ž0-9]/g, "") || "KLUB"; applyKw(list[i]); });
     el.querySelectorAll("[data-kv]").forEach((inp) => inp.oninput = () => {
       list[i].values[inp.dataset.kv] = Number(inp.value.replace(/\D/g, "")) || 0; P.spec.kasa.values = list[i].values;
-      const u = list[i].unit === "Kč" ? "korun" : "bodů", V = list[i].values;
+      const u = list[i].unit === "Kč" ? "korun" : list[i].unit === "🧵" ? "tkaniček" : "bodů", V = list[i].values;
       list[i].say = `Lajk je ${V.like} ${u}, komentář ${V.com}, sdílení ${V.share} a follow ${V.follow}. ${String(list[i].reward || "").replace(/\*/g, "")}`;
       save(); refresh();
     });
@@ -927,35 +927,39 @@ function tallyAB(raw) {
 function nextSummary() {
   const k = P.spec.kasa, v = k.values, num = (id) => Number(($(id).value || "0").replace(/\D/g, "")) || 0;
   const add = num("#neLike") * v.like + num("#neCom") * v.com + num("#neShare") * v.share + num("#neFollow") * v.follow;
-  const total = (k.kasa || 0) + add, A = num("#neA"), B = num("#neB"), win = A === B ? null : A > B ? k.choice.a : k.choice.b, u = k.unit === "Kč" ? "Kč" : "bodů";
+  const own = ($("#neOwn")?.value || "").trim(), A = num("#neA"), B = num("#neB"), u = k.unit === "Kč" ? "Kč" : k.unit === "🧵" ? "🧵" : "bodů";
+  const win = own ? { emoji: "💡", text: own } : A === B ? null : A > B ? k.choice.a : k.choice.b;
+  // the chosen option is bought with the kitty (tkaničky) — the rest carries over
+  const spent = win?.cost && win.cost <= (k.kasa || 0) + add ? win.cost : 0, total = (k.kasa || 0) + add - spent;
   $("#neSum").innerHTML = `Přibude <b>${add.toLocaleString("cs-CZ")} ${u}</b> → celkem <b>${total.toLocaleString("cs-CZ")}${k.target ? " / " + k.target.toLocaleString("cs-CZ") : ""} ${u}</b>${k.target && total >= k.target ? " 🎉 <b>Cíl splněn — teď musíte odměnu opravdu dodat!</b>" : ""}.<br>` +
-    (win ? `Vyhrává <b>${A > B ? "A" : "B"}: ${esc(win.emoji)} ${esc(win.text)}</b> (${A} : ${B}).` : `Hlasy jsou nerozhodně (${A} : ${B}) — rozhodni sám, uprav čísla.`);
+    (spent ? `Za vítěze utratíme <b>${spent.toLocaleString("cs-CZ")} ${u}</b>. ` : "") + (own ? `Vyhrává <b>vlastní nápad z komentů: 💡 ${esc(own)}</b>.` : win ? `Vyhrává <b>${A > B ? "A" : "B"}: ${esc(win.emoji)} ${esc(win.text)}</b> (${A} : ${B}).` : `Hlasy jsou nerozhodně (${A} : ${B}) — rozhodni sám, uprav čísla.`);
   return { total, win, A, B };
 }
 function openNextEpisode() {
   for (const id of ["#neLike", "#neCom", "#neShare", "#neFollow", "#neA", "#neB"]) $(id).value = "0";
-  $("#neComments").value = ""; $("#neReal").value = ""; nextSummary(); $("#nextEp").showModal();
+  $("#neComments").value = ""; $("#neReal").value = ""; $("#neOwn").value = ""; $("#neRec").value = ""; nextSummary(); $("#nextEp").showModal();
 }
-for (const id of ["#neLike", "#neCom", "#neShare", "#neFollow", "#neA", "#neB"]) $(id).oninput = nextSummary;
+for (const id of ["#neLike", "#neCom", "#neShare", "#neFollow", "#neA", "#neB", "#neOwn"]) $(id).oninput = nextSummary;
 $("#neComments").oninput = () => { const t = tallyAB($("#neComments").value); $("#neA").value = t.a; $("#neB").value = t.b; nextSummary(); };
 $("#neCancel").onclick = () => $("#nextEp").close();
 $("#neGo").onclick = () => busy($("#neGo"), async () => {
   const { total, win } = nextSummary(); if (!win) throw new Error("Nerozhodně — uprav hlasy A/B");
   const k = P.spec.kasa, ep = (k.episode || 1) + 1, real = $("#neReal").value.trim();
-  const opts = { kind: "reel", template: "kasa", mode: k.mode, series: k.series, premise: k.premise, name: k.name, mystery: k.mystery, shipCode: P?.spec?.shipCode, hero: P?.spec?.hero, episode: ep, prev: win.text, kasa: total, values: k.values, target: k.target, reward: k.reward, unit: k.unit };
+  const recruits = $("#neRec").value.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => { const m = l.match(/^@?([\w.áčďéěíňóřšťúůýž]{2,30})\s*[:\-–]\s*(.*)$/i); return m ? parseFan(m[1], m[2], CAT) : parseFan(l.split(/\s/)[0].replace(/^@/, ""), "", CAT); });
+  const opts = { kind: "reel", template: "kasa", mode: k.mode, series: k.series, premise: k.premise, name: k.name, mystery: k.mystery, shipCode: P?.spec?.shipCode, hero: P?.spec?.hero, episode: ep, prev: win.text, kasa: total, recruits, values: k.values, target: k.target, reward: k.reward, unit: k.unit };
   if (hasAI() && (real || k.mode === "pribeh")) {
     toast("AI píše pokračování příběhu…");
     try {
       const story = P.spec.scenes.map((x) => [x.text, x.sub].filter(Boolean).join(" — ").replace(/\*/g, "")).join(" / ");
       const fiction = `Píšeš ${ep}. díl SMYŠLENÉ vtipné kreslené série na Instagram pro Offside Store (ručně pletené náramky z hokejových tkaniček v barvách klubů). Hlavní postava je maskot Offík (husky v černé mikině Offside). Premisa série: ${k.premise || ""} Je to fikce, kasa je jen v příběhu. Příběh se VŽDY točí kolem náramků (ztracený/šťastný/vsazený/upletený náramek…).
-Minulý díl: ${story}. Diváci vybrali: „${win.text}“. V týmové kase je ${total} Kč.${real ? ` Nápad na děj od autora: ${real}` : ""}
+Minulý díl: ${story}. Diváci vybrali: „${win.text}“. V týmové kase je ${total} ${k.unit === "🧵" ? "tkaniček (příběhová měna)" : "Kč"}.${recruits.length ? ` Do týmu se z komentů přidali: ${recruits.map((f) => f.name).join(", ")} — aspoň jednoho z nich zmiň v ději jménem.` : ""}${real ? ` Nápad na děj od autora: ${real}` : ""}
 Cíl: video musí mít obrovský dosah — lidi ho musí dokoukat a komentovat. Napiš PŘESNĚ 5 rychlých scén s opravdovým dějem, co se stalo, když se šlo do „${win.text}“:
 1) okamžitý důsledek volby (vtipný), 2) komplikace, 3) eskalace (ještě horší / absurdnější), 4) nečekaný zvrat, 5) CLIFFHANGER — skonči v nejnapínavějším bodě, ať lidi musí hlasovat.
 Hlavní hrdina příběhu je NÁRAMEK (${P.spec.hero?.code || "náramek"}) — v každé scéně musí hrát roli (ztratí se, září, rozhodne zápas, někdo ho chce…). Postavy mluví: "sub" je replika ve tvaru „Jméno: věta“ nebo krátký komentář. Hokejový svět, fanoušci, zápasy, bez vulgarit, žádná skutečná jména hráčů ani skutečné kluby (ať se najde fanoušek každého týmu).
 Ke každé scéně vyber prostředí scene z: zimak, led, satna, tribuna, zapas, dilna; props = 1–2 emoji. Volitelně "fans":true (fanoušci) nebo "cast":true (hráč/brankář).
 A novou volbu A/B na příště (2 vtipné, napínavé, hokejové možnosti — obě musí lákat k napsání komentáře).
 Celým dílem musí viset jedna nezodpovězená otázka (otevřená smyčka), kterou divák chce rozluštit — napiš ji do "mystery" (začni ❓, max 4 slova, např. „❓ KDO TO UDĚLAL?“). Odpověď na ni v tomhle díle NEPROZRAZUJ.
-Vrať JSON {"beats":[{"scene":"led","props":"…","fans":false,"cast":false,"text":"MAX 4 SLOVA VELKÝMI, jedno *klíčové* slovo","sub":"replika, max 7 slov","say":"vypravěč, max 11 slov, úderně"}],"goal":"","mystery":"❓ …","choice":{"text":"OTÁZKA? (max 3 slova)","a":{"emoji":"…","text":"max 3 slova"},"b":{"emoji":"…","text":"max 3 slova"}}}`;
+Vrať JSON {"beats":[{"scene":"led","props":"…","fans":false,"cast":false,"text":"MAX 4 SLOVA VELKÝMI, jedno *klíčové* slovo","sub":"replika, max 7 slov","say":"vypravěč mluví hovorově jako kamarád, co to vypráví u piva (Hele…, No a teď pozor…), max 12 slov"}],"goal":"","mystery":"❓ …","choice":{"text":"OTÁZKA? (max 3 slova)","a":{"emoji":"…","text":"max 3 slova"},"b":{"emoji":"…","text":"max 3 slova"}}}`;
       const j = k.mode === "pribeh" ? await ai(fiction, { json: true, temperature: 1 }) : await ai(`Píšeš ${ep}. díl série „Stavíme Offside spolu“ na Instagram — skutečný příběh e-shopu Offside Store (ručně pletené náramky z hokejových tkaniček v barvách klubů).
 ${k.mode === "dar" ? "Je to SKUTEČNÁ sbírka." : `Sledující sbírají body interakcemi (${k.reward || ""}).`} NIC SI NEVYMÝŠLEJ — piš jen o tom, co se reálně stalo (níž). Žádná vymyšlená čísla ani události.
 Minulý díl: ${story}. Sledující vybrali: „${win.text}“. Stav: ${total}${k.target ? " z " + k.target : ""} ${k.unit === "Kč" ? "Kč" : "bodů"}.
