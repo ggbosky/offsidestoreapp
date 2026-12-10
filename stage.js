@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796838641581";
-import { playerSVG, clueIcon } from "./player.js?v=1796838641581";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1796838641581";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796886619301";
+import { playerSVG, clueIcon } from "./player.js?v=1796886619301";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1796886619301";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -184,6 +184,22 @@ const SCENES = {
         const c = back((lt - 0.9) / 0.3); sub.style.opacity = clamp((lt - 0.9) / 0.08); sub.style.transform = `scale(${0.7 + 0.3 * c})`;
       } };
   },
+  kpromoAll(s) {
+    const its = (CAT || []).filter((c) => c.type === "naramek").slice(0, 12);
+    const el = h(`<div class="fill">${sceneryHTML("dilna")}<div class="abs" style="left:0;right:0;top:0;bottom:0;background:linear-gradient(rgba(10,10,14,.62),rgba(10,10,14,.62))"></div>
+      <div class="abs it t ksh" style="left:70px;top:320px;text-align:center">${accent(s.text)}</div>
+      <div class="abs qgrid" style="left:110px;width:860px;top:540px">${its.map((c) => `<div class="qph" style="background-image:url('${c.image}')"><span>${esc(c.code)}</span></div>`).join("")}</div>
+      <div class="abs kpr" style="left:0;right:0;top:1230px;text-align:center"><span class="chip">Všechny kluby · i vlastní nápis</span></div>
+      <div class="abs kcode" style="left:100px;right:100px;top:1330px;text-align:center"><div class="kbub" style="font-size:40px">${esc(s.sub || "")}</div></div></div>`);
+    const P = [...el.querySelectorAll(".qph")], pr = el.querySelector(".kpr"), code = el.querySelector(".kcode"), g = el.querySelector(".qgrid");
+    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 200, 120); g.style.top = Math.max(520, t.offsetTop + t.offsetHeight + 40) + "px";
+        pr.style.top = g.offsetTop + g.offsetHeight + 34 + "px"; code.style.top = pr.offsetTop + 100 + "px"; },
+      draw(lt) {
+        P.forEach((p, i) => { const b = back((lt - 0.1 - i * 0.04) / 0.3); p.style.opacity = clamp((lt - 0.1 - i * 0.04) / 0.08); p.style.transform = `scale(${0.5 + 0.5 * b})`; });
+        pr.style.opacity = clamp((lt - 0.7) / 0.15);
+        const c = back((lt - 0.95) / 0.3); code.style.opacity = clamp((lt - 0.95) / 0.08); code.style.transform = `scale(${0.7 + 0.3 * c})`;
+      } };
+  },
   qshop(s) {
     const its = (s.items || []).map((id) => (CAT || []).find((c) => c.id === id)).filter(Boolean);
     const el = h(`<div class="fill"><div class="qbg" style="background:radial-gradient(90% 60% at 50% 42%,#2b1d52 0%,#120c26 55%,#050309 100%)"></div>
@@ -283,6 +299,8 @@ const SCENES = {
   },
   // reward card: a custom bracelet weaves itself letter by letter + discount code by DM + configurator
   kpromo(s) {
+    // stories: never one club — the end card shows the whole range (every fan base) + custom text in the configurator
+    if (s.all || SPEC?.kasa?.mode === "pribeh") return SCENES.kpromoAll(s);
     // sales card: REAL product photo of the story's bracelet (catalog), price, free shipping for a comment, configurator
     const item = (CAT || []).find((c) => c.id === s.item) || (CAT || []).find((c) => c.type === "naramek" && c.code === s.code);
     const conf = (CAT || []).find((c) => /zakladni-konfiguracni-naramek/.test(c.image || ""));

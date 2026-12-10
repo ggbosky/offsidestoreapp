@@ -1,11 +1,11 @@
-import { playerSVG } from "./player.js?v=1796838641581";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796838641581";
-import { ai, hasAI } from "./ai.js?v=1796838641581";
-import * as OSGemini from "./gemini.js?v=1796838641581";
+import { playerSVG } from "./player.js?v=1796886619301";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796886619301";
+import { ai, hasAI } from "./ai.js?v=1796886619301";
+import * as OSGemini from "./gemini.js?v=1796886619301";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796838641581";
-import { paintIcons } from "./icons.js?v=1796838641581";
-import { tryonSelect } from "./tryon.js?v=1796838641581";
+import { initTools, refreshTools } from "./tools.js?v=1796886619301";
+import { paintIcons } from "./icons.js?v=1796886619301";
+import { tryonSelect } from "./tryon.js?v=1796886619301";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -62,6 +62,19 @@ const goTab = (t) => document.querySelector(`nav [data-tab="${t}"]`).click();
 
 // quizzes made before the "never reveal" rule: drop the spoken answer, the 50:50 and the lock-in
 async function migrateQuiz() {
+  // stories made before the "no single club" rule: club bracelets → custom-text ones, end card shows all clubs
+  if (P?.template === "kasa" && P.spec?.kasa?.mode === "pribeh") {
+    const clubs = new Set(CAT.filter((c) => c.type === "naramek").map((c) => c.code)), nick = (t) => String(t || "OFF").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").slice(0, 8);
+    let ch = false;
+    if (P.spec.hero?.item || clubs.has(P.spec.hero?.code)) { P.spec.hero = { code: "HCOFF", color: "#E30613" }; ch = true; }
+    for (const x of P.spec.scenes) {
+      if (x.bracelet && clubs.has(x.bracelet.code)) { x.bracelet = { code: "HCOFF", color: x.bracelet.color || "#E30613" }; ch = true; }
+      if (x.type === "kcand" && x.club && clubs.has(x.club.code)) { x.club = { code: nick(x.text), color: x.club.color }; ch = true; }
+      if (x.type === "kpromo" && !x.all) { Object.assign(x, { all: true, item: null, text: "TVŮJ KLUB. TVŮJ *NÁPIS*. 👇", say: "Náramek tvého klubu, nebo s vlastním nápisem. Za komentář ti pošlu kód na dopravu zdarma." }); ch = true; }
+    }
+    if (ch) { P = await api("/api/projects/" + P.id, { method: "PUT", body: { spec: P.spec } }); toast("Příběh upraven: žádný konkrétní klub, na konci všechny kluby"); }
+    return;
+  }
   if (P?.template !== "kviz-naramek") return;
   let ch = false;
   for (const q of P.spec.scenes) if (q.type === "qask" && (!q.open || /Správně je|padesát/.test(q.say || ""))) {
@@ -114,20 +127,20 @@ const ODN_IDEAS = ["zimák za 1 Kč", "rolba za 1 Kč", "týmový autobus za 1 K
   "dílna na náramky v garáži", "tým čtyřletých prcků", "stánek s náramky u zimáku", "hokejová rádio stanice z kůlny", "maskot klubu ušitý z ponožek", "střídačka z gauče",
   "hokejová akademie pro důchodce", "výsledková tabule z krabic", "vlastní hokejový turnaj ve vesnici", "tréninkové centrum v kravíně", "hokejový tým zvířat z farmy"];
 async function aiOdNuly() {
-  const clubs = CAT.filter((c) => c.type === "naramek"), club = clubs[Math.floor(Math.random() * clubs.length)] || { code: "OFF", color: "#E30613" };
+  const club = { code: "HCOFF", color: "#E30613", short: "vlastní nápis" }; // never one club — story bracelet is a custom-text one
   const start = ODN_IDEAS[Math.floor(Math.random() * ODN_IDEAS.length)];
-  const hero = { code: club.code, color: club.color, item: club.id };
+  const hero = { code: club.code, color: club.color };
   toast("AI vymýšlí nový příběh…");
   try {
     const j = await ai(`Vymysli 1. díl NOVÉ smyšlené vtipné kreslené série na Instagram/TikTok pro Offside Store (ručně pletené náramky z hokejových tkaniček v barvách klubů).
 Hlavní postava: maskot Offík (husky v černé mikině). Styl: „STAVÍME OD NULY“ — Offík začíná s ničím a buduje to s fanoušky. Začátek: ${start}. Peníze na to vydělává prodejem náramků.
 Video musí mít obrovský dosah: háček v první vteřině (absurdní, vtipný), lidi ho musí dokoukat a komentovat. Žádná skutečná jména hráčů, bez vulgarit, česky, tykání.
-Hrdina příběhu je NÁRAMEK ${club.code} (${club.short || ""}) — musí hrát roli.
+Hrdina příběhu je NÁRAMEK s vlastním nápisem HCOFF (týmový náramek) — musí hrát roli. NEZMIŇUJ žádný skutečný klub, ať se do příběhu najde fanoušek jakéhokoli týmu.
 Napiš: hook (úvodní scéna) a PŘESNĚ 5 scén: 1) první průšvih, 2) absurdní postava v týmu, 3) ještě horší katastrofa, 4) PLÁN: NÁRAMKY (prodej náramků zachrání situaci), 5) CLIFFHANGER v nejnapínavějším bodě. A volbu A/B, jak to má pokračovat (obě možnosti vtipné, lákavé k napsání komentáře).
 Ke každé scéně prostředí "scene" z: zimak, led, satna, tribuna, zapas, dilna; "props" = 1–2 emoji; volitelně "cast":true (postava hráče) nebo "fans":true.
 Vrať JSON {"name":"název série, max 4 slova","hook":{"scene":"…","props":"…","text":"MAX 4 SLOVA VELKÝMI, jedno *klíčové* slovo","sub":"pointa, max 6 slov","say":"vypravěč, max 11 slov"},"beats":[{"scene":"…","props":"…","cast":false,"fans":false,"text":"MAX 4 SLOVA VELKÝMI, jedno *klíčové*","sub":"replika nebo pointa, max 7 slov","say":"max 11 slov"}],"choice":{"text":"OTÁZKA? max 3 slova","a":{"emoji":"…","text":"max 3 slova"},"b":{"emoji":"…","text":"max 3 slova"}}}`, { json: true, temperature: 1 });
     const SC = ["zimak", "led", "satna", "tribuna", "zapas", "dilna"], beat = (x) => ({ scene: SC.includes(x.scene) ? x.scene : "led", props: x.props, text: x.text, sub: x.sub, say: x.say || x.sub,
-      ...(x.fans ? { fans: [["#E30613", "#ffffff"], [club.color, "#ffffff"]] } : {}), ...(x.cast && !x.fans ? { cast: { jersey: "#14141a", trim: "#E30613", num: String(1 + Math.floor(Math.random() * 98)) } } : {}) });
+      ...(x.fans ? { fans: [["#E30613", "#ffffff"], ["#1F4FBF", "#ffffff"]] } : {}), ...(x.cast && !x.fans ? { cast: { jersey: "#14141a", trim: "#E30613", num: String(1 + Math.floor(Math.random() * 98)) } } : {}) });
     if (!Array.isArray(j.beats) || j.beats.length < 3 || !j.hook?.text || !j.choice?.a) throw new Error("neúplná odpověď");
     return { hero, hookK: beat(j.hook), beats: j.beats.slice(0, 5).map(beat), choice: j.choice, name: j.name || start, premise: `Offík začíná od nuly: ${start}. Staví to s fanoušky a peníze vydělává prodejem náramků.` };
   } catch (e) { toast("AI: " + e.message + " — použiju náhodný příběh z knihovny"); return {}; }
@@ -919,7 +932,7 @@ $("#neGo").onclick = () => busy($("#neGo"), async () => {
 Minulý díl: ${story}. Diváci vybrali: „${win.text}“. V týmové kase je ${total} Kč.${real ? ` Nápad na děj od autora: ${real}` : ""}
 Cíl: video musí mít obrovský dosah — lidi ho musí dokoukat a komentovat. Napiš PŘESNĚ 5 rychlých scén s opravdovým dějem, co se stalo, když se šlo do „${win.text}“:
 1) okamžitý důsledek volby (vtipný), 2) komplikace, 3) eskalace (ještě horší / absurdnější), 4) nečekaný zvrat, 5) CLIFFHANGER — skonči v nejnapínavějším bodě, ať lidi musí hlasovat.
-Hlavní hrdina příběhu je NÁRAMEK (${P.spec.hero?.code || "náramek"}) — v každé scéně musí hrát roli (ztratí se, září, rozhodne zápas, někdo ho chce…). Postavy mluví: "sub" je replika ve tvaru „Jméno: věta“ nebo krátký komentář. Hokejový svět, fanoušci, zápasy, bez vulgarit, žádná skutečná jména hráčů.
+Hlavní hrdina příběhu je NÁRAMEK (${P.spec.hero?.code || "náramek"}) — v každé scéně musí hrát roli (ztratí se, září, rozhodne zápas, někdo ho chce…). Postavy mluví: "sub" je replika ve tvaru „Jméno: věta“ nebo krátký komentář. Hokejový svět, fanoušci, zápasy, bez vulgarit, žádná skutečná jména hráčů ani skutečné kluby (ať se najde fanoušek každého týmu).
 Ke každé scéně vyber prostředí scene z: zimak, led, satna, tribuna, zapas, dilna; props = 1–2 emoji. Volitelně "fans":true (fanoušci) nebo "cast":true (hráč/brankář).
 A novou volbu A/B na příště (2 vtipné, napínavé, hokejové možnosti — obě musí lákat k napsání komentáře).
 Celým dílem musí viset jedna nezodpovězená otázka (otevřená smyčka), kterou divák chce rozluštit — napiš ji do "mystery" (začni ❓, max 4 slova, např. „❓ KDO TO UDĚLAL?“). Odpověď na ni v tomhle díle NEPROZRAZUJ.
