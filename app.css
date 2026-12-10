@@ -389,3 +389,5 @@ h3.slash::before { content: ""; width: 5px; height: 20px; background: var(--red)
 .toRes img { display: block; width: 100%; } .toRes figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; font-size: 13px; flex-wrap: wrap; }
 .toBtn { margin-top: 8px; width: 100%; }
 @media (max-width: 600px) { .toRow { grid-template-columns: 1fr; } }
+
+.growth { margin: 0 0 16px; padding: 14px 18px; } .growth summary { cursor: pointer; display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; } .growth ol { margin: 10px 0 0; padding-left: 20px; line-height: 1.55; }

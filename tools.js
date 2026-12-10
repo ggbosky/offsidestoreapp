@@ -1,11 +1,11 @@
 // "Nástroje" tab — the content team in a box:
 //   Reel builder · Carousel builder · Popisek & hashtagy · Bio & profil · Odpovědi na komentáře
 // Rule-based out of the box; with a Gemini key (Nastavení) every tool also has an ✨ AI button.
-import { buildSpec } from "./lib/templates.mjs?v=1796888187626";
-import { tryonTool } from "./tryon.js?v=1796888187626";
-import { caption } from "./lib/captions.mjs?v=1796888187626";
-import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796888187626";
-import { ai, hasAI } from "./ai.js?v=1796888187626";
+import { buildSpec, valkaCount } from "./lib/templates.mjs?v=1796929728940";
+import { tryonTool } from "./tryon.js?v=1796929728940";
+import { caption } from "./lib/captions.mjs?v=1796929728940";
+import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796929728940";
+import { ai, hasAI } from "./ai.js?v=1796929728940";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -256,6 +256,16 @@ function reply(name, text, ctx) {
       text: vote ? `${at}Hlas pro ${vote}${ch ? ` (${ch.text})` : ""} započítán ✅ Kód na dopravu zdarma ti letí do zpráv 📩` : `${at}Díky za koment 🙌 Kód na dopravu zdarma ti letí do zpráv 📩`,
       dm: `${hi} Díky za ${vote ? "hlas pro " + vote : "komentář"}! Slíbený kód na DOPRAVU ZDARMA: ${code} 🚚\nNáramek v barvách klubu i s vlastním nápisem si poskládáš tady: ${conf}\nKód zadáš v košíku. Prosím, nepřeposílej ho dál 🙏🏒` };
   }
+  if (ctx?.template === "valka") {
+    // fan war: confirm the point publicly (that is the fun), push for a tag (+2 = shares)
+    const v = valkaCount(`${(name || "fan").replace(/^@/, "")}: ${text}`, X.cat()), code = Object.keys(v.pts)[0];
+    const club = code && (X.cat().find((c) => c.code === code)?.short || code);
+    return { tags: [code ? `⚔️ +${v.pts[code]} ${club}` : "⚔️ bez klubu"], text: code ? `${at}+${v.pts[code]} pro ${club}! 🔥 Označ dalšího fanouška ${club} a máte +2 navíc 👥` : `${at}Za koho kopeš? Napiš klub a připiš mu bod ⚔️`, dm: null };
+  }
+  if (ctx?.template === "uhodni-hrace" && ctx.spec?.reveal === "zitra") {
+    // the answer is revealed tomorrow — never confirm or deny in public
+    return { tags: ["🤐 odpověď zítra"], text: `${at}Zapsáno 📝 Jestli sedí, uvidíš zítra 🤐 Označ kámoše, ať to zkusí taky 👀`, dm: null };
+  }
   if (ctx?.template === "tribuna") {
     // every comment = a seat in the next episode; the shipping code (if set) as a thank-you by DM
     const conf = X.cat().find((c) => c.type === "konfigurator" && /naramek/.test(c.id))?.url || SHOP;
@@ -363,7 +373,7 @@ async function commentTool() {
     const ctx = await ctxProj(), cs = parseComments(CM.raw);
     if (!cs.length) throw new Error("Vlož komentáře");
     // story episode: every comment = free-shipping code by DM — fixed rule, no AI guessing
-    if ((ctx?.template === "kasa" && ctx.spec?.kasa?.mode === "pribeh") || ctx?.template === "kviz-naramek" || ctx?.template === "tribuna") { CM.out = cs.map((c) => { const r = reply(c.name, c.text, ctx); return { ...c, reply: r.text, dm: r.dm, tags: r.tags }; }); drawOut(); return; }
+    if ((ctx?.template === "kasa" && ctx.spec?.kasa?.mode === "pribeh") || ctx?.template === "kviz-naramek" || ctx?.template === "tribuna" || ctx?.template === "valka" || (ctx?.template === "uhodni-hrace" && ctx.spec?.reveal === "zitra")) { CM.out = cs.map((c) => { const r = reply(c.name, c.text, ctx); return { ...c, reply: r.text, dm: r.dm, tags: r.tags }; }); drawOut(); return; }
     const clubs = X.cat().filter((c) => c.type === "naramek").map((c) => `${c.short} (${c.code}): ${c.url || SHOP}`).join("; ");
     const j = await ai(`Odpověz na komentáře pod naším Instagram příspěvkem${ctx ? ` „${ctx.title}“` : ""}.${ctx?.spec?.player ? ` Je to kvíz, správná odpověď: ${ctx.spec.player.name} (neprozrazuj ji tomu, kdo netrefil).` : ""}
 Kluby v nabídce: ${clubs}. Konfigurátor vlastní zkratky: ${SHOP}.

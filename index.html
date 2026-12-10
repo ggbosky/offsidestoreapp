@@ -16,8 +16,8 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1796888187615">
-<link rel="stylesheet" href="viral.css?v=1796888187615">
+<link rel="stylesheet" href="app.css?v=1796929728928">
+<link rel="stylesheet" href="viral.css?v=1796929728928">
 </head>
 <body>
 <button id="sideOpen" class="sideOpen" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -37,7 +37,8 @@
       <button data-new-kind="reel"><i data-ic="reel"></i><span>Nový reel<small>video 9:16 s hlasem</small></span></button>
       <button data-new-kind="carousel"><i data-ic="carousel"></i><span>Carousel<small>více slidů, swipe</small></span></button>
       <button data-new-kind="story"><i data-ic="story"></i><span>Stories<small>anketa, kvíz, slevový kód</small></span></button>
-      <button data-new-kind="reel" data-new-t="uhodni-hrace"><i data-ic="goat"></i><span>Uhodni hráče<small>kvíz s nápovědami</small></span></button>
+      <button data-new-kind="reel" data-new-t="uhodni-hrace"><i data-ic="goat"></i><span>Uhodni hráče 🔥<small>hlavní formát · každý den</small></span></button>
+      <button data-new-kind="reel" data-new-t="valka"><i data-ic="trophy"></i><span>Válka klubů ⚔️<small>fanoušci soutěží v komentech</small></span></button>
       <button data-new-kind="reel" data-new-t="kasa"><i data-ic="mascot"></i><span>Příběh s Offíkem<small>kreslená série, volba A/B</small></span></button>
       <button data-new-kind="reel" data-new-t="tribuna"><i data-ic="users"></i><span>Tribuna fanoušků<small>každý komentující ve videu</small></span></button>
       <button data-new-kind="reel" data-new-t="kviz-naramek"><i data-ic="trophy"></i><span>Kvíz o slevu<small>3/3 v komentech = kód do zpráv</small></span></button>
@@ -86,6 +87,15 @@
       <p class="heroAi" id="heroAi"></p>
     </section>
 
+    <details class="card growth" open><summary><b>📈 Plán růstu</b> <span class="muted small">podle tvých čísel: Uhodni hráče 1 196 zhlédnutí, příběhy a kvíz o slevu 100–500, sdílení 0</span></summary>
+      <ol class="small">
+        <li><b>Každý den v 17:00 Uhodni hráče</b> (odpověď zítra). Druhý den připni komentář s odpovědí (studio ho připraví u popisku).</li>
+        <li><b>Ob den Válka klubů</b>: zkopíruj komentáře, studio spočítá body a udělá nové pořadí. Fanoušci si to sami rozšíří.</li>
+        <li><b>Do hodiny odpověz na každý komentář</b> (Nástroje → Odpovědi). Hlavně v první hodině rozhoduje, komu Instagram video pustí dál.</li>
+        <li><b>Zkušební reel</b> (Trial reel při zveřejnění): stejné video se 2 různými začátky → nech to s víc zhlédnutími.</li>
+        <li><b>Stejné video i na TikTok</b>, bez vodoznaku, ve stejný čas.</li>
+        <li>Příběhy, kvíz o slevu a promo jen občas (1× týdně). Prodej dělá odkaz v profilu, ne každé video.</li>
+      </ol></details>
     <div class="fmts" id="dFormats"></div>
 
     <section class="card statCard">
@@ -144,7 +154,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796888187615"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1796929728929"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -199,6 +209,7 @@
       <p class="muted small" id="capMore"></p>
       <label class="small muted">První komentář pod příspěvek (napiš ho hned po zveřejnění — rozjede diskuzi)
         <textarea id="capComment" rows="2"></textarea></label>
+      <div id="capAnsRow" hidden><label class="small">🤐 Zítra připni tenhle komentář s odpovědí (a pak vytvoř dalšího hráče)<textarea id="capAns" rows="2" readonly></textarea></label></div>
       <label class="small muted">Alternativní text (Instagram → Upřesnit nastavení → Alt text; pomáhá i vyhledávání)
         <textarea id="capAlt" rows="2"></textarea></label>
       <div class="row">
@@ -308,6 +319,15 @@
     <div class="three"><label class="small">Míst v 1. řadě <input id="pickSeats" value="100" inputmode="numeric"></label><label class="small">Už obsazeno <input id="pickTaken" value="0" inputmode="numeric"></label><label class="small">Den / díl <input id="pickDay" value="1" inputmode="numeric"></label></div>
     <p class="muted small">Barvy pozná z textu (červená, modrá, zelená… i podle názvu klubu), nápis z uvozovek, VELKÝCH PÍSMEN nebo po slově „nápis“. Obsazená místa a den se počítají samy.</p>
   </div>
+  <div id="pickGuessRow" hidden>
+    <label class="small">Odpověď <select id="pickReveal"><option value="zitra">🤐 Až zítra v připnutém komentáři (víc komentářů — doporučeno)</option><option value="video">👀 Ukázat na konci videa</option></select></label>
+  </div>
+  <div id="pickValkaRow" hidden>
+    <label class="small">Komentáře z minulého dílu (zkopíruj z Instagramu, každý na řádek <code>jméno: text</code>) — studio samo pozná klub a spočítá body. Prázdné = start války.
+      <textarea id="pickVCom" rows="6" placeholder="petr_hokej: Kometa jasně! @brácha&#10;anna.k: Sparta 🔥&#10;kuba99: ZLÍN"></textarea></label>
+    <div class="two2"><label class="small">Den války <input id="pickVDay" value="1" inputmode="numeric"></label><label class="small" style="align-self:end"><input type="checkbox" id="pickVNew"> Nová válka (vynulovat body)</label></div>
+    <p id="pickVSum" class="muted small">Komentář s klubem = +1 bod, každé označení (@) = +2 (max 3). Jeden hlas na člověka a klub.</p>
+  </div>
   <div id="pickQuizRow" hidden>
     <div class="three"><label class="small">Sleva pro 3/3 (%) <input id="pickQPct" value="20" inputmode="numeric"></label><label class="small" style="grid-column:span 2">Slevový kód pro 3/3 (jen do zpráv) <input id="pickQCode" placeholder="KVIZ20"></label></div>
     <label class="small">Kód na dopravu zdarma pro ostatní (nepovinné, jako útěcha) <input id="pickShipQ" placeholder="např. DOPRAVA0"></label>
@@ -327,8 +347,8 @@
   <div class="cmdFoot"><span><kbd>↑</kbd><kbd>↓</kbd> vybrat</span><span><kbd>↵</kbd> otevřít</span><span><kbd>Esc</kbd> zavřít</span></div>
 </div></div>
 <div id="toast"></div>
-<script src="viral.js?v=1796888187615"></script>
-<script type="module" src="local/local-api.js?v=1796888187615"></script>
-<script type="module" src="app.js?v=1796888187615"></script>
+<script src="viral.js?v=1796929728928"></script>
+<script type="module" src="local/local-api.js?v=1796929728928"></script>
+<script type="module" src="app.js?v=1796929728928"></script>
 </body>
 </html>

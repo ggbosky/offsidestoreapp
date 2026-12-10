@@ -1,12 +1,12 @@
-import { playerSVG } from "./player.js?v=1796888187626";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796888187626";
-import { parseFan } from "./lib/templates.mjs?v=1796888187626";
-import { ai, hasAI } from "./ai.js?v=1796888187626";
-import * as OSGemini from "./gemini.js?v=1796888187626";
+import { playerSVG } from "./player.js?v=1796929728940";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796929728940";
+import { parseFan, valkaCount } from "./lib/templates.mjs?v=1796929728940";
+import { ai, hasAI } from "./ai.js?v=1796929728940";
+import * as OSGemini from "./gemini.js?v=1796929728940";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796888187626";
-import { paintIcons } from "./icons.js?v=1796888187626";
-import { tryonSelect } from "./tryon.js?v=1796888187626";
+import { initTools, refreshTools } from "./tools.js?v=1796929728940";
+import { paintIcons } from "./icons.js?v=1796929728940";
+import { tryonSelect } from "./tryon.js?v=1796929728940";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -27,7 +27,7 @@ const frame = $("#frame");
 const post = (m) => frame.contentWindow.postMessage(m, "*");
 const TYPE = { hook: "Háček", product: "Produkt", fact: "Fakt", quiz: "Kvíz", letters: "Písmena", poll: "Anketa", code: "Slevový kód", cta: "Výzva",
   cover: "Obálka", grid: "Mřížka", promo: "Promo", comment: "Komentáře",
-  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Náramek + doprava zdarma", qshop: "Sleva na všechny kluby", tseats: "Tribuna", tstar: "Náramek dne", tcta: "Výzva: chceš tu sedět?", qintro: "Úvod kvízu", qask: "Otázka", qend: "Tvoje odpovědi", kcand: "Kandidát",
+  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Náramek + doprava zdarma", qshop: "Sleva na všechny kluby", tseats: "Tribuna", tstar: "Náramek dne", tcta: "Výzva: chceš tu sedět?", vhook: "Válka: úvod", vboard: "Pořadí klubů", vrules: "Jak bodovat", vcta: "Výzva: napiš klub", gshare: "Označ kámoše", qintro: "Úvod kvízu", qask: "Otázka", qend: "Tvoje odpovědi", kcand: "Kandidát",
   spoll: "Anketa", squiz: "Kvíz", sreveal: "Odpověď", sask: "Otázky", sslider: "Posuvník", snew: "Novinka", spromo: "Akce", sannounce: "Oznámení", snewpost: "Nové video", scode: "Slevový kód",
   ghook: "Úvod", gclue: "Nápověda", gcount: "Odpočet", greveal: "Odhalení", gcover: "Obálka" };
 let LIST = [], FILTER = "all";
@@ -102,6 +102,11 @@ function openPicker(kind, preset = {}) {
     $("#pickKasaRow").hidden = !(kind === "reel" && pick.template === "kasa");
     $("#pickQuizRow").hidden = !(kind === "reel" && pick.template === "kviz-naramek");
     $("#pickTribRow").hidden = !(kind === "reel" && pick.template === "tribuna");
+    $("#pickGuessRow").hidden = !(kind === "reel" && pick.template === "uhodni-hrace");
+    try { $("#pickReveal").value = localStorage.getItem("offside-reveal") || "zitra"; } catch {}
+    $("#pickValkaRow").hidden = !(kind === "reel" && pick.template === "valka");
+    if (kind === "reel" && pick.template === "valka") { $("#pickClubs").hidden = true; $("#pickClubs").previousElementSibling.hidden = true;
+      try { const V = JSON.parse(localStorage.getItem("offside-valka") || "{}"); $("#pickVDay").value = V.day ? V.day + 1 : 1; } catch {} }
     if (kind === "reel" && pick.template === "tribuna") { $("#pickClubs").hidden = true; $("#pickClubs").previousElementSibling.hidden = true;
       try { const T = JSON.parse(localStorage.getItem("offside-tribuna") || "{}"); if (T.taken != null) { $("#pickTaken").value = T.taken; $("#pickDay").value = (T.day || 0) + 1; $("#pickSeats").value = T.total || 100; } } catch {} }
     try { if (!$("#pickShipQ").value) $("#pickShipQ").value = localStorage.getItem("offside-ship-code") || ""; } catch {}
@@ -109,7 +114,7 @@ function openPicker(kind, preset = {}) {
     try { if (!$("#pickShip").value) $("#pickShip").value = localStorage.getItem("offside-ship-code") || ""; } catch {}
     if (kind === "reel" && pick.template === "kasa") { $("#pickClubs").hidden = true; $("#pickClubs").previousElementSibling.hidden = true; }
     $("#pickClubs").previousElementSibling.hidden = kind === "story" && ["otazky", "akce", "oznameni", "nove-video", "kod-udalost"].includes(pick.template);
-    $("#pickClubs").hidden = guess; $("#pickPlayers").hidden = !guess;
+    $("#pickClubs").hidden = guess || (kind === "reel" && ["valka", "tribuna", "kasa"].includes(pick.template)); $("#pickPlayers").hidden = !guess;
     $("#pickHint").textContent = guess ? "Hráč (bez výběru = náhodný, kterého jsi ještě nepoužil):" : "Kluby (nepovinné — jinak se vyberou náhodně):";
     $("#pickPlayers").innerHTML = [["", "🎲 Náhodný", "nepoužitý"], ...Object.entries(META.players).map(([k, v]) => [k, v.name, `#${v.num} · ${v.nation}${used.includes(k) ? " · použit" : ""}`]), ["custom", "✏️ Vlastní hráč", "vyplníš sám"]]
       .map(([k, n, d]) => `<button data-p="${k}" class="${pick.player === k ? "on" : ""} ${used.includes(k) ? "used" : ""}">${esc(n)}<small>${esc(d)}</small></button>`).join("");
@@ -160,6 +165,13 @@ $("#pickGo").onclick = () => busy($("#pickGo"), async () => {
   const extra = {};
   if (pick.kind === "reel" && pick.template === "kasa") { extra.mode = "pribeh"; extra.series = $("#pickSeries").value; extra.shipCode = $("#pickShip").value.trim(); try { localStorage.setItem("offside-ship-code", extra.shipCode); } catch {} }
   if (pick.kind === "reel" && pick.template === "kasa" && extra.series === "od-nuly" && hasAI()) Object.assign(extra, await aiOdNuly());
+  if (pick.kind === "reel" && pick.template === "uhodni-hrace") { extra.reveal = $("#pickReveal").value; try { localStorage.setItem("offside-reveal", extra.reveal); } catch {} }
+  if (pick.kind === "reel" && pick.template === "valka") {
+    let V = {}; try { V = JSON.parse(localStorage.getItem("offside-valka") || "{}"); } catch {}
+    const fresh = $("#pickVNew").checked, c = valkaCount($("#pickVCom").value, CAT);
+    if ($("#pickVCom").value.trim() && !c.votes) throw new Error("V komentářích jsem nenašel žádný klub — napiš řádky jako „jméno: Kometa“");
+    Object.assign(extra, { prev: fresh ? {} : V.scores || {}, add: c.pts, votes: c.votes, day: fresh ? 1 : Number(String($("#pickVDay").value).replace(/\D/g, "")) || 1 });
+  }
   if (pick.kind === "reel" && pick.template === "tribuna") {
     const num = (id, d) => Number(String($(id).value).replace(/\D/g, "")) || d;
     const lines = $("#pickFans").value.split(/\n+/).map((l) => l.trim()).filter(Boolean), seen = new Set();
@@ -187,6 +199,10 @@ Vrať JSON {"title":"...","sub":"..."}: title = úderný titulek VELKÝMI PÍSME
     } else extra.title = "DŮLEŽITÉ *OZNÁMENÍ*";
   }
   P = await createProject({ ...pick, word: $("#pickWord").value, ...extra }, $("#pickPlan").value);
+  if (pick.template === "valka" && P.spec?.valka) {
+    const V = P.spec.valka; try { localStorage.setItem("offside-valka", JSON.stringify({ day: V.day, scores: V.cur })); } catch {}
+    P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: `Válka klubů — den ${V.day}${V.votes ? ` (+${V.votes} hlasů)` : ""}` } });
+  }
   if (pick.template === "tribuna" && P.spec?.tribuna) {
     const T = P.spec.tribuna; try { localStorage.setItem("offside-tribuna", JSON.stringify({ taken: T.taken, day: T.episode, total: T.total })); } catch {}
     P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: `Tribuna fanoušků — den ${T.episode}${T.fans.length ? ` (+${T.fans.length})` : ""}` } });
@@ -431,7 +447,7 @@ function drawStickers() {
   $("#stickers").querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); toast("Zkopírováno — vlož do nálepky"); });
 }
 function drawCaption() {
-  $("#capText").value = P.caption.text; $("#capTags").value = P.caption.hashtags.join(" "); $("#capComment").value = P.caption.comment || ""; $("#capAlt").value = P.caption.alt || "";
+  $("#capText").value = P.caption.text; $("#capTags").value = P.caption.hashtags.join(" "); $("#capComment").value = P.caption.comment || ""; $("#capAlt").value = P.caption.alt || ""; $("#capAnsRow").hidden = !P.caption.answer; $("#capAns").value = P.caption.answer || "";
   const more = (P.caption.more || []).filter((t) => !P.caption.hashtags.includes(t));
   $("#capMore").innerHTML = (P.caption.hashtags.length > 5 ? `<span class="warn">Instagram bere max. 5 hashtagů. </span>` : "") + (more.length ? "Další: " + more.map((t) => `<button data-tag="${esc(t)}">${esc(t)}</button>`).join("") : "");
   $("#capMore").querySelectorAll("[data-tag]").forEach((b) => b.onclick = () => { const tags = P.caption.hashtags; if (tags.length >= 5) tags.pop(); tags.push(b.dataset.tag); save(); drawCaption(); });
@@ -571,13 +587,14 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const MOD = MAC ? "⌘" : "Ctrl";
 const plainT = (t) => String(t || "").replace(/\*/g, "");
 // colour + icon of a project (by kind / template)
-const LOOK = (p) => p.template === "tribuna" ? ["var(--c-story)", "users"] : p.template === "kasa" ? ["var(--c-kasa)", "mascot"] : p.template === "kviz-naramek" ? ["var(--c-quiz)", "trophy"] : p.template === "uhodni-hrace" || p.template === "kviz" ? ["var(--c-guess)", "goat"]
+const LOOK = (p) => p.template === "valka" ? ["var(--c-quiz)", "trophy"] : p.template === "tribuna" ? ["var(--c-story)", "users"] : p.template === "kasa" ? ["var(--c-kasa)", "mascot"] : p.template === "kviz-naramek" ? ["var(--c-quiz)", "trophy"] : p.template === "uhodni-hrace" || p.template === "kviz" ? ["var(--c-guess)", "goat"]
   : p.kind === "carousel" ? ["var(--c-car)", "carousel"] : p.kind === "story" ? ["var(--c-story)", "story"] : ["var(--c-reel)", "reel"];
 const FORMATS = [
+  { k: "guess", c: "var(--c-guess)", ic: "goat", t: "Uhodni hráče 🔥", d: "HLAVNÍ FORMÁT. Tvůj nejlepší reel (1 196 zhlédnutí). ~16 s, odpověď až zítra, na konci „označ kámoše“. Dávej každý den v 17:00." },
+  { k: "valka", c: "var(--c-quiz)", ic: "trophy", t: "Válka klubů ⚔️", d: "Fanoušci všech klubů soutěží v komentářích: koment = bod pro klub, označený kámoš +2. Pořadí v dalším dílu. Ob den." },
   { k: "reel", c: "var(--c-reel)", ic: "reel", t: "Reel", d: "Video 9:16 s českým hlasem, hudbou 128 BPM a titulky. Hotové MP4 pro IG i TikTok." },
   { k: "carousel", c: "var(--c-car)", ic: "carousel", t: "Carousel", d: "Víc slidů – kluby, kvíz, otázky. Carousely si lidi nejčastěji ukládají." },
   { k: "story", c: "var(--c-story)", ic: "story", t: "Stories", d: "Anketa, kvíz, slevový kód na svátek nebo oznámení novinky." },
-  { k: "guess", c: "var(--c-guess)", ic: "goat", t: "Uhodni hráče", d: "Kvíz s 5 nápovědami, odpočtem a odhalením. Nejvíc komentářů." },
   { k: "kasa", c: "var(--c-kasa)", ic: "mascot", t: "Příběh od nuly", d: "Kreslená série, pokaždé jiný příběh (zimák, rolba, fanklub…). Lidi hlasují A/B." },
   { k: "tribuna", c: "var(--c-story)", ic: "users", t: "Tribuna fanoušků", d: "Kdo napíše barvu + nápis, má ve videu svého fanouška s náramkem. Lidi komentují, aby se našli." },
   { k: "quiz", c: "var(--c-quiz)", ic: "trophy", t: "Kvíz o slevu", d: "3 otázky A–D bez odpovědí ve videu. Kdo napíše do komentů 3/3, dostane slevový kód do zpráv." },
@@ -629,7 +646,7 @@ function drawDash() {
   $("#dToday").textContent = `${hi} · ${now.toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
   const n = (f) => LIST.filter(f).length;
   // formats
-  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "uhodni-hrace", "kviz-naramek", "tribuna"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa"), quiz: n((p) => p.template === "kviz-naramek"), tribuna: n((p) => p.template === "tribuna") };
+  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "uhodni-hrace", "kviz-naramek", "tribuna", "valka"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa"), quiz: n((p) => p.template === "kviz-naramek"), tribuna: n((p) => p.template === "tribuna"), valka: n((p) => p.template === "valka") };
   $("#dFormats").innerHTML = FORMATS.map((f) => `<button class="fmt" data-fmt="${f.k}" style="--c:${f.c}"><span class="ic"><i data-ic="${f.ic}" data-size="24"></i></span><b>${f.t}</b><p>${f.d}</p>
     <span class="row" style="margin:0;justify-content:space-between"><span class="go">Začít →</span><span class="muted small">${cnt[f.k] ? cnt[f.k] + " v projektech" : ""}</span></span></button>`).join("");
   $("#dFormats").querySelectorAll(".fmt").forEach((b) => b.onclick = () => startFormat(b.dataset.fmt));
@@ -702,10 +719,12 @@ function startFormat(k) {
   if (k === "kasa") return openPicker("reel", { template: "kasa" });
   if (k === "quiz") return openPicker("reel", { template: "kviz-naramek" });
   if (k === "tribuna") return openPicker("reel", { template: "tribuna" });
+  if (k === "valka") return openPicker("reel", { template: "valka" });
   openPicker(k);
 }
 // one click: a balanced week of content on the free days (3 reels + 2 carousels, two of them "Uhodni hráče")
-const WEEK_MIX = [["reel", "uhodni-hrace"], ["carousel", "nejsou-pro-kazdeho"], ["reel", "poznas-klub"], ["carousel", "uhodni-hrace"], ["reel", "nos-klub"]];
+// growth plan (from the account's own numbers): one format every day beats a mix — the guess game daily at 17:00
+const WEEK_MIX = [["reel", "uhodni-hrace"], ["reel", "uhodni-hrace"], ["reel", "uhodni-hrace"], ["reel", "uhodni-hrace"], ["reel", "uhodni-hrace"]];
 $("#dWeek").onclick = () => busy($("#dWeek"), async () => {
   const week = days7(), busyDays = new Set(LIST.map((p) => p.plan));
   const free = [1, 2, 3, 4, 5, 6, 0].map((i) => week[i]).filter((d) => d && !busyDays.has(d)).slice(0, 5);
@@ -793,6 +812,7 @@ function cmdItems() {
   add("Vytvořit", "goat", "Uhodni hráče", "kvíz", () => startFormat("guess"));
   add("Vytvořit", "mascot", "Příběh s Offíkem", "kreslená série", () => startFormat("kasa"));
   add("Vytvořit", "users", "Tribuna fanoušků", "každý komentující ve videu", () => startFormat("tribuna"));
+  add("Vytvořit", "trophy", "Válka klubů", "fanoušci soutěží v komentech", () => startFormat("valka"));
   add("Vytvořit", "trophy", "Kvíz o slevu", "3/3 v komentech = kód", () => startFormat("quiz"));
   add("Vytvořit", "bolt", "Naplánovat týden", "5 příspěvků na volné dny", () => { goTab("dashboard"); $("#dWeek").click(); });
   for (const [t, n] of Object.entries(TAB_NAMES)) if (t !== "nastroje" && (t !== "nastaveni" || WEB)) add("Přejít", { dashboard: "home", projekty: "folder", viral: "brain", katalog: "tag", nastaveni: "gear" }[t], n, "", () => goTab(t));

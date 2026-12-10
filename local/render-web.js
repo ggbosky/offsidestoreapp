@@ -1,8 +1,8 @@
 // Browser renderer for the GitHub Pages build: the same stage.html as the Node renderer, but every
 // frame is rasterised in the page (DOM → SVG foreignObject → canvas) and encoded with WebCodecs
 // (H.264 + AAC) into an MP4 by mp4-muxer. Carousels become PNGs + a ZIP. Needs desktop Chrome/Edge.
-import { Muxer, ArrayBufferTarget } from "./mp4-muxer.mjs?v=1796888187626";
-import { decode } from "./align.js?v=1796888187626";
+import { Muxer, ArrayBufferTarget } from "./mp4-muxer.mjs?v=1796929728940";
+import { decode } from "./align.js?v=1796929728940";
 
 const FPS = 30, SR = 48000;
 
@@ -10,7 +10,7 @@ const FPS = 30, SR = 48000;
 async function openStage(height) {
   const f = document.createElement("iframe");
   Object.assign(f.style, { position: "fixed", left: "-20000px", top: "0", width: "1080px", height: height + "px", border: "0" });
-  f.src = "stage.html?v=1796888187615";
+  f.src = "stage.html?v=1796929728929";
   document.body.appendChild(f);
   await new Promise((ok) => f.addEventListener("load", ok, { once: true }));
   const w = f.contentWindow;
