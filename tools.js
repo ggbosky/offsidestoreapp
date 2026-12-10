@@ -1,11 +1,11 @@
 // "Nástroje" tab — the content team in a box:
 //   Reel builder · Carousel builder · Popisek & hashtagy · Bio & profil · Odpovědi na komentáře
 // Rule-based out of the box; with a Gemini key (Nastavení) every tool also has an ✨ AI button.
-import { buildSpec } from "./lib/templates.mjs?v=1796886619301";
-import { tryonTool } from "./tryon.js?v=1796886619301";
-import { caption } from "./lib/captions.mjs?v=1796886619301";
-import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796886619301";
-import { ai, hasAI } from "./ai.js?v=1796886619301";
+import { buildSpec } from "./lib/templates.mjs?v=1796887984268";
+import { tryonTool } from "./tryon.js?v=1796887984268";
+import { caption } from "./lib/captions.mjs?v=1796887984268";
+import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1796887984268";
+import { ai, hasAI } from "./ai.js?v=1796887984268";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -256,6 +256,12 @@ function reply(name, text, ctx) {
       text: vote ? `${at}Hlas pro ${vote}${ch ? ` (${ch.text})` : ""} započítán ✅ Kód na dopravu zdarma ti letí do zpráv 📩` : `${at}Díky za koment 🙌 Kód na dopravu zdarma ti letí do zpráv 📩`,
       dm: `${hi} Díky za ${vote ? "hlas pro " + vote : "komentář"}! Slíbený kód na DOPRAVU ZDARMA: ${code} 🚚\nNáramek v barvách klubu i s vlastním nápisem si poskládáš tady: ${conf}\nKód zadáš v košíku. Prosím, nepřeposílej ho dál 🙏🏒` };
   }
+  if (ctx?.template === "tribuna") {
+    // every comment = a seat in the next episode; the shipping code (if set) as a thank-you by DM
+    const conf = X.cat().find((c) => c.type === "konfigurator" && /naramek/.test(c.id))?.url || SHOP;
+    return { tags: ["🏟️ na tribunu"], text: `${at}Máš místo 🎟️ V dalším díle sedíš na tribuně — s náramkem, jaký sis navrhl(a) 🧵🔥`,
+      dm: `Ahoj${name ? " " + name.replace(/^@/, "") : ""}! 👋 Tvoje místo na tribuně je zapsané 🏟️ Najdeš se v dalším díle.\nA kdybys chtěl(a) ten náramek i doopravdy, poskládáš si ho tady: ${conf}${ctx.spec.shipCode ? `\nS kódem ${ctx.spec.shipCode} máš dopravu zdarma 🚚` : ""}` };
+  }
   if (ctx?.template === "kviz-naramek") {
     // quiz: answers stay secret in public; 3/3 = special discount code by DM, others get a thank-you (+ free shipping if set)
     const Q = ctx.spec.quiz || {}, key = Q.key || Q.final?.letter || "", t = n.replace(/^@?[\w.]{2,30}\s*[:\-–]\s*/, "").trim();
@@ -357,7 +363,7 @@ async function commentTool() {
     const ctx = await ctxProj(), cs = parseComments(CM.raw);
     if (!cs.length) throw new Error("Vlož komentáře");
     // story episode: every comment = free-shipping code by DM — fixed rule, no AI guessing
-    if ((ctx?.template === "kasa" && ctx.spec?.kasa?.mode === "pribeh") || ctx?.template === "kviz-naramek") { CM.out = cs.map((c) => { const r = reply(c.name, c.text, ctx); return { ...c, reply: r.text, dm: r.dm, tags: r.tags }; }); drawOut(); return; }
+    if ((ctx?.template === "kasa" && ctx.spec?.kasa?.mode === "pribeh") || ctx?.template === "kviz-naramek" || ctx?.template === "tribuna") { CM.out = cs.map((c) => { const r = reply(c.name, c.text, ctx); return { ...c, reply: r.text, dm: r.dm, tags: r.tags }; }); drawOut(); return; }
     const clubs = X.cat().filter((c) => c.type === "naramek").map((c) => `${c.short} (${c.code}): ${c.url || SHOP}`).join("; ");
     const j = await ai(`Odpověz na komentáře pod naším Instagram příspěvkem${ctx ? ` „${ctx.title}“` : ""}.${ctx?.spec?.player ? ` Je to kvíz, správná odpověď: ${ctx.spec.player.name} (neprozrazuj ji tomu, kdo netrefil).` : ""}
 Kluby v nabídce: ${clubs}. Konfigurátor vlastní zkratky: ${SHOP}.

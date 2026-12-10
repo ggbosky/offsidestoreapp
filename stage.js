@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796886619301";
-import { playerSVG, clueIcon } from "./player.js?v=1796886619301";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1796886619301";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1796887984268";
+import { playerSVG, clueIcon } from "./player.js?v=1796887984268";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1796887984268";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -198,6 +198,63 @@ const SCENES = {
         P.forEach((p, i) => { const b = back((lt - 0.1 - i * 0.04) / 0.3); p.style.opacity = clamp((lt - 0.1 - i * 0.04) / 0.08); p.style.transform = `scale(${0.5 + 0.5 * b})`; });
         pr.style.opacity = clamp((lt - 0.7) / 0.15);
         const c = back((lt - 0.95) / 0.3); code.style.opacity = clamp((lt - 0.95) / 0.08); code.style.transform = `scale(${0.7 + 0.3 * c})`;
+      } };
+  },
+  // ── "Tribuna fanoušků": every commenter gets a seat, a fan in their colours and the bracelet they designed ──
+  tseats(s) {
+    const empty = s.mode === "empty", F = s.fans || [], n = empty ? 9 : F.length, big = s.mode === "hook";
+    const seat = (f, i) => f ? `<div class="tseat${big ? " big" : ""}"><div class="tfan">${fanSVG(f.color, f.color2)}</div><div class="tlace">${laceHTML(f.text, f.color)}</div><div class="tname">@${esc(f.name)}</div></div>`
+      : `<div class="tseat empty"><div class="tq">?</div><div class="tname">volné místo</div></div>`;
+    const el = h(`<div class="fill">${sceneryHTML("tribuna")}<div class="abs" style="left:0;right:0;top:0;bottom:0;background:linear-gradient(rgba(10,10,14,.55),rgba(10,10,14,.55))"></div>
+      <div class="abs it t ksh" style="left:70px;top:330px;text-align:center">${wordsHTML(s.text)}</div>
+      ${s.sub ? `<div class="abs tsub" style="left:0;right:0;top:560px;text-align:center"><span class="chip ${empty ? "w" : ""}" style="font-size:40px;white-space:normal;max-width:860px">${esc(s.sub)}</span></div>` : ""}
+      <div class="abs tgrid${big ? " big" : ""}" style="left:100px;width:880px;top:680px">${Array.from({ length: n }, (_, i) => seat(empty ? null : F[i], i)).join("")}</div></div>`);
+    const S = [...el.querySelectorAll(".tseat")], sub = el.querySelector(".tsub"), g = el.querySelector(".tgrid"), bg = el.querySelector(".scenery");
+    return { el, after() {
+        const t = el.querySelector(".t"); fit(t, 940, 240, 140);
+        if (sub) sub.style.top = t.offsetTop + t.offsetHeight + 30 + "px";
+        g.style.top = (sub ? sub.offsetTop + sub.offsetHeight + 40 : t.offsetTop + t.offsetHeight + 50) + "px";
+        el.querySelectorAll(".tlace .lace").forEach((l) => (l.style.transform = `translateX(-50%) scale(${Math.min(big ? 0.34 : 0.26, (big ? 250 : 220) / Math.max(1, l.offsetWidth)).toFixed(3)})`));
+      },
+      draw(lt, dur = 3) {
+        if (bg) bg.style.transform = `scale(${(1 + 0.04 * clamp(lt / dur)).toFixed(4)})`;
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.08) / 0.25); w.style.opacity = clamp((lt - i * 0.08) / 0.06); w.style.transform = `scale(${1.4 - 0.4 * p})`; });
+        if (sub) sub.style.opacity = clamp((lt - 0.3) / 0.15);
+        const step = empty ? 0.05 : Math.min(0.22, (dur * 0.6) / Math.max(1, n));
+        S.forEach((x, i) => { const t0 = 0.35 + i * step, b = back((lt - t0) / 0.3); x.style.opacity = clamp((lt - t0) / 0.08); x.style.transform = `translateY(${(1 - b) * 60}px) scale(${0.7 + 0.3 * b})`;
+          const fan = x.querySelector(".tfan"); if (fan && lt > t0 + 0.3) fan.style.transform = `translateY(${-Math.abs(Math.sin(lt * 5 + i)) * 10}px)`; });
+      } };
+  },
+  tstar(s) {
+    const f = s.fan || { name: "fan", color: "#E30613", color2: "#fff", text: "OFF" };
+    const el = h(`<div class="fill">${sceneryHTML("zapas")}<div class="abs" style="left:0;right:0;top:0;bottom:0;background:linear-gradient(rgba(10,10,14,.5),rgba(10,10,14,.5))"></div><div class="qrays"></div>
+      <div class="abs it t ksh qgold" style="left:70px;top:330px;text-align:center">${wordsHTML(s.text)}</div>
+      <div class="abs tbig" style="left:340px;width:400px;top:520px">${fanSVG(f.color, f.color2)}</div>
+      <div class="abs kbr tbl" style="left:0;right:0;top:1040px">${laceHTML(f.text, f.color)}</div>
+      <div class="abs tnm" style="left:0;right:0;top:1250px;text-align:center"><span class="chip" style="font-size:50px">@${esc(f.name)}</span></div></div>`);
+    const fan = el.querySelector(".tbig"), br = el.querySelector(".tbl"), nm = el.querySelector(".tnm"), rays = el.querySelector(".qrays");
+    return { el, after() { fit(el.querySelector(".t"), 940, 200, 140); const l = br.querySelector(".lace"); l.style.transform = `translateX(-50%) scale(${Math.min(0.8, 860 / Math.max(1, l.offsetWidth)).toFixed(3)})`; },
+      draw(lt) {
+        rays.style.transform = `translate(-50%,-50%) rotate(${lt * 14}deg)`;
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = clamp((lt - i * 0.1) / 0.06); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
+        const a = back((lt - 0.2) / 0.35); fan.style.opacity = clamp((lt - 0.2) / 0.08); fan.style.transform = `translateY(${(1 - a) * 200 - Math.abs(Math.sin(lt * 4)) * 14}px)`;
+        const b = back((lt - 0.55) / 0.3); br.style.opacity = clamp((lt - 0.55) / 0.08); br.style.transform = `scale(${0.6 + 0.4 * b})`; br.style.filter = `drop-shadow(0 0 ${26 + 12 * Math.sin(lt * 5)}px rgba(255,200,60,.7))`;
+        const c = back((lt - 0.9) / 0.3); nm.style.opacity = clamp((lt - 0.9) / 0.08); nm.style.transform = `scale(${0.7 + 0.3 * c})`;
+      } };
+  },
+  tcta(s) {
+    const el = h(`<div class="fill">${sceneryHTML("tribuna")}<div class="abs" style="left:0;right:0;top:0;bottom:0;background:linear-gradient(rgba(10,10,14,.6),rgba(10,10,14,.6))"></div>
+      <div class="abs it t ksh" style="left:70px;top:330px;text-align:center">${wordsHTML(s.text)}</div>
+      <div class="abs kcode tc1" style="left:110px;right:110px;top:560px;text-align:center"><div class="kbub" style="font-size:46px">${esc(s.sub || "")}<br><span style="color:#E30613">${esc(s.ex || "")}</span></div></div>
+      <div class="abs tgrid tc2" style="left:190px;width:700px;top:860px;grid-template-columns:repeat(3,1fr)">${[0, 1, 2].map(() => `<div class="tseat empty"><div class="tq" style="font-size:84px;top:56px">TY?</div><div class="tname">tvoje místo</div></div>`).join("")}</div>
+      <div class="abs tc3" style="left:0;right:0;top:1190px;text-align:center"><span class="chip" style="font-size:44px">🔥 1. řada: zbývá ${Number(s.left || 0)} ze ${Number(s.total || 100)} míst</span></div>
+      <div class="abs tc4" style="left:0;right:0;top:1300px;text-align:center"><span class="chip w" style="font-size:40px">➕ Follow = tvoje místo na tribuně</span></div></div>`);
+    const A = [".tc1", ".tc2", ".tc3", ".tc4"].map((k) => el.querySelector(k));
+    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 220, 140); A[0].style.top = t.offsetTop + t.offsetHeight + 50 + "px";
+        A[1].style.top = A[0].offsetTop + A[0].offsetHeight + 60 + "px"; A[2].style.top = A[1].offsetTop + A[1].offsetHeight + 40 + "px"; A[3].style.top = A[2].offsetTop + 100 + "px"; },
+      draw(lt) {
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.08) / 0.25); w.style.opacity = clamp((lt - i * 0.08) / 0.06); w.style.transform = `scale(${1.4 - 0.4 * p})`; });
+        A.forEach((x, i) => { const t0 = 0.3 + i * 0.3, b = back((lt - t0) / 0.3); x.style.opacity = clamp((lt - t0) / 0.08); x.style.transform = `scale(${0.7 + 0.3 * b + (i === 2 && lt > 1.6 ? 0.03 * Math.sin(lt * 8) : 0)})`; });
       } };
   },
   qshop(s) {
@@ -571,7 +628,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
@@ -659,7 +716,7 @@ window.renderAt = (t) => {
     const talking = s.say && lt < Math.min(dur * 0.75, 0.2 + s.say.length * 0.06);
     open = talking ? Math.abs(Math.sin(t * Math.PI * 5.2)) * 0.8 : 0;
     const norm = (x) => plain(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "qend", "qshop", "kcand"].includes(s.type) && norm(s.say) !== norm(s.text);
+    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "qend", "qshop", "kcand", "tseats", "tstar", "tcta"].includes(s.type) && norm(s.say) !== norm(s.text);
     if (spec.mascot?.bubble && s.say && spec.mascot?.on && !s.noBubble && adds) {
       bubble.textContent = plain(s.say);
       bubble.style.display = "";

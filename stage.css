@@ -158,3 +158,18 @@ html, body { background: #000; overflow: hidden; }
 .qgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .qph { position: relative; aspect-ratio: 1; border-radius: 26px; border: 5px solid #fff; background: #222 center/cover no-repeat; box-shadow: 0 12px 30px rgba(0,0,0,.5); overflow: hidden; }
 .qph span { position: absolute; left: 8px; bottom: 8px; background: #14141a; color: #fff; font: 900 italic 30px/1 Montserrat; padding: 6px 10px; border-radius: 12px; }
+
+/* Tribuna fanoušků */
+.tgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.tseat { position: relative; height: 250px; border-radius: 30px 30px 18px 18px; background: linear-gradient(180deg,#3a4170,#262b4c); border: 6px solid #14141a; box-shadow: 0 12px 0 rgba(0,0,0,.35); overflow: hidden; }
+.tseat.big { height: 330px; }
+.tfan { position: absolute; left: 50%; top: 8px; width: 130px; margin-left: -65px; }
+.tseat.big .tfan { width: 180px; margin-left: -90px; }
+.tlace { position: absolute; left: 0; right: 0; top: 148px; height: 50px; }
+.tseat.big .tlace { top: 200px; }
+.tlace .lace { transform-origin: 50% 0; }
+.tname { position: absolute; left: 6px; right: 6px; bottom: 8px; text-align: center; color: #fff; font: 800 26px/1.1 Montserrat; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tseat.big .tname { font-size: 32px; }
+.tseat.empty { background: linear-gradient(180deg,#2a2f52,#1d2140); border-style: dashed; border-color: rgba(255,255,255,.35); }
+.tq { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font: 900 italic 120px/1 Montserrat; color: #ffc93c; }
+.tbig svg { width: 100%; height: auto; }
