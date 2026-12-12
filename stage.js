@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1797098768361";
-import { playerSVG, clueIcon } from "./player.js?v=1797098768361";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1797098768361";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1797113586046";
+import { playerSVG, clueIcon } from "./player.js?v=1797113586046";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1797113586046";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -751,7 +751,9 @@ window.renderAt = (t) => {
   if (i < 0) i = tl.scenes.length - 1;
   const s = spec.scenes[i], seg = tl.scenes[i], lt = t - seg.start, dur = seg.end - seg.start;
   if (R.last !== i) { scenes.forEach((sc, k) => (sc.el.style.display = k === i ? "" : "none")); R.last = i; }
-  scenes[i].draw(lt, dur);
+  // frame 0 must already show the full hook (people decide in the first frame) → the opening scene is pre-rolled
+  const pre = i === 0 ? 1.2 : 0;
+  scenes[i].draw(lt + pre, dur + pre);
   const pat = scenes[i].el.querySelector(".pat"); if (pat) pat.style.transform = `rotate(-28deg) translateX(${-60 - t * 38}px)`;
   // transitions: each scene punches in, a red diagonal wipe covers the cut (±0.17 s)
   const hard = spec.cuts === "hard"; // cartoon stories: clean hard cuts, no wipe / flash / punch-in
