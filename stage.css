@@ -193,3 +193,9 @@ html, body { background: #000; overflow: hidden; }
 .vmv { width: 34px; font-size: 30px; flex: none; } .vmv.up { color: #3ddc84; } .vmv.dn { color: #ff4d4d; }
 .vrule { display: flex; align-items: center; gap: 26px; height: 150px; background: #16161a; border: 5px solid #fff; border-radius: 36px; padding: 0 34px; box-shadow: 0 20px 40px rgba(0,0,0,.4); }
 .vre { font-size: 80px; flex: none; } .vrl { flex: 1; font-size: 52px; } .vrv { font-size: 90px; color: #ffd36b; flex: none; }
+
+.tph { border-radius: 64px; background: #111; border: 14px solid #2a2a30; box-shadow: 0 40px 80px rgba(0,0,0,.6), inset 0 0 0 3px #444; overflow: hidden; }
+.tscr { position: absolute; inset: 0; color: #fff; text-align: center; }
+.tclk { position: absolute; left: 0; right: 0; top: 90px; font: 300 120px/1 Montserrat; letter-spacing: -2px; } .tdt { position: absolute; left: 0; right: 0; top: 70px; font: 600 24px Montserrat; opacity: .8; }
+.tlw { position: absolute; left: 0; right: 0; top: 420px; height: 150px; } .tlw .lace { top: 0; transform-origin: 50% 0; }
+.tnm2 { position: absolute; left: 0; right: 0; top: 520px; font: 900 italic 40px/1 Montserrat; }

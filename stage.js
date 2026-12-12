@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1796929728940";
-import { playerSVG, clueIcon } from "./player.js?v=1796929728940";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1796929728940";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1797098768361";
+import { playerSVG, clueIcon } from "./player.js?v=1797098768361";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1797098768361";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -237,7 +237,7 @@ const SCENES = {
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
       <div class="abs it t" style="left:70px;top:340px;text-align:center">${accent(s.text)}</div>
       ${(s.rows || []).map(([e, l, v], i) => `<div class="abs vrule" style="left:110px;width:820px;top:${600 + i * 190}px"><span class="vre">${e}</span><span class="it vrl">${esc(l)}</span><span class="it vrv">${esc(v)}</span></div>`).join("")}
-      <div class="abs vfin" style="left:120px;width:800px;top:1010px;text-align:center"><span class="chip" style="font-size:38px;white-space:normal;line-height:1.2">${esc(s.sub || "")}</span></div></div>`);
+      <div class="abs vfin" style="left:120px;width:800px;top:${600 + (s.rows || []).length * 190 + 30}px;text-align:center"><span class="chip" style="font-size:38px;white-space:normal;line-height:1.2">${esc(s.sub || "")}</span></div></div>`);
     const R = [...el.querySelectorAll(".vrule")], fin = el.querySelector(".vfin");
     return { el, after() { fit(el.querySelector(".t"), 940, 200, 130); el.querySelectorAll(".vrl").forEach((x) => fit(x, 520, 110, 52, 30)); },
       draw(lt) { R.forEach((r, i) => { const t0 = 0.2 + i * 0.3, p = back((lt - t0) / 0.35); r.style.opacity = clamp((lt - t0) / 0.1); r.style.transform = `translateX(${(1 - p) * -700}px)`; });
@@ -251,6 +251,26 @@ const SCENES = {
     return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 320, 170); sub.style.top = t.offsetTop + t.offsetHeight + 60 + "px"; },
       draw(lt) { el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.1) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
         const k = back((lt - 0.6) / 0.35); sub.style.opacity = clamp((lt - 0.6) / 0.1); sub.style.transform = `scale(${0.7 + 0.3 * k + 0.03 * Math.sin(lt * 8) * (lt > 1 ? 1 : 0)})`; } };
+  },
+  // phone mockup cycling through club wallpapers (lead magnet "TAPETA")
+  tphone(s) {
+    const C = s.clubs || [];
+    const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
+      <div class="abs it t ksh" style="left:70px;top:350px;text-align:center">${wordsHTML(s.text)}</div>
+      <div class="abs tph" style="left:340px;width:400px;top:650px;height:760px"><div class="tscr"><div class="tclk">20:15</div><div class="tdt">sobota 12. prosince</div>
+        <div class="tlw">${laceHTML(C[0]?.code || "OFF", C[0]?.color || "#E30613")}</div><div class="tnm2">${esc((C[0]?.name || "").toUpperCase())}</div></div></div></div>`);
+    const scr = el.querySelector(".tscr"), lw = el.querySelector(".tlw"), nm = el.querySelector(".tnm2"), ph = el.querySelector(".tph");
+    const shade = (hex, f) => { const n = parseInt(String(hex).slice(1), 16) || 0, c = (k) => Math.round(((n >> k) & 255) * f); return `rgb(${c(16)},${c(8)},${c(0)})`; };
+    let cur = -1;
+    const show = (i) => { if (i === cur || !C.length) return; cur = i; const c = C[i % C.length];
+      scr.style.background = `radial-gradient(circle at 50% 62%, ${shade(c.color, 0.85)} 0%, ${shade(c.color, 0.32)} 45%, #050507 85%)`;
+      lw.innerHTML = laceHTML(c.code, c.color); nm.textContent = (c.name || "").toUpperCase(); const l = lw.querySelector(".lace"); if (l) l.style.transform = `translateX(-50%) scale(${Math.min(0.42, 330 / Math.max(1, l.offsetWidth)).toFixed(3)})`; };
+    return { el, after() { fit(el.querySelector(".t"), 940, 260, 140); cur = -1; show(0); },
+      draw(lt) {
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.08) / 0.25); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.08) / 0.06); w.style.transform = `scale(${1.4 - 0.4 * p})`; });
+        const p = back((lt - 0.3) / 0.45); ph.style.opacity = clamp((lt - 0.3) / 0.1); ph.style.transform = `translateY(${(1 - p) * 200}px) rotate(${Math.sin(lt * 1.5) * 1.5}deg)`;
+        show(Math.max(0, Math.floor((lt - 0.8) / 0.42)));
+      } };
   },
   gshare(s) {
     const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
@@ -608,9 +628,10 @@ const SCENES = {
       <svg viewBox="0 0 74 92" class="abs big" style="left:465px;top:250px;width:150px;height:186px"><circle cx="10" cy="58" r="10" fill="#fff"/><rect x="30" y="0" width="14" height="92" rx="3" fill="#fff"/><circle cx="64" cy="20" r="10" fill="#E30613"/></svg>
       <div class="abs" style="left:0;right:0;top:510px;text-align:center"><div class="shop">${CART}<span>${esc(shop)}<b>.CZ</b></span></div></div>
       <div class="abs it sb" style="left:60px;right:60px;top:700px;text-align:center;font-size:64px">${accent(s.sub || "")}</div>
-      <div class="abs" style="left:0;right:0;top:815px;text-align:center"><span class="chip w">${SPEC?.keyword ? `💬 NAPIŠ ${esc(SPEC.keyword)} DO KOMENTÁŘŮ` : "Odkaz máš v profilu ↗"}</span></div></div>`);
+      <div class="abs" style="left:0;right:0;top:815px;text-align:center"><span class="chip w">${SPEC?.keyword ? `💬 NAPIŠ ${esc(SPEC.keyword)} 👇` : "Odkaz máš v profilu ↗"}</span></div></div>`);
     const parts = [el.querySelector(".big"), el.querySelector(".shop").parentElement, el.querySelector(".sb"), el.querySelector(".chip")];
-    return { el, after() { const sh = el.querySelector(".shop"); if (sh.offsetWidth > 1000) sh.style.transform = `scale(${1000 / sh.offsetWidth})`; },
+    return { el, after() { const sh = el.querySelector(".shop"); if (sh.offsetWidth > 1000) sh.style.transform = `scale(${1000 / sh.offsetWidth})`;
+        const sb = el.querySelector(".sb"), ch = el.querySelector(".chip").parentElement; ch.style.top = Math.max(815, sb.offsetTop + sb.offsetHeight + 30) + "px"; },
       draw(lt) { parts.forEach((p, i) => { const k = back((lt - i * 0.12) / 0.3); p.style.opacity = clamp((lt - i * 0.12) / 0.1); p.style.transform = `translateY(${(1 - k) * 80}px)`; }); } };
   },
 };
@@ -694,7 +715,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".vgrid, .vsub, .vtab, .vrule, .vfin, .gcm, .gsh, .kown, .tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".tph, .vgrid, .vsub, .vtab, .vrule, .vfin, .gcm, .gsh, .kown, .tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
@@ -782,7 +803,7 @@ window.renderAt = (t) => {
     const talking = s.say && lt < Math.min(dur * 0.75, 0.2 + s.say.length * 0.06);
     open = talking ? Math.abs(Math.sin(t * Math.PI * 5.2)) * 0.8 : 0;
     const norm = (x) => plain(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "gshare", "vhook", "vboard", "vrules", "vcta", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "qend", "qshop", "kcand", "tseats", "tstar", "tcta"].includes(s.type) && norm(s.say) !== norm(s.text);
+    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "gshare", "tphone", "vhook", "vboard", "vrules", "vcta", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "qend", "qshop", "kcand", "tseats", "tstar", "tcta"].includes(s.type) && norm(s.say) !== norm(s.text);
     if (spec.mascot?.bubble && s.say && spec.mascot?.on && !s.noBubble && adds) {
       bubble.textContent = plain(s.say);
       bubble.style.display = "";

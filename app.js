@@ -1,12 +1,13 @@
-import { playerSVG } from "./player.js?v=1796929728940";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1796929728940";
-import { parseFan, valkaCount } from "./lib/templates.mjs?v=1796929728940";
-import { ai, hasAI } from "./ai.js?v=1796929728940";
-import * as OSGemini from "./gemini.js?v=1796929728940";
+import { playerSVG } from "./player.js?v=1797098768361";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797098768361";
+import { parseFan, valkaCount } from "./lib/templates.mjs?v=1797098768361";
+import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797098768361";
+import { ai, hasAI } from "./ai.js?v=1797098768361";
+import * as OSGemini from "./gemini.js?v=1797098768361";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1796929728940";
-import { paintIcons } from "./icons.js?v=1796929728940";
-import { tryonSelect } from "./tryon.js?v=1796929728940";
+import { initTools, refreshTools } from "./tools.js?v=1797098768361";
+import { paintIcons } from "./icons.js?v=1797098768361";
+import { tryonSelect } from "./tryon.js?v=1797098768361";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -27,7 +28,7 @@ const frame = $("#frame");
 const post = (m) => frame.contentWindow.postMessage(m, "*");
 const TYPE = { hook: "Háček", product: "Produkt", fact: "Fakt", quiz: "Kvíz", letters: "Písmena", poll: "Anketa", code: "Slevový kód", cta: "Výzva",
   cover: "Obálka", grid: "Mřížka", promo: "Promo", comment: "Komentáře",
-  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Náramek + doprava zdarma", qshop: "Sleva na všechny kluby", tseats: "Tribuna", tstar: "Náramek dne", tcta: "Výzva: chceš tu sedět?", vhook: "Válka: úvod", vboard: "Pořadí klubů", vrules: "Jak bodovat", vcta: "Výzva: napiš klub", gshare: "Označ kámoše", qintro: "Úvod kvízu", qask: "Otázka", qend: "Tvoje odpovědi", kcand: "Kandidát",
+  kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Náramek + doprava zdarma", qshop: "Sleva na všechny kluby", tseats: "Tribuna", tstar: "Náramek dne", tcta: "Výzva: chceš tu sedět?", vhook: "Válka: úvod", vboard: "Pořadí klubů", vrules: "Jak bodovat", vcta: "Výzva (klíčové slovo)", tphone: "Tapeta v mobilu", gshare: "Označ kámoše", qintro: "Úvod kvízu", qask: "Otázka", qend: "Tvoje odpovědi", kcand: "Kandidát",
   spoll: "Anketa", squiz: "Kvíz", sreveal: "Odpověď", sask: "Otázky", sslider: "Posuvník", snew: "Novinka", spromo: "Akce", sannounce: "Oznámení", snewpost: "Nové video", scode: "Slevový kód",
   ghook: "Úvod", gclue: "Nápověda", gcount: "Odpočet", greveal: "Odhalení", gcover: "Obálka" };
 let LIST = [], FILTER = "all";
@@ -103,7 +104,7 @@ function openPicker(kind, preset = {}) {
     $("#pickQuizRow").hidden = !(kind === "reel" && pick.template === "kviz-naramek");
     $("#pickTribRow").hidden = !(kind === "reel" && pick.template === "tribuna");
     $("#pickGuessRow").hidden = !(kind === "reel" && pick.template === "uhodni-hrace");
-    try { $("#pickReveal").value = localStorage.getItem("offside-reveal") || "zitra"; } catch {}
+    try { $("#pickReveal").value = localStorage.getItem("offside-reveal-v2") || "dm"; } catch {}
     $("#pickValkaRow").hidden = !(kind === "reel" && pick.template === "valka");
     if (kind === "reel" && pick.template === "valka") { $("#pickClubs").hidden = true; $("#pickClubs").previousElementSibling.hidden = true;
       try { const V = JSON.parse(localStorage.getItem("offside-valka") || "{}"); $("#pickVDay").value = V.day ? V.day + 1 : 1; } catch {} }
@@ -165,7 +166,7 @@ $("#pickGo").onclick = () => busy($("#pickGo"), async () => {
   const extra = {};
   if (pick.kind === "reel" && pick.template === "kasa") { extra.mode = "pribeh"; extra.series = $("#pickSeries").value; extra.shipCode = $("#pickShip").value.trim(); try { localStorage.setItem("offside-ship-code", extra.shipCode); } catch {} }
   if (pick.kind === "reel" && pick.template === "kasa" && extra.series === "od-nuly" && hasAI()) Object.assign(extra, await aiOdNuly());
-  if (pick.kind === "reel" && pick.template === "uhodni-hrace") { extra.reveal = $("#pickReveal").value; try { localStorage.setItem("offside-reveal", extra.reveal); } catch {} }
+  if (pick.kind === "reel" && pick.template === "uhodni-hrace") { extra.reveal = $("#pickReveal").value; try { localStorage.setItem("offside-reveal-v2", extra.reveal); } catch {} }
   if (pick.kind === "reel" && pick.template === "valka") {
     let V = {}; try { V = JSON.parse(localStorage.getItem("offside-valka") || "{}"); } catch {}
     const fresh = $("#pickVNew").checked, c = valkaCount($("#pickVCom").value, CAT);
@@ -446,7 +447,20 @@ function drawStickers() {
     : `<p class="muted small">Tahle story nepotřebuje žádnou nálepku — jen ji nahraj.</p>`;
   $("#stickers").querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => { navigator.clipboard.writeText(b.dataset.copy); toast("Zkopírováno — vlož do nálepky"); });
 }
+// ManyChat setup for the open project — every block copyable straight into ManyChat
+function drawMC() {
+  if (!P?.spec) return;
+  const m = manychat(P.spec, CAT), row = (lab, txt) => `<div class="mcrow"><div class="lab">${lab}<button data-mc="${esc(txt)}">Kopírovat</button></div><pre>${esc(txt)}</pre></div>`;
+  $("#mcBody").innerHTML = [
+    row("1 · Spouštěč", m.trigger === "any" ? `Komentář pod TÍMHLE příspěvkem: jakýkoli text\n(ve videu: „${m.cta}“)` : `Komentář pod TÍMHLE příspěvkem obsahuje slovo:\n${m.variants.join(", ")}`),
+    row("2 · Veřejná odpověď (ManyChat je střídá)", m.publicReplies.join("\n")),
+    row("3 · Zpráva do DM s tlačítkem", `${m.follow.text}\n\n[Tlačítko] ${m.follow.button}`),
+    row("4 · Po kliknutí: odměna", m.reward),
+  ].join("") + `<p class="muted small" style="margin:10px 0 0">Tip: v kroku 3 zapni v ManyChatu ověření, že tě sleduje (pokud ho tvůj tarif nabízí). Jinak tlačítko funguje jako slib, a i tak výrazně zvedá počet sledujících.</p>`;
+  $("#mcBody").querySelectorAll("[data-mc]").forEach((b) => b.onclick = () => { navigator.clipboard.writeText(b.dataset.mc); toast("Zkopírováno do ManyChatu"); });
+}
 function drawCaption() {
+  drawMC();
   $("#capText").value = P.caption.text; $("#capTags").value = P.caption.hashtags.join(" "); $("#capComment").value = P.caption.comment || ""; $("#capAlt").value = P.caption.alt || ""; $("#capAnsRow").hidden = !P.caption.answer; $("#capAns").value = P.caption.answer || "";
   const more = (P.caption.more || []).filter((t) => !P.caption.hashtags.includes(t));
   $("#capMore").innerHTML = (P.caption.hashtags.length > 5 ? `<span class="warn">Instagram bere max. 5 hashtagů. </span>` : "") + (more.length ? "Další: " + more.map((t) => `<button data-tag="${esc(t)}">${esc(t)}</button>`).join("") : "");
@@ -587,9 +601,11 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const MOD = MAC ? "⌘" : "Ctrl";
 const plainT = (t) => String(t || "").replace(/\*/g, "");
 // colour + icon of a project (by kind / template)
-const LOOK = (p) => p.template === "valka" ? ["var(--c-quiz)", "trophy"] : p.template === "tribuna" ? ["var(--c-story)", "users"] : p.template === "kasa" ? ["var(--c-kasa)", "mascot"] : p.template === "kviz-naramek" ? ["var(--c-quiz)", "trophy"] : p.template === "uhodni-hrace" || p.template === "kviz" ? ["var(--c-guess)", "goat"]
+const LOOK = (p) => p.template === "tapeta" ? ["var(--c-story)", "story"] : p.template === "soutez" ? ["var(--c-kasa)", "trophy"] : p.template === "valka" ? ["var(--c-quiz)", "trophy"] : p.template === "tribuna" ? ["var(--c-story)", "users"] : p.template === "kasa" ? ["var(--c-kasa)", "mascot"] : p.template === "kviz-naramek" ? ["var(--c-quiz)", "trophy"] : p.template === "uhodni-hrace" || p.template === "kviz" ? ["var(--c-guess)", "goat"]
   : p.kind === "carousel" ? ["var(--c-car)", "carousel"] : p.kind === "story" ? ["var(--c-story)", "story"] : ["var(--c-reel)", "reel"];
 const FORMATS = [
+  { k: "tapeta", c: "var(--c-story)", ic: "story", t: "Tapeta zdarma 📱", d: "Magnet na sledující. Lidi napíšou TAPETA a ManyChat jim po followu pošle tapety všech klubů. Funguje pořád dokola." },
+  { k: "soutez", c: "var(--c-kasa)", ic: "trophy", t: "Soutěž o náramek 🎁", d: "Sleduj + označ kámoše + napiš SOUTĚŽ. Nejrychlejší cesta k novým sledujícím. Jednou týdně, losuješ v neděli." },
   { k: "guess", c: "var(--c-guess)", ic: "goat", t: "Uhodni hráče 🔥", d: "HLAVNÍ FORMÁT. Tvůj nejlepší reel (1 196 zhlédnutí). ~16 s, odpověď až zítra, na konci „označ kámoše“. Dávej každý den v 17:00." },
   { k: "valka", c: "var(--c-quiz)", ic: "trophy", t: "Válka klubů ⚔️", d: "Fanoušci všech klubů soutěží v komentářích: koment = bod pro klub, označený kámoš +2. Pořadí v dalším dílu. Ob den." },
   { k: "reel", c: "var(--c-reel)", ic: "reel", t: "Reel", d: "Video 9:16 s českým hlasem, hudbou 128 BPM a titulky. Hotové MP4 pro IG i TikTok." },
@@ -639,14 +655,36 @@ function spark(vals, w = 76, h = 26) {
 }
 const weekStart = () => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
 
+// 30 days to 2 000 followers: one checklist per day (stored in this browser), progress from the follower log
+const P30_FMT = [["tapeta", "Tapeta zdarma (TAPETA)"], ["valka", "Válka klubů (start / nové pořadí)"], ["soutez", "Soutěž o náramek (SOUTĚŽ)"], ["valka", "Válka klubů: nové pořadí"],
+  ["kviz-naramek", "Kvíz (KVÍZ)"], ["valka", "Válka klubů: nové pořadí"], ["tribuna", "Tribuna fanoušků"]];
+const P30_ACT = ["15 min: vtipně okomentuj 10 příspěvků velkých hokejových účtů (ne reklamu)", "Pošli 3 fanklubům / hokejovým tvůrcům nabídku: společný Collab příspěvek za náramek",
+  "Story s anketou + text „napiš TAPETA“", "Stejná videa i na TikTok", "Do hodiny po zveřejnění odpověz na všechno (ManyChat dělá zbytek)", "Story: výsledky Války klubů + „napiš KLUB“",
+  "Neděle 20:00: vylosuj výherce soutěže, ukaž ho ve story a vyhlas další kolo"];
+const P30_GOAL = [[7, 250], [14, 700], [21, 1300], [30, 2000]];
+function drawPlan30() {
+  let st, done; try { st = localStorage.getItem("offside-p30-start"); if (!st) { st = iso(new Date()); localStorage.setItem("offside-p30-start", st); } done = JSON.parse(localStorage.getItem("offside-p30-done") || "[]"); } catch { st = iso(new Date()); done = []; }
+  const d0 = new Date(st + "T00:00:00"), today = Math.min(30, Math.max(1, Math.floor((new Date() - d0) / 864e5) + 1)), last = IG.get().at(-1)?.n || 0;
+  const goal = P30_GOAL.find(([d]) => today <= d) || [30, 2000], pct = Math.min(100, last / 20);
+  $("#p30sub").textContent = `den ${today}/30 · ${last ? fmtN(last) : "?"} sledujících · cíl do dne ${goal[0]}: ${fmtN(goal[1])}`;
+  const days = [...Array(30)].map((_, i) => { const n = i + 1, f = P30_FMT[i % 7];
+    return { n, items: [["17:00 Uhodni hráče (HRÁČ)", "guess"], [f[1], f[0]], [P30_ACT[i % 7], null]] }; });
+  $("#p30").innerHTML = `<div class="p30bar"><i style="width:${pct}%"></i></div><p class="muted small" style="margin:0">Sledující zapisuj v Přehledu (graf sledujících). Mezicíle: ${P30_GOAL.map(([d, g]) => `den ${d} → ${fmtN(g)}`).join(" · ")}. Když týden nesedí, napiš mi čísla a upravíme formát.</p>
+    <div class="p30d">${days.slice(Math.max(0, today - 2), today + 5).map((d) => `<label class="${d.n === today ? "today" : ""} ${d.items.every((_, j) => done.includes(`${d.n}:${j}`)) ? "done" : ""}"><span><b>Den ${d.n}${d.n === today ? " · dnes" : ""}</b>${d.items.map(([t, k], j) => `<span style="display:flex;gap:6px;margin-top:4px"><input type="checkbox" data-p30="${d.n}:${j}" ${done.includes(`${d.n}:${j}`) ? "checked" : ""}> <span>${k ? `<a href="#" data-p30go="${k}">${esc(t)}</a>` : esc(t)}</span></span>`).join("")}</span></label>`).join("")}</div>`;
+  $("#p30").querySelectorAll("[data-p30]").forEach((c) => c.onchange = () => { const s = new Set(done); c.checked ? s.add(c.dataset.p30) : s.delete(c.dataset.p30); try { localStorage.setItem("offside-p30-done", JSON.stringify([...s])); } catch {} drawPlan30(); });
+  $("#p30").querySelectorAll("[data-p30go]").forEach((x) => x.onclick = (e) => { e.preventDefault(); const k = x.dataset.p30go; startFormat(k === "kviz-naramek" ? "quiz" : k); });
+  $("#mcGlobal").innerHTML = MC_GLOBAL.map((g) => `<div class="mcrow"><div class="lab">${esc(g.name)}</div><pre>Spouštěč: ${esc(g.trigger)}\nOdpověď: ${esc(g.reward)}</pre></div>`).join("")
+    + `<p class="muted small" style="margin:10px 0 0">Bio na Instagramu: <b>🏒 Náramky z tkaniček od bruslí v barvách tvého klubu · 🎯 Každý den kvíz: uhodneš hráče? · 📱 Napiš TAPETA a pošlu ti tapetu tvého klubu · 👇 e-shop</b><br>Tapety: <a href="${WALLPAPERS}" target="_blank" rel="noopener">${WALLPAPERS}</a></p>`;
+}
 function drawDash() {
   if (!META) return;
+  try { drawPlan30(); } catch (e) { console.warn(e); }
   const now = new Date(), today = iso(now), week = days7(), h = now.getHours();
   const hi = h < 9 ? "Dobré ráno" : h < 18 ? "Dobrý den" : "Dobrý večer";
   $("#dToday").textContent = `${hi} · ${now.toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
   const n = (f) => LIST.filter(f).length;
   // formats
-  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "uhodni-hrace", "kviz-naramek", "tribuna", "valka"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa"), quiz: n((p) => p.template === "kviz-naramek"), tribuna: n((p) => p.template === "tribuna"), valka: n((p) => p.template === "valka") };
+  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "uhodni-hrace", "kviz-naramek", "tribuna", "valka", "tapeta", "soutez"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa"), quiz: n((p) => p.template === "kviz-naramek"), tribuna: n((p) => p.template === "tribuna"), valka: n((p) => p.template === "valka"), tapeta: n((p) => p.template === "tapeta"), soutez: n((p) => p.template === "soutez") };
   $("#dFormats").innerHTML = FORMATS.map((f) => `<button class="fmt" data-fmt="${f.k}" style="--c:${f.c}"><span class="ic"><i data-ic="${f.ic}" data-size="24"></i></span><b>${f.t}</b><p>${f.d}</p>
     <span class="row" style="margin:0;justify-content:space-between"><span class="go">Začít →</span><span class="muted small">${cnt[f.k] ? cnt[f.k] + " v projektech" : ""}</span></span></button>`).join("");
   $("#dFormats").querySelectorAll(".fmt").forEach((b) => b.onclick = () => startFormat(b.dataset.fmt));
@@ -720,6 +758,8 @@ function startFormat(k) {
   if (k === "quiz") return openPicker("reel", { template: "kviz-naramek" });
   if (k === "tribuna") return openPicker("reel", { template: "tribuna" });
   if (k === "valka") return openPicker("reel", { template: "valka" });
+  if (k === "tapeta") return openPicker("reel", { template: "tapeta" });
+  if (k === "soutez") return openPicker("reel", { template: "soutez" });
   openPicker(k);
 }
 // one click: a balanced week of content on the free days (3 reels + 2 carousels, two of them "Uhodni hráče")
@@ -813,6 +853,8 @@ function cmdItems() {
   add("Vytvořit", "mascot", "Příběh s Offíkem", "kreslená série", () => startFormat("kasa"));
   add("Vytvořit", "users", "Tribuna fanoušků", "každý komentující ve videu", () => startFormat("tribuna"));
   add("Vytvořit", "trophy", "Válka klubů", "fanoušci soutěží v komentech", () => startFormat("valka"));
+  add("Vytvořit", "story", "Tapeta zdarma", "magnet na sledující", () => startFormat("tapeta"));
+  add("Vytvořit", "trophy", "Soutěž o náramek", "sleduj + označ + SOUTĚŽ", () => startFormat("soutez"));
   add("Vytvořit", "trophy", "Kvíz o slevu", "3/3 v komentech = kód", () => startFormat("quiz"));
   add("Vytvořit", "bolt", "Naplánovat týden", "5 příspěvků na volné dny", () => { goTab("dashboard"); $("#dWeek").click(); });
   for (const [t, n] of Object.entries(TAB_NAMES)) if (t !== "nastroje" && (t !== "nastaveni" || WEB)) add("Přejít", { dashboard: "home", projekty: "folder", viral: "brain", katalog: "tag", nastaveni: "gear" }[t], n, "", () => goTab(t));

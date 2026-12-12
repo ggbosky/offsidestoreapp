@@ -391,3 +391,12 @@ h3.slash::before { content: ""; width: 5px; height: 20px; background: var(--red)
 @media (max-width: 600px) { .toRow { grid-template-columns: 1fr; } }
 
 .growth { margin: 0 0 16px; padding: 14px 18px; } .growth summary { cursor: pointer; display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; } .growth ol { margin: 10px 0 0; padding-left: 20px; line-height: 1.55; }
+
+.mcbox { background: #12121a; border: 1px solid #2b2b3a; border-radius: 12px; padding: 10px 12px; margin: 8px 0; } .mcbox summary { cursor: pointer; }
+.mcrow { margin: 10px 0 0; } .mcrow .lab { font-size: 12px; color: #9a9aa8; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mcrow pre { white-space: pre-wrap; margin: 0; background: #0b0b10; border: 1px solid #23232e; border-radius: 8px; padding: 8px 10px; font: 13px/1.45 system-ui, sans-serif; color: #eee; }
+.mcrow button { font-size: 12px; padding: 3px 9px; border-radius: 8px; background: #23232e; color: #fff; border: 0; cursor: pointer; }
+.p30d { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.p30d label { display: flex; gap: 8px; align-items: flex-start; background: #101016; border: 1px solid #22222c; border-radius: 10px; padding: 8px; font-size: 13px; line-height: 1.35; }
+.p30d label.today { border-color: #E30613; } .p30d label.done { opacity: .55; } .p30d b { display: block; font-size: 12px; color: #ffd36b; }
+.p30bar { height: 10px; background: #22222c; border-radius: 6px; overflow: hidden; margin: 10px 0 4px; } .p30bar i { display: block; height: 100%; background: linear-gradient(90deg,#E30613,#ffd36b); }

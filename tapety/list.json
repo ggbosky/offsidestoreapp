@@ -1,0 +1,86 @@
+[
+ {
+  "code": "ZLN",
+  "name": "Zlín",
+  "club": "RI Okna Berani Zlín",
+  "file": "zln.jpg",
+  "url": "https://offsidestore.cz/products/naramek-ri-okna-berani-zlin-zln"
+ },
+ {
+  "code": "SLA",
+  "name": "Slavia",
+  "club": "HC Slavia Praha",
+  "file": "sla.jpg",
+  "url": "https://offsidestore.cz/products/naramek-hc-slavia-praha-sla"
+ },
+ {
+  "code": "LIT",
+  "name": "Litvínov",
+  "club": "HC Verva Litvínov",
+  "file": "lit.jpg",
+  "url": "https://offsidestore.cz/products/naramek-hc-verva-litvinov-lit"
+ },
+ {
+  "code": "TRE",
+  "name": "Trenčín",
+  "club": "HK Dukla Trenčín",
+  "file": "tre.jpg",
+  "url": "https://offsidestore.cz/products/naramek-hk-dukla-trencin-tre"
+ },
+ {
+  "code": "KLA",
+  "name": "Kladno",
+  "club": "HC Rytíři Kladno",
+  "file": "kla.jpg",
+  "url": "https://offsidestore.cz/products/naramek-hc-rytiri-kladno-kla"
+ },
+ {
+  "code": "TRI",
+  "name": "Třinec",
+  "club": "HC Oceláři Třinec",
+  "file": "tri.jpg",
+  "url": "https://offsidestore.cz/products/naramek-hc-ocelari-trinec-tri"
+ },
+ {
+  "code": "PCE",
+  "name": "Pardubice",
+  "club": "HC Dynamo Pardubice",
+  "file": "pce.jpg",
+  "url": "https://offsidestore.cz/products/naramek-hc-dynamo-pardubice-pce"
+ },
+ {
+  "code": "VSE",
+  "name": "Vsetín",
+  "club": "VHK ROBE Vsetín",
+  "file": "vse.jpg",
+  "url": "https://offsidestore.cz/products/naramek-vhk-robe-vsetin-vse"
+ },
+ {
+  "code": "SLB",
+  "name": "Slovan",
+  "club": "HC Slovan Bratislava",
+  "file": "slb.jpg",
+  "url": "https://offsidestore.cz/products/naramek-hc-slovan-bratislava-slb"
+ },
+ {
+  "code": "SPA",
+  "name": "Sparta",
+  "club": "HC Sparta Praha",
+  "file": "spa.jpg",
+  "url": "https://offsidestore.cz/products/naramek-hc-sparta-praha-spa"
+ },
+ {
+  "code": "KOM",
+  "name": "Kometa",
+  "club": "HC Kometa Brno",
+  "file": "kom.jpg",
+  "url": "https://offsidestore.cz/products/naramek-kometa-brno-kom"
+ },
+ {
+  "code": "JIH",
+  "name": "Jihlava",
+  "club": "HC Dukla Jihlava",
+  "file": "jih.jpg",
+  "url": "https://offsidestore.cz/products/naramek-dukla-jihlava-jih"
+ }
+]
