@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1797113586046";
-import { playerSVG, clueIcon } from "./player.js?v=1797113586046";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1797113586046";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1797113845779";
+import { playerSVG, clueIcon } from "./player.js?v=1797113845779";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1797113845779";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -78,7 +78,7 @@ const GUESS = {
     const slide = H < 1500, all = clueList(), k = Math.max(0, all.indexOf(s)), n = all.length || 5, left = n - k;
     const top = slide ? 480 : 700, step = slide ? 156 : 158;
     const el = h(`<div class="fill">${dark()}
-      <div class="abs" style="left:0;right:0;top:${slide ? 70 : 270}px;text-align:center"><span class="chip w">NÁPOVĚDA ${k + 1}/${n} · ZA ${pts(left)}</span></div>
+      <div class="abs" style="left:0;right:0;top:${slide ? 70 : 270}px;text-align:center"><span class="chip w">${s.rehookFull ? esc(s.rehookFull) : `NÁPOVĚDA ${k + 1}/${n} · ${s.rehook ? esc(s.rehook) : `ZA ${pts(left)}`}`}</span></div>
       ${avatar(true, `style="left:${slide ? 420 : 400}px;top:${slide ? 165 : 360}px;width:${slide ? 240 : 280}px"`)}
       ${slide ? "" : `<svg class="abs gring" viewBox="0 0 120 120" style="right:60px;top:380px;width:190px;height:190px"><circle cx="60" cy="60" r="52" fill="#111" stroke="#2a2a30" stroke-width="10"/>
         <circle class="arc" cx="60" cy="60" r="52" fill="none" stroke="#E30613" stroke-width="10" stroke-linecap="round" stroke-dasharray="327" transform="rotate(-90 60 60)"/>
@@ -245,11 +245,15 @@ const SCENES = {
   },
   vcta(s) {
     const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
-      <div class="abs it t ksh" style="left:70px;top:520px;text-align:center">${wordsHTML(s.text)}</div>
+      <div class="abs it t ksh" style="left:70px;top:${s.tag ? 420 : 520}px;text-align:center">${wordsHTML(s.text)}</div>
+      ${s.tag ? `<div class="abs gcm" style="left:140px;width:800px;top:760px"><div class="gcmA">👤</div><div class="gcmB"><b>ty</b><span>${esc(s.tag)}</span></div><div class="gcmH">♡</div></div>` : ""}
       <div class="abs vsub" style="left:0;right:0;top:900px;text-align:center"><span class="chip w kask" style="font-size:46px;white-space:normal;max-width:820px;line-height:1.15">${esc(s.sub || "")}</span></div></div>`);
-    const sub = el.querySelector(".vsub");
-    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 320, 170); sub.style.top = t.offsetTop + t.offsetHeight + 60 + "px"; },
+    const sub = el.querySelector(".vsub"), cm = el.querySelector(".gcm");
+    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, s.tag ? 280 : 320, 170);
+        if (cm) cm.style.top = t.offsetTop + t.offsetHeight + 60 + "px";
+        sub.style.top = (cm ? cm.offsetTop + cm.offsetHeight : t.offsetTop + t.offsetHeight) + 60 + "px"; },
       draw(lt) { el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.1) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
+        if (cm) { const c = back((lt - 0.4) / 0.35); cm.style.opacity = clamp((lt - 0.4) / 0.1); cm.style.transform = `translateY(${(1 - c) * 120}px)`; }
         const k = back((lt - 0.6) / 0.35); sub.style.opacity = clamp((lt - 0.6) / 0.1); sub.style.transform = `scale(${0.7 + 0.3 * k + 0.03 * Math.sin(lt * 8) * (lt > 1 ? 1 : 0)})`; } };
   },
   // phone mockup cycling through club wallpapers (lead magnet "TAPETA")
@@ -361,7 +365,7 @@ const SCENES = {
     const el = h(`<div class="fill"><div class="qbg" style="background:radial-gradient(90% 60% at 50% 42%,#2b1d52 0%,#120c26 55%,#050309 100%)"></div><div class="qrays"></div>
       <div class="abs it t qgold" style="left:70px;top:330px;text-align:center">${wordsHTML(s.text)}</div>
       <div class="abs qslots" style="left:0;right:0;top:660px;text-align:center">${[1, 2, 3].map((n) => `<span class="qslot"><small>${n}.</small>?</span>`).join("")}</div>
-      <div class="abs qask2" style="left:0;right:0;top:980px;text-align:center"><span class="chip" style="font-size:44px;padding:18px 32px">Napiš 3 písmena do komentů 👇</span></div>
+      <div class="abs qask2" style="left:0;right:0;top:980px;text-align:center"><span class="chip" style="font-size:44px;padding:18px 32px">${esc(s.ex || "Napiš 3 písmena do komentů 👇")}</span></div>
       <div class="abs kcode" style="left:110px;right:110px;top:1130px;text-align:center"><div class="kbub" style="font-size:46px">${esc(s.sub || "")}</div></div></div>`);
     const slots = [...el.querySelectorAll(".qslot")], ask = el.querySelector(".qask2"), bub = el.querySelector(".kcode"), rays = el.querySelector(".qrays");
     return { el, after() { fit(el.querySelector(".t"), 940, 260, 140); },

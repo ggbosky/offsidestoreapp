@@ -1,13 +1,13 @@
-import { playerSVG } from "./player.js?v=1797113586046";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797113586046";
-import { parseFan, valkaCount } from "./lib/templates.mjs?v=1797113586046";
-import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797113586046";
-import { ai, hasAI } from "./ai.js?v=1797113586046";
-import * as OSGemini from "./gemini.js?v=1797113586046";
+import { playerSVG } from "./player.js?v=1797113845779";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797113845779";
+import { parseFan, valkaCount } from "./lib/templates.mjs?v=1797113845779";
+import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797113845779";
+import { ai, hasAI } from "./ai.js?v=1797113845779";
+import * as OSGemini from "./gemini.js?v=1797113845779";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1797113586046";
-import { paintIcons } from "./icons.js?v=1797113586046";
-import { tryonSelect } from "./tryon.js?v=1797113586046";
+import { initTools, refreshTools } from "./tools.js?v=1797113845779";
+import { paintIcons } from "./icons.js?v=1797113845779";
+import { tryonSelect } from "./tryon.js?v=1797113845779";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
