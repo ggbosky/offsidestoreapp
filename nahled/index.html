@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Náhled náramku</title><meta name="description" content="Napiš jméno a hned uvidíš svůj náramek z hokejové tkaničky. Offside Store.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #0b0b0e; --card: #16161a; --line: #24242a; --tx: #fff; --mu: #a9a9b3; --red: #E30613; }
+* { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--tx); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 22px 16px 60px; }
+h1 { font: 900 italic 28px/1.1 system-ui, sans-serif; margin: 6px 0 6px; } h1 b { color: var(--red); }
+p { color: var(--mu); margin: 0 0 16px; }
+.stage { position: relative; background: radial-gradient(120% 90% at 50% 30%, #23232b 0%, #0b0b0e 75%); border: 1px solid var(--line); border-radius: 18px; height: 210px; overflow: hidden; margin-bottom: 16px; }
+.wrap { position: absolute; left: 50%; top: 50%; transform-origin: 50% 50%; }
+.lace { position: relative; height: 150px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 34px; padding: 0 70px; white-space: nowrap;
+  box-shadow: 0 30px 60px rgba(0,0,0,.5), inset 0 -10px 0 rgba(0,0,0,.18), inset 0 8px 0 rgba(255,255,255,.12); transition: background .25s; }
+.lace::before { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: .25;
+  background: repeating-linear-gradient(70deg, transparent 0 14px, rgba(0,0,0,.6) 14px 18px, transparent 18px 34px, rgba(255,255,255,.4) 34px 37px); }
+.ch { position: relative; font: 700 190px/1 "Oswald", Impact, sans-serif; background: linear-gradient(180deg, #fff 0%, #d9d9d9 35%, #8d8d8d 55%, #f4f4f4 70%, #a9a9a9 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 4px rgba(0,0,0,.45)); margin-top: -10px; }
+.ch.sp { width: 40px; }
+label { display: block; font-weight: 700; margin: 0 0 8px; }
+input { width: 100%; font: 800 24px/1 system-ui, sans-serif; letter-spacing: 3px; text-transform: uppercase; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--tx); }
+input:focus { outline: none; border-color: var(--red); }
+.hint { font-size: 13px; color: var(--mu); margin: 6px 0 18px; display: flex; justify-content: space-between; gap: 10px; }
+.cols { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.cols button { border: 2px solid transparent; border-radius: 999px; padding: 7px 12px 7px 8px; background: var(--card); color: var(--tx); font: 700 14px system-ui, sans-serif; display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.cols button i { width: 18px; height: 18px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.cols button[aria-pressed="true"] { border-color: #fff; }
+.price { font: 900 26px/1 system-ui, sans-serif; margin: 0 0 14px; } .price small { font-size: 14px; color: var(--mu); font-weight: 600; }
+a.b, button.b { display: block; width: 100%; text-align: center; padding: 15px; border-radius: 12px; font: 800 17px system-ui, sans-serif; text-decoration: none; border: 0; cursor: pointer; margin-bottom: 10px; }
+.buy { background: var(--red); color: #fff; } .share { background: #fff; color: #111; }
+.tip { background: var(--card); border-radius: 14px; padding: 14px 16px; margin: 18px 0 0; font-size: 15px; color: var(--tx); }
+footer { margin-top: 28px; color: var(--mu); font-size: 14px; text-align: center; } footer a { color: #fff; }
+</style></head>
+<body><main>
+<h1>Tvoje jméno <b>na náramku</b> 👀</h1>
+<p>Napiš nápis, vyber barvy a hned uvidíš, jak bude vypadat. Ručně pletený z tkaničky od hokejových bruslí, kovová písmena.</p>
+<div class="stage" id="stage"><div class="wrap" id="wrap"><div class="lace" id="lace"></div></div></div>
+<label for="t">Nápis</label>
+<input id="t" maxlength="12" autocomplete="off" spellcheck="false" placeholder="PEPA">
+<div class="hint"><span>Písmena A–Z, čísla a mezera · max. 12 znaků</span><span id="cnt">0/12</span></div>
+<label>Barva tkaničky</label>
+<div class="cols" id="cols"></div>
+<div class="price" id="price"></div>
+<a class="b buy" id="buy" href="https://offsidestore.cz/products/zakladni-konfiguracni-naramek" target="_blank" rel="noopener">Chci ho 🛒</a>
+<button class="b share" id="share" type="button">Poslat náhled kámošovi 📤</button>
+<div class="tip">🎁 Tip na dárek: napiš jméno táty, bráchy nebo trenéra a pošli mu odkaz. V konfigurátoru pak nápis i barvu zadáš stejně jako tady.</div>
+<footer>Náhled je ilustrační, každý náramek je ruční práce.<br>Offside Store · <a href="https://offsidestore.cz">offsidestore.cz</a> · <a href="https://www.instagram.com/offsidestore.cz/">@offsidestore.cz</a></footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clean = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/^\s*NAHLED\b[\s:,-]*/, "").replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").slice(0, 12);
+const BASIC = [["Červená", "#E30613"], ["Modrá", "#1F4FBF"], ["Zelená", "#1f9d55"], ["Černá", "#14141a"], ["Žlutá", "#F2C200"], ["Růžová", "#ff5fa2"]];
+const q = new URLSearchParams(location.search);
+let color = "#E30613", club = "";
+function draw() {
+  const txt = clean($("t").value) || "PEPA";
+  $("lace").style.background = color;
+  $("lace").innerHTML = [...txt].map((c) => c === " " ? '<span class="ch sp"></span>' : `<span class="ch">${esc(c)}</span>`).join("");
+  const W = $("stage").clientWidth - 32, w = $("lace").offsetWidth, k = Math.min(0.62, W / Math.max(1, w));
+  $("wrap").style.transform = `translate(-50%,-50%) scale(${k})`;
+  const n = txt.replace(/ /g, "").length, extra = Math.max(0, n - 3);
+  $("price").innerHTML = `${290 + extra * 12} Kč <small>· 3 znaky v ceně, každý další 12 Kč</small>`;
+  $("cnt").textContent = `${clean($("t").value).length}/12`;
+  const u = new URL(location.href); u.searchParams.set("t", txt); club ? u.searchParams.set("c", club) : u.searchParams.delete("c"); history.replaceState(null, "", u);
+}
+function chips(list) {
+  $("cols").innerHTML = list.map(([n, c, code], i) => `<button type="button" data-c="${esc(c)}" data-code="${esc(code || "")}" aria-pressed="false"><i style="background:${esc(c)}"></i>${esc(n)}</button>`).join("");
+  $("cols").querySelectorAll("button").forEach((b) => b.onclick = () => pick(b));
+  const pre = q.get("c") && $("cols").querySelector(`[data-code="${CSS.escape(q.get("c").toUpperCase())}"]`);
+  pick(pre || $("cols").querySelector("button"));
+}
+function pick(b) {
+  $("cols").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  color = b.dataset.c; club = b.dataset.code; draw();
+}
+$("t").value = clean(q.get("t") || "");
+$("t").oninput = () => { const c = clean($("t").value); if (c !== $("t").value.toUpperCase()) $("t").value = c; draw(); };
+$("share").onclick = async () => {
+  const url = location.href, text = `Koukej, náramek s nápisem ${clean($("t").value) || "PEPA"} 🏒`;
+  try { if (navigator.share) return await navigator.share({ title: "Náhled náramku", text, url }); } catch (e) { return; }
+  try { await navigator.clipboard.writeText(url); $("share").textContent = "Odkaz zkopírován ✅"; } catch (e) { prompt("Zkopíruj odkaz:", url); }
+};
+window.addEventListener("resize", draw);
+fetch("../data/catalog.json").then((r) => r.json()).then((d) => {
+  const it = d.items || d, conf = it.find((i) => i.id === "zakladni-konfiguracni-naramek");
+  if (conf?.url) $("buy").href = conf.url;
+  chips([...BASIC, ...it.filter((i) => i.type === "naramek").map((i) => [i.short, i.color, i.code])]);
+}).catch(() => chips(BASIC));
+document.fonts?.ready.then(draw);
+</script>
+</body></html>
