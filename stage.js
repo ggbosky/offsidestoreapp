@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1797348586203";
-import { playerSVG, clueIcon } from "./player.js?v=1797348586203";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1797348586203";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1797369782949";
+import { playerSVG, clueIcon } from "./player.js?v=1797369782949";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1797369782949";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -242,6 +242,43 @@ const SCENES = {
     return { el, after() { fit(el.querySelector(".t"), 940, 200, 130); el.querySelectorAll(".vrl").forEach((x) => fit(x, 520, 110, 52, 30)); },
       draw(lt) { R.forEach((r, i) => { const t0 = 0.2 + i * 0.3, p = back((lt - t0) / 0.35); r.style.opacity = clamp((lt - t0) / 0.1); r.style.transform = `translateX(${(1 - p) * -700}px)`; });
         fin.style.opacity = clamp((lt - 1.0) / 0.2); } };
+  },
+  // "Padne to?" — one long tension shot: the puck slows down right before the goal line, status lines keep the question open,
+  // the payoff (goal + bracelet in the net) comes only at the very end → people watch to the end and rewatch.
+  puckshot(s) {
+    const code = s.code || "GÓL", col = s.color || "#E30613";
+    const el = h(`<div class="fill"><div class="abs" style="left:0;right:0;top:0;bottom:0;background:radial-gradient(90% 70% at 50% 55%,#3d4a62 0%,#232a3a 60%,#0d1018 100%)"></div>
+      <div class="abs" style="left:0;right:0;top:0;bottom:0;opacity:.12;background:repeating-linear-gradient(115deg,transparent 0 60px,rgba(255,255,255,.5) 60px 62px,transparent 62px 140px)"></div>
+      <div class="abs" style="left:0;right:0;top:1180px;height:12px;background:#1F4FBF;opacity:.8"></div>
+      <div class="abs it t ksh" style="left:70px;top:350px;text-align:center">${wordsHTML(s.text)}</div>
+      <div class="abs pkst" style="left:0;right:0;top:560px;text-align:center"><span class="chip w" style="font-size:50px;padding:16px 34px">Jde to…</span></div>
+      <svg class="abs pkgoal" viewBox="0 0 520 300" style="left:280px;top:690px;width:520px;height:300px">
+        <rect x="20" y="20" width="480" height="270" rx="8" fill="rgba(255,255,255,.07)" stroke="#E30613" stroke-width="16"/>
+        ${Array.from({ length: 11 }, (_, i) => `<line x1="${40 + i * 44}" y1="28" x2="${40 + i * 44}" y2="282" stroke="rgba(255,255,255,.28)" stroke-width="3"/>`).join("")}
+        ${Array.from({ length: 6 }, (_, i) => `<line x1="28" y1="${40 + i * 44}" x2="492" y2="${40 + i * 44}" stroke="rgba(255,255,255,.28)" stroke-width="3"/>`).join("")}</svg>
+      <div class="abs pkline" style="left:240px;width:600px;top:1000px;height:10px;border-radius:5px;background:#E30613;opacity:.85"></div>
+      <div class="abs pknet" style="left:0;right:0;top:800px;opacity:0">${laceHTML(code, col)}</div>
+      <div class="abs pk" style="left:480px;top:1380px;width:120px;height:56px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#3a3a44,#08080b 70%);box-shadow:0 10px 24px rgba(0,0,0,.6),inset 0 -8px 0 rgba(0,0,0,.5)"></div>
+      <div class="abs pkgol it" style="left:240px;right:240px;top:1120px;text-align:center;font-size:150px;opacity:0;color:#fff">GÓL!</div></div>`);
+    const pk = el.querySelector(".pk"), st = el.querySelector(".pkst .chip"), net = el.querySelector(".pknet"), gol = el.querySelector(".pkgol"), goal = el.querySelector(".pkgoal");
+    const LINES = s.lines || ["Jde to…", "Skoro… 😬", "No tak!", "Ještě kousek…", "TEĎ?!", "…"];
+    return { el, after() { fit(el.querySelector(".t"), 940, 190, 150); const l = net.querySelector(".lace"); l.style.transform = `translateX(-50%) scale(${Math.min(0.5, 440 / Math.max(1, l.offsetWidth)).toFixed(3)})`; },
+      draw(lt, dur = 9) {
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.08) / 0.25); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.08) / 0.06); w.style.transform = `scale(${1.4 - 0.4 * p})`; });
+        const hitAt = Math.max(2, dur - 1.6), u = clamp(lt / hitAt);
+        // it keeps moving the whole time but slows down right before the line: the last quarter of the way takes half the video
+        const f = u < 0.5 ? 0.75 * ease(u / 0.5) : 0.75 + 0.25 * Math.pow((u - 0.5) / 0.5, 2.2);
+        const y = 1380 + (880 - 1380) * f, wob = u > 0.5 && u < 1 ? Math.sin(lt * 9) * 5 : 0;
+        pk.style.transform = `translate(${wob}px,${y - 1380}px) scale(${1 - 0.25 * f})`;
+        const k = Math.min(LINES.length - 1, Math.floor(u * LINES.length));
+        st.textContent = lt >= hitAt ? "GÓÓÓL! 🔥" : LINES[k];
+        st.parentElement.style.transform = `scale(${1 + 0.05 * Math.sin(lt * (6 + 6 * u))})`;
+        const g = lt - hitAt;
+        gol.style.opacity = g > 0 ? clamp(g / 0.1) : 0; gol.style.transform = `scale(${g > 0 ? Math.min(1.25, 1.5 - 0.5 * back(g / 0.3)) : 1})`;
+        net.style.opacity = g > 0.15 ? clamp((g - 0.15) / 0.1) : 0; net.style.transform = `scale(${g > 0.15 ? 0.6 + 0.4 * back((g - 0.15) / 0.3) : 0.6})`;
+        pk.style.opacity = g > 0.1 ? 0 : 1;
+        goal.style.transform = g > 0 && g < 0.4 ? `translateX(${Math.sin(g * 80) * 10 * (1 - g / 0.4)}px)` : "";
+      } };
   },
   vcta(s) {
     const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
@@ -719,7 +756,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".tph, .vgrid, .vsub, .vtab, .vrule, .vfin, .gcm, .gsh, .kown, .tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".pkst, .pkgoal, .pkgol, .pknet, .tph, .vgrid, .vsub, .vtab, .vrule, .vfin, .gcm, .gsh, .kown, .tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
@@ -809,7 +846,7 @@ window.renderAt = (t) => {
     const talking = s.say && lt < Math.min(dur * 0.75, 0.2 + s.say.length * 0.06);
     open = talking ? Math.abs(Math.sin(t * Math.PI * 5.2)) * 0.8 : 0;
     const norm = (x) => plain(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "gshare", "tphone", "vhook", "vboard", "vrules", "vcta", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "qend", "qshop", "kcand", "tseats", "tstar", "tcta"].includes(s.type) && norm(s.say) !== norm(s.text);
+    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "gshare", "tphone", "puckshot", "vhook", "vboard", "vrules", "vcta", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "qend", "qshop", "kcand", "tseats", "tstar", "tcta"].includes(s.type) && norm(s.say) !== norm(s.text);
     if (spec.mascot?.bubble && s.say && spec.mascot?.on && !s.noBubble && adds) {
       bubble.textContent = plain(s.say);
       bubble.style.display = "";

@@ -1,13 +1,13 @@
-import { playerSVG } from "./player.js?v=1797348586203";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797348586203";
-import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797348586203";
-import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797348586203";
-import { ai, hasAI } from "./ai.js?v=1797348586203";
-import * as OSGemini from "./gemini.js?v=1797348586203";
+import { playerSVG } from "./player.js?v=1797369782949";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797369782949";
+import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797369782949";
+import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797369782949";
+import { ai, hasAI } from "./ai.js?v=1797369782949";
+import * as OSGemini from "./gemini.js?v=1797369782949";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1797348586203";
-import { paintIcons } from "./icons.js?v=1797348586203";
-import { tryonSelect } from "./tryon.js?v=1797348586203";
+import { initTools, refreshTools } from "./tools.js?v=1797369782949";
+import { paintIcons } from "./icons.js?v=1797369782949";
+import { tryonSelect } from "./tryon.js?v=1797369782949";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -612,9 +612,10 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const MOD = MAC ? "⌘" : "Ctrl";
 const plainT = (t) => String(t || "").replace(/\*/g, "");
 // colour + icon of a project (by kind / template)
-const LOOK = (p) => p.template === "nahled" ? ["var(--c-story)", "story"] : p.template === "los" ? ["var(--c-kasa)", "trophy"] : p.template === "tapeta" ? ["var(--c-story)", "story"] : p.template === "soutez" ? ["var(--c-kasa)", "trophy"] : p.template === "valka" ? ["var(--c-quiz)", "trophy"] : p.template === "tribuna" ? ["var(--c-story)", "users"] : p.template === "kasa" ? ["var(--c-kasa)", "mascot"] : p.template === "kviz-naramek" ? ["var(--c-quiz)", "trophy"] : p.template === "uhodni-hrace" || p.template === "kviz" ? ["var(--c-guess)", "goat"]
+const LOOK = (p) => p.template === "trefa" ? ["var(--c-quiz)", "trophy"] : p.template === "nahled" ? ["var(--c-story)", "story"] : p.template === "los" ? ["var(--c-kasa)", "trophy"] : p.template === "tapeta" ? ["var(--c-story)", "story"] : p.template === "soutez" ? ["var(--c-kasa)", "trophy"] : p.template === "valka" ? ["var(--c-quiz)", "trophy"] : p.template === "tribuna" ? ["var(--c-story)", "users"] : p.template === "kasa" ? ["var(--c-kasa)", "mascot"] : p.template === "kviz-naramek" ? ["var(--c-quiz)", "trophy"] : p.template === "uhodni-hrace" || p.template === "kviz" ? ["var(--c-guess)", "goat"]
   : p.kind === "carousel" ? ["var(--c-car)", "carousel"] : p.kind === "story" ? ["var(--c-story)", "story"] : ["var(--c-reel)", "reel"];
 const FORMATS = [
+  { k: "trefa", c: "var(--c-quiz)", ic: "trophy", t: "Padne to? 🥅", d: "Napětí: puk se plíží k bráně a divák čeká, jestli padne gól. Dokoukaná videa = dosah. Na konci náramek v síti a NAPIŠ GÓL." },
   { k: "los", c: "var(--c-kasa)", ic: "trophy", t: "Stírací los 🎟️", d: "Napiš LOS → ManyChat pošle náhodnou slevu 10 / 15 / 25 %. Každý vyhraje, nikdo neví kolik. Komentáře + prodeje." },
   { k: "nahled", c: "var(--c-story)", ic: "story", t: "Jméno na náramku 👀", d: "Napiš NÁHLED + jméno → ManyChat pošle odkaz na náhled náramku s tím jménem. Osobní, sdílí se, vede rovnou k objednávce." },
   { k: "tapeta", c: "var(--c-story)", ic: "story", t: "Tapeta zdarma 📱", d: "Magnet na sledující. Lidi napíšou TAPETA a ManyChat jim po followu pošle tapety všech klubů. Funguje pořád dokola." },
@@ -697,7 +698,7 @@ function drawDash() {
   $("#dToday").textContent = `${hi} · ${now.toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
   const n = (f) => LIST.filter(f).length;
   // formats
-  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "uhodni-hrace", "kviz-naramek", "tribuna", "valka", "tapeta", "soutez", "nahled", "los"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa"), quiz: n((p) => p.template === "kviz-naramek"), tribuna: n((p) => p.template === "tribuna"), valka: n((p) => p.template === "valka"), tapeta: n((p) => p.template === "tapeta"), soutez: n((p) => p.template === "soutez") };
+  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "uhodni-hrace", "kviz-naramek", "tribuna", "valka", "tapeta", "soutez", "nahled", "los", "trefa"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa"), quiz: n((p) => p.template === "kviz-naramek"), tribuna: n((p) => p.template === "tribuna"), valka: n((p) => p.template === "valka"), tapeta: n((p) => p.template === "tapeta"), soutez: n((p) => p.template === "soutez") };
   $("#dFormats").innerHTML = FORMATS.map((f) => `<button class="fmt" data-fmt="${f.k}" style="--c:${f.c}"><span class="ic"><i data-ic="${f.ic}" data-size="24"></i></span><b>${f.t}</b><p>${f.d}</p>
     <span class="row" style="margin:0;justify-content:space-between"><span class="go">Začít →</span><span class="muted small">${cnt[f.k] ? cnt[f.k] + " v projektech" : ""}</span></span></button>`).join("");
   $("#dFormats").querySelectorAll(".fmt").forEach((b) => b.onclick = () => startFormat(b.dataset.fmt));
@@ -774,6 +775,7 @@ function startFormat(k) {
   if (k === "tapeta") return openPicker("reel", { template: "tapeta" });
   if (k === "nahled") return openPicker("reel", { template: "nahled" });
   if (k === "los") return openPicker("reel", { template: "los" });
+  if (k === "trefa") return openPicker("reel", { template: "trefa" });
   if (k === "soutez") return openPicker("reel", { template: "soutez" });
   openPicker(k);
 }
@@ -868,6 +870,7 @@ function cmdItems() {
   add("Vytvořit", "mascot", "Příběh s Offíkem", "kreslená série", () => startFormat("kasa"));
   add("Vytvořit", "users", "Tribuna fanoušků", "každý komentující ve videu", () => startFormat("tribuna"));
   add("Vytvořit", "trophy", "Válka klubů", "fanoušci soutěží v komentech", () => startFormat("valka"));
+  add("Vytvořit", "trophy", "Padne to?", "napětí → napiš GÓL", () => startFormat("trefa"));
   add("Vytvořit", "trophy", "Stírací los", "napiš LOS → sleva", () => startFormat("los"));
   add("Vytvořit", "story", "Jméno na náramku", "napiš NÁHLED + jméno", () => startFormat("nahled"));
   add("Vytvořit", "story", "Tapeta zdarma", "magnet na sledující", () => startFormat("tapeta"));
