@@ -1,13 +1,13 @@
-import { playerSVG } from "./player.js?v=1797151972314";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797151972314";
-import { parseFan, valkaCount } from "./lib/templates.mjs?v=1797151972314";
-import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797151972314";
-import { ai, hasAI } from "./ai.js?v=1797151972314";
-import * as OSGemini from "./gemini.js?v=1797151972314";
+import { playerSVG } from "./player.js?v=1797348586203";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797348586203";
+import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797348586203";
+import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797348586203";
+import { ai, hasAI } from "./ai.js?v=1797348586203";
+import * as OSGemini from "./gemini.js?v=1797348586203";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1797151972314";
-import { paintIcons } from "./icons.js?v=1797151972314";
-import { tryonSelect } from "./tryon.js?v=1797151972314";
+import { initTools, refreshTools } from "./tools.js?v=1797348586203";
+import { paintIcons } from "./icons.js?v=1797348586203";
+import { tryonSelect } from "./tryon.js?v=1797348586203";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -156,7 +156,9 @@ Vrať JSON {"name":"název série, max 4 slova","hook":{"scene":"…","props":"�
   } catch (e) { toast("AI: " + e.message + " — použiju náhodný příběh z knihovny"); return {}; }
 }
 async function createProject(body, plan) {
-  let x = await api("/api/projects", { method: "POST", body: { ...body, used: usedPlayers() } });
+  // new reels of the same format rotate through the 5 versions automatically
+  const variant = body.kind === "reel" ? (LIST.filter((p) => p.kind === "reel" && p.template === body.template).length % 5) + 1 : undefined;
+  let x = await api("/api/projects", { method: "POST", body: { ...body, variant, used: usedPlayers() } });
   if (plan) x = await api("/api/projects/" + x.id, { method: "PUT", body: { plan } });
   return x;
 }
@@ -263,6 +265,8 @@ function draw() {
   $("#plan").value = P.plan || ""; $("#status").value = P.status || "";
   $("#rebuild").textContent = P.template === "uhodni-hrace" || (P.kind === "story" && P.template === "kviz") ? "↻ Jiný hráč" : "↻ Jiné kluby";
   $("#rebuild").hidden = P.kind === "story" && ["otazky", "akce", "oznameni", "nove-video", "kod-udalost"].includes(P.template);
+  $("#variantRow").hidden = !reel;
+  if (reel) { $("#variant").innerHTML = VARIANT_STYLES.map((s, i) => `<option value="${i + 1}">Verze ${i + 1} · ${esc(s.name)}</option>`).join(""); $("#variant").value = String(P.spec.variant || 1); }
   const list = reel ? P.spec.scenes : P.spec.slides;
   $("#items").innerHTML = list.map(fields).join("");
   $("#items").querySelectorAll(".item").forEach((el) => {
@@ -382,6 +386,12 @@ $("#mOn").onchange = () => { P.spec.mascot = { ...P.spec.mascot, on: $("#mOn").c
 $("#mBubble").onchange = () => { P.spec.mascot = { ...P.spec.mascot, bubble: $("#mBubble").checked }; save(); refresh(); };
 $("#sound").onchange = () => { P.spec.sound = $("#sound").checked ? "hits" : "none"; save(); };
 $("#music").onchange = () => { P.spec.music = $("#music").checked; save(); };
+$("#variant").onchange = () => busy($("#variant"), async () => {
+  const v = +$("#variant").value, spec = applyVariant(P.spec, v);
+  P = await api(`/api/projects/${P.id}`, { method: "PUT", body: { spec } });
+  P = await api(`/api/projects/${P.id}/caption`, { method: "POST", body: { seed: (P.spec.seed || 1) + v * 7919 } });
+  draw(); loadList(); toast(`Verze ${v}: ${VARIANT_STYLES[v - 1].name}${P.voice ? " · vygeneruj nový hlas" : ""}`);
+});
 $("#rebuild").onclick = () => busy($("#rebuild"), async () => { P = await api(`/api/projects/${P.id}/rebuild`, { method: "POST", body: { used: usedPlayers() } }); draw(); loadList(); });
 $("#del").onclick = async () => { if (!confirm("Smazat projekt „" + P.title + "“ i s vyrenderovanými soubory?")) return; await api("/api/projects/" + P.id, { method: "DELETE" }); P = null; draw(); loadList(); };
 

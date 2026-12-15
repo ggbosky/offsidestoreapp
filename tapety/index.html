@@ -13,13 +13,13 @@ p { color: var(--mu); margin: 0 0 18px; }
 .c div { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .c strong { font-size: 15px; }
 a.b { display: block; text-align: center; padding: 9px 10px; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; }
-a.dl { background: #fff; color: #111; } a.sh { background: var(--red); color: #fff; }
+a.dl { background: #fff; color: #111; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 !important; flex-direction: row !important; } .two a.b { padding: 9px 4px; } a.sh { background: var(--red); color: #fff; }
 .tip { background: var(--card); border-radius: 14px; padding: 14px 16px; margin: 0 0 20px; color: var(--tx); font-size: 15px; }
 footer { margin-top: 30px; color: var(--mu); font-size: 14px; text-align: center; } footer a { color: #fff; }
 </style></head>
 <body><main>
-<h1>Tapeta tvého <b>klubu</b> 📱</h1>
-<p>Zdarma, v rozlišení pro mobil. Ťukni na „Stáhnout“, nebo podrž prst na obrázku a dej Uložit.</p>
+<h1>Tapeta tvého <b>klubu</b> 📱💻</h1>
+<p>Zdarma na mobil i na počítač (4K, sedne i na Full HD a notebook). Ťukni na „Mobil“ nebo „PC“, případně podrž prst na obrázku a dej Uložit.</p>
 <div class="tip">🧵 Ten náramek z tapety existuje doopravdy: ručně pletený z tkaniček od bruslí. Tvůj klub tu chybí? Napiš nám na Instagramu <b>NÁRAMEK</b> a název klubu.</div>
 <div class="g" id="g"></div>
 <footer>Offside Store · <a href="https://offsidestore.cz">offsidestore.cz</a> · <a href="https://www.instagram.com/offsidestore.cz/">@offsidestore.cz</a></footer>
@@ -28,7 +28,7 @@ footer { margin-top: 30px; color: var(--mu); font-size: 14px; text-align: center
 fetch("list.json").then((r) => r.json()).then((L) => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   document.getElementById("g").innerHTML = L.map((w) => `<div class="c"><img src="${esc(w.file)}" alt="Tapeta ${esc(w.club)}" loading="lazy">
-    <div><strong>${esc(w.name)}</strong><a class="b dl" href="${esc(w.file)}" download="tapeta-${esc(w.code.toLowerCase())}.jpg">Stáhnout</a>
+    <div><strong>${esc(w.name)}</strong><div class="two"><a class="b dl" href="${esc(w.file)}" download="tapeta-${esc(w.code.toLowerCase())}.jpg">📱 Mobil</a>${w.pc ? `<a class="b dl" href="${esc(w.pc)}" download="tapeta-pc-${esc(w.code.toLowerCase())}.jpg">💻 PC</a>` : ""}</div>
     <a class="b sh" href="${esc(w.url)}">Náramek ${esc(w.name)}</a></div></div>`).join("");
 }).catch(() => { document.getElementById("g").textContent = "Tapety se nepodařilo načíst. Zkus stránku obnovit."; });
 </script>

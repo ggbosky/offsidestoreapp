@@ -13,8 +13,9 @@ function apiKey() {
   if (!k) throw new Error("Nejdřív vlož Gemini API klíč v záložce Nastavení");
   return k;
 }
-const voiceName = () => { try { return localStorage.getItem("offside-gemini-voice") || "Puck"; } catch { return "Puck"; } };
-import { quotaInfo, ttsModels, BILLING_HELP } from "../gemini.js?v=1797151972314";
+let VOICE_OF_SPEC = null; // each reel version has its own voice (spec.voiceName); the Settings voice is the default
+const voiceName = () => { if (VOICE_OF_SPEC) return VOICE_OF_SPEC; try { return localStorage.getItem("offside-gemini-voice") || "Puck"; } catch { return "Puck"; } };
+import { quotaInfo, ttsModels, BILLING_HELP } from "../gemini.js?v=1797348586203";
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // director's notes per scene type (Gemini TTS follows natural-language style instructions)
@@ -150,6 +151,7 @@ function wav(chunks) {
 
 // → { blob, words } — words = [start, end, word] for every spoken word, exact per scene
 export async function geminiVoice(spec, onStatus) {
+  VOICE_OF_SPEC = spec.voiceName || null;
   const key = apiKey();
   const lines = spec.scenes.map((s) => ({ type: s.type, text: (s.say || "").trim() })).filter((l) => l.text);
   if (!lines.length) throw new Error("Scény nemají žádný text pro hlas");

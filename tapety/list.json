@@ -4,83 +4,95 @@
   "name": "Zlín",
   "club": "RI Okna Berani Zlín",
   "file": "zln.jpg",
-  "url": "https://offsidestore.cz/products/naramek-ri-okna-berani-zlin-zln"
+  "url": "https://offsidestore.cz/products/naramek-ri-okna-berani-zlin-zln",
+  "pc": "pc/zln.jpg"
  },
  {
   "code": "SLA",
   "name": "Slavia",
   "club": "HC Slavia Praha",
   "file": "sla.jpg",
-  "url": "https://offsidestore.cz/products/naramek-hc-slavia-praha-sla"
+  "url": "https://offsidestore.cz/products/naramek-hc-slavia-praha-sla",
+  "pc": "pc/sla.jpg"
  },
  {
   "code": "LIT",
   "name": "Litvínov",
   "club": "HC Verva Litvínov",
   "file": "lit.jpg",
-  "url": "https://offsidestore.cz/products/naramek-hc-verva-litvinov-lit"
+  "url": "https://offsidestore.cz/products/naramek-hc-verva-litvinov-lit",
+  "pc": "pc/lit.jpg"
  },
  {
   "code": "TRE",
   "name": "Trenčín",
   "club": "HK Dukla Trenčín",
   "file": "tre.jpg",
-  "url": "https://offsidestore.cz/products/naramek-hk-dukla-trencin-tre"
+  "url": "https://offsidestore.cz/products/naramek-hk-dukla-trencin-tre",
+  "pc": "pc/tre.jpg"
  },
  {
   "code": "KLA",
   "name": "Kladno",
   "club": "HC Rytíři Kladno",
   "file": "kla.jpg",
-  "url": "https://offsidestore.cz/products/naramek-hc-rytiri-kladno-kla"
+  "url": "https://offsidestore.cz/products/naramek-hc-rytiri-kladno-kla",
+  "pc": "pc/kla.jpg"
  },
  {
   "code": "TRI",
   "name": "Třinec",
   "club": "HC Oceláři Třinec",
   "file": "tri.jpg",
-  "url": "https://offsidestore.cz/products/naramek-hc-ocelari-trinec-tri"
+  "url": "https://offsidestore.cz/products/naramek-hc-ocelari-trinec-tri",
+  "pc": "pc/tri.jpg"
  },
  {
   "code": "PCE",
   "name": "Pardubice",
   "club": "HC Dynamo Pardubice",
   "file": "pce.jpg",
-  "url": "https://offsidestore.cz/products/naramek-hc-dynamo-pardubice-pce"
+  "url": "https://offsidestore.cz/products/naramek-hc-dynamo-pardubice-pce",
+  "pc": "pc/pce.jpg"
  },
  {
   "code": "VSE",
   "name": "Vsetín",
   "club": "VHK ROBE Vsetín",
   "file": "vse.jpg",
-  "url": "https://offsidestore.cz/products/naramek-vhk-robe-vsetin-vse"
+  "url": "https://offsidestore.cz/products/naramek-vhk-robe-vsetin-vse",
+  "pc": "pc/vse.jpg"
  },
  {
   "code": "SLB",
   "name": "Slovan",
   "club": "HC Slovan Bratislava",
   "file": "slb.jpg",
-  "url": "https://offsidestore.cz/products/naramek-hc-slovan-bratislava-slb"
+  "url": "https://offsidestore.cz/products/naramek-hc-slovan-bratislava-slb",
+  "pc": "pc/slb.jpg"
  },
  {
   "code": "SPA",
   "name": "Sparta",
   "club": "HC Sparta Praha",
   "file": "spa.jpg",
-  "url": "https://offsidestore.cz/products/naramek-hc-sparta-praha-spa"
+  "url": "https://offsidestore.cz/products/naramek-hc-sparta-praha-spa",
+  "pc": "pc/spa.jpg"
  },
  {
   "code": "KOM",
   "name": "Kometa",
   "club": "HC Kometa Brno",
   "file": "kom.jpg",
-  "url": "https://offsidestore.cz/products/naramek-kometa-brno-kom"
+  "url": "https://offsidestore.cz/products/naramek-kometa-brno-kom",
+  "pc": "pc/kom.jpg"
  },
  {
   "code": "JIH",
   "name": "Jihlava",
   "club": "HC Dukla Jihlava",
   "file": "jih.jpg",
-  "url": "https://offsidestore.cz/products/naramek-dukla-jihlava-jih"
+  "url": "https://offsidestore.cz/products/naramek-dukla-jihlava-jih",
+  "pc": "pc/jih.jpg"
  }
 ]

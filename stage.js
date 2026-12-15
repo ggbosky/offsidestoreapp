@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1797151972314";
-import { playerSVG, clueIcon } from "./player.js?v=1797151972314";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1797151972314";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1797348586203";
+import { playerSVG, clueIcon } from "./player.js?v=1797348586203";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1797348586203";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -580,7 +580,7 @@ const SCENES = {
       <div class="abs" style="left:0;right:0;top:300px;text-align:center"><span class="chip w q">POZNÁŠ KLUB?</span></div>
       <div class="lw abs" style="left:0;right:0;top:700px">${laceHTML(s.text, it.color || "#E30613")}</div>
       <div class="abs bar" style="left:240px;top:960px;height:16px;width:600px;border-radius:9px;background:rgba(255,255,255,.18)"><div style="height:100%;width:0;background:#E30613;border-radius:9px"></div></div>
-      <div class="abs it name" style="left:60px;right:60px;top:1000px;text-align:center;font-size:110px;opacity:0">${esc(it.short || s.sub)}</div>
+      <div class="abs it name" style="left:80px;right:80px;top:1000px;text-align:center;font-size:100px;opacity:0">${esc(it.short || s.sub)}</div>
       <div class="abs" style="left:0;right:0;top:1140px;text-align:center"><span class="chip full" style="opacity:0">${esc(s.sub || "")}</span></div></div>`);
     const chs = el.querySelectorAll(".ch"), lw = el.querySelector(".lw"), ph = el.querySelector(".photo"), bar = el.querySelector(".bar div"),
       barW = el.querySelector(".bar"), name = el.querySelector(".name"), full = el.querySelector(".full"), q = el.querySelector(".q");
@@ -591,7 +591,7 @@ const SCENES = {
       const r = ease((lt - rv) / 0.3);
       ph.style.opacity = r; barW.style.opacity = 1 - r; q.style.opacity = 1 - r;
       lw.style.transform = `translateY(${-r * 260}px)`;
-      const b = back((lt - rv) / 0.32); name.style.opacity = clamp((lt - rv) / 0.08); name.style.transform = `scale(${0.4 + 0.6 * b})`;
+      const b = back((lt - rv) / 0.32); name.style.opacity = clamp((lt - rv) / 0.08); name.style.transform = `scale(${0.4 + 0.6 * Math.min(1, b)})`;
       full.style.opacity = clamp((lt - rv - 0.2) / 0.15);
     } };
   },
@@ -610,13 +610,13 @@ const SCENES = {
   poll(s) {
     const its = (s.items || []).map(item);
     const el = h(`<div class="fill">${dark()}<div class="abs it ttl" style="left:70px;top:360px;font-size:96px">${accent(s.text)}</div>
-      ${its.map((it, i) => `<div class="row" style="top:${570 + i * 228}px"><div class="n">${i + 1}</div><div class="th" style="background-image:url('${it.image}')"></div>
+      ${its.map((it, i) => `<div class="row" style="top:${570 + i * 228}px;right:80px"><div class="n">${i + 1}</div><div class="th" style="background-image:url('${it.image}')"></div>
         <div><div class="t">${esc(it.short || it.name)}</div><div class="s">${esc(it.club || "")}</div></div></div>`).join("")}</div>`);
     const rows = el.querySelectorAll(".row"), ttl = el.querySelector(".ttl");
     return { el, after() { fit(ttl, 940, 190, 96); },
       draw(lt) {
         ttl.style.opacity = clamp(lt / 0.2);
-        rows.forEach((r, i) => { const p = back((lt - 0.2 - i * 0.32) / 0.3); r.style.opacity = clamp((lt - 0.2 - i * 0.32) / 0.1); r.style.transform = `translateX(${(1 - p) * 500}px)`; });
+        rows.forEach((r, i) => { const p = back((lt - 0.2 - i * 0.32) / 0.3); r.style.opacity = clamp((lt - 0.2 - i * 0.32) / 0.1); r.style.transform = `translateX(${(1 - Math.min(1, p)) * 500}px)`; });
       } };
   },
   code(s) {
