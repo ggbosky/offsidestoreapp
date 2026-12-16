@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Klip z mobilu</title><meta name="description" content="Vlastní video + hook ve stylu velkých hokejových stránek → hotové MP4 pro Reels a TikTok.">
-<link rel="stylesheet" href="../fonts/montserrat/800.css"><link rel="stylesheet" href="../fonts/montserrat/900-italic.css">
+<link rel="stylesheet" href="../fonts/montserrat/800.css">
 <style>
 :root { --bg: #0b0b0e; --card: #16161a; --line: #2a2a31; --tx: #fff; --mu: #a9a9b3; --red: #E30613; }
 * { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--tx); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -43,6 +43,12 @@ input[type=range] { width: 100%; accent-color: var(--red); }
     <div id="trimBox" style="display:none">
       <label class="l">Začátek: <span id="sLab">0,0</span> s · Konec: <span id="eLab">0,0</span> s · Délka: <span id="dLab">0</span> s</label>
       <input type="range" id="s" min="0" max="10" step="0.1" value="0"><input type="range" id="e" min="0" max="10" step="0.1" value="10">
+      <div id="frameBox" style="display:none">
+        <label class="l" for="pan">Výřez na výšku: posuň, co má být vidět (video na šířku se automaticky ořízne na 9:16)</label>
+        <input type="range" id="pan" min="0" max="100" step="1" value="50">
+        <label class="l" for="zoom">Přiblížení</label>
+        <input type="range" id="zoom" min="100" max="200" step="1" value="100">
+      </div>
       <label class="chk"><input type="checkbox" id="mute"> Ztlumit původní zvuk (pak si v IG / TikToku přidej trendový zvuk)</label>
     </div>
   </div>
@@ -52,12 +58,15 @@ input[type=range] { width: 100%; accent-color: var(--red); }
     <label class="l" for="txt">Text (můžeš přepsat)</label>
     <textarea id="txt" rows="3"></textarea>
     <label class="l">Styl</label>
-    <div class="seg" id="style"><button data-v="pruh" aria-pressed="true">Bílý pruh (meme)</button><button data-v="titulek">Titulek přes video</button></div>
+    <div class="seg" id="style"><button data-v="pruh" aria-pressed="true">Bílý pruh</button><button data-v="titulek">Titulek</button></div>
+    <label class="l">Kde text</label>
+    <div class="seg" id="pos"><button data-v="top" aria-pressed="true">Nahoře</button><button data-v="mid">Uprostřed</button></div>
+    <label class="chk"><input type="checkbox" id="wm"> Malý nápis offsidestore.cz dole</label>
   </div>
 
   <div class="step"><h2><i>3</i>Výzva dole (nepovinná)</h2>
     <div class="row"><div><label class="l" for="kw">Slovo do komentů (ManyChat)</label><input type="text" id="kw" placeholder="třeba GÓL, NÁRAMEK, TAPETA" maxlength="14"></div>
-      <div><label class="l" for="cta">Text výzvy</label><input type="text" id="cta" maxlength="40" placeholder="Napiš do komentů 👇"></div></div>
+      <div><label class="l" for="cta">Text výzvy</label><input type="text" id="cta" maxlength="40" placeholder="nech prázdné = žádná výzva"></div></div>
     <p class="tip" style="margin-top:8px">Bez slova = jen otázka do komentů (nejpřirozenější, jako u velkých stránek). Se slovem ti ManyChat pošle do zpráv to, co máš nastavené (náramek, tapetu, dopravu zdarma).</p>
   </div>
 
@@ -84,41 +93,39 @@ const W = 1080, H = 1920, FPS = 30, SR = 48000;
 // hooks from the analysed big hockey pages (15k likes: known situation + a question everybody has an opinion on),
 // rewritten for OWN footage. "natoč" = what to film.
 const HOOKS = [
-  ["Zvuky a momenty", [
-    ["Zvuk, který zná každý hokejista 🔊 Poznáš ho?", "Broušení bruslí, šněrování, puk o mantinel. Detail, zvuk nahlas.", "Poznáš ten zvuk? Napiš do komentářů 👇"],
-    ["Nejhorší zvuk v hokeji? 😩", "Puk do tyčky / do plexi. Dej zvuk nahlas.", "Jaký je podle tebe nejhorší zvuk v hokeji? 👇"],
-    ["Když řekneš „stop“ 🛑✋ a led to odnese 😬", "Prudké zastavení se sprškou ledu do kamery (zpomaleně).", "Kdo z vás takhle zastaví? Označ ho 👇"],
-    ["Padne to? 👀 Vydrž až do konce", "Střela, která jde pomalu k bráně. Konec až na posledních sekundách.", "Padlo to? Napiš ANO / NE 👇"],
+  ["Zvuky (lidi to pouštějí znova)", [
+    ["Nejlepší zvuk na světě. Nehádej se.", "Broušení bruslí zblízka, jiskry, zvuk nahlas.", "Lepší zvuk neexistuje. Nebo jo? Napiš jakej."],
+    ["Tenhle zvuk pozná jen ten, kdo hrál hokej", "Utahování tkaniček v kabině, detail na ruce.", "Poznal jsi to hned? Napiš, kolik let hraješ."],
+    ["Když puk trefí tyčku a celej zimák ztichne", "Střela do tyčky na tréninku, zvuk nahlas, pak ticho.", "Nejhorší zvuk v hokeji. Souhlas?"],
+    ["Čerstvej led po rolbě. Kdo by to nerozjel?", "Prázdný lesklý led, pak první stopa bruslí.", "Kdo by šel jako první? Označ ho."],
   ]],
-  ["Otázka pro správné fandy 🫡", [
-    ["Otázka pro správné fandy 🫡 Poznáš, který je to zimák?", "Pomalý záběr tribuny / střechy / vstupu na zimák, bez názvu.", "Poznáš zimák? Napiš tip do komentářů 👇"],
-    ["Otázka pro správné fandy 🫡 Kolik let ti bylo, když jsi poprvé stál na bruslích?", "Malé brusle, staré fotky, první krůčky na ledě.", "Kolik ti bylo? Napiš číslo 👇"],
-    ["Ukaž mi svůj náramek a já ti řeknu, komu fandíš 👀", "Ruka s náramkem v barvách klubu, pomalé otočení.", "Komu fandíš ty? Napiš klub 👇"],
+  ["Ze života (každej se v tom najde)", [
+    ["6:00, venku −5 a ty jedeš na led. Proč to děláme?", "Tma na parkovišti, taška, zamrzlé auto, pak světla zimáku.", "V kolik jsi měl nejdřívější trénink?"],
+    ["Máma: „Hlavně opatrně.“\nJá na ledě:", "Pád, střet u mantinelu nebo zastavení se sprškou ledu.", "Označ toho, kdo opatrně neumí."],
+    ["Trenér: „Ještě poslední kolečko.“\nTo poslední kolečko:", "Kolečka kolem kruhů, únava, pak další a další.", "Kolik koleček bylo nejvíc? Přiznej se."],
+    ["Když řekneš, že jdeš jen na jednu třetinu", "Tribuna: 1. třetina, pak prodloužení, pořád tam sedíš.", "Kdo to dělá každej zápas? Označ ho."],
+    ["Brankář, když mu na tréninku dáš gól", "Reakce gólmana po gólu (vztek, hokejka do břevna).", "Označ gólmana, kterej tohle dělá."],
   ]],
-  ["Jen se přiznej 🫣", [
-    ["Tak schválně, kdo taky jde jen na jednu třetinu a zůstane do prodloužení? 🫣 Jen se přiznej!", "Ty nebo kámoš na tribuně, hodinky / mobil s časem, pak gól.", "Přiznej se 🫣 Označ kámoše, který to dělá taky 👇"],
-    ["Kdo taky řve na rozhodčího v telce, jako by ho slyšel? 🫣", "Kámoš u televize v dresu, gesta na obrazovku (bez záběru přenosu).", "Označ toho, kdo to dělá 👇"],
-    ["POV: máš šťastný dres a prostě ho nepereš 🫣", "Dres na židli, vítězné gesto, pozdě večer.", "Máš taky šťastnou věc? Napiš jakou 👇"],
-  ]],
-  ["Kdyby byl… 🤔", [
-    ["Ke kterému antiviru byste přiřadili tenhle zákrok? 🤫", "Gólman / obránce na tréninku zastaví všechno.", "Avast, ESET, nebo Windows Defender? 👇"],
-    ["Kdyby byl tenhle kámoš zvíře, které by to bylo? 🤔", "Kámoš na ledě, něco vtipně nepovedeného.", "Napiš zvíře a označ ho 👇"],
-    ["Takhle nějak vypadá první školní den v podání brankáře 💨", "Brankář v plné výstroji jde chodbou / do auta / s taškou.", "Označ brankáře, kterého znáš 👇"],
+  ["Hádky do komentů", [
+    ["Pravák, nebo levák? Tohle rozdělí každou kabinu.", "Řada hokejek opřená o zeď, pomalý průlet kamerou.", "Pravák, nebo levák? Jedno slovo."],
+    ["Nejhorší zimák, na kterým jsi kdy hrál? Já začnu.", "Starý zimák: oprýskané mantinely, zima, tribuna.", "Napiš ten svůj. Kdo vyhraje?"],
+    ["Hokejka za osm tisíc a bránu stejně netrefím", "Střela vedle, ideálně několikrát po sobě.", "Kolik stála tvoje nejdražší hokejka?"],
+    ["Ukaž mi svůj náramek a řeknu ti, komu fandíš", "Ruka s náramkem v barvách klubu, otočení k foťáku.", "Tak komu? Napiš klub."],
   ]],
   ["Náramky (dílna)", [
-    ["Tahle tkanička byla ještě včera v bruslích 🧵", "Tkanička z brusle → pletení → hotový náramek na ruce.", "Jakou barvu bys chtěl? Napiš 👇"],
-    ["Hádej, kolik minut trvá upléct jeden náramek ⏱️", "Zrychlené pletení od začátku do konce.", "Napiš svůj tip v minutách 👇"],
-    ["Tvoje jméno, upletené z hokejové tkaničky 👀", "Navlékání kovových písmen jednoho jména.", "Jaké jméno mám udělat příště? 👇"],
+    ["Tahle tkanička minulou sezónu odehrála 40 zápasů", "Stará tkanička z bruslí, pak pletení, pak hotový náramek.", "Jaký barvy bys chtěl ty?"],
+    ["Hádej, jak dlouho trvá upléct jeden náramek", "Zrychlené pletení od začátku do konce, bez střihu.", "Napiš tip v minutách. Kdo bude nejblíž?"],
+    ["Číslo z dresu, ale na ruku", "Navlékání kovových písmen a čísla, pak náramek na ruce.", "Jaký číslo nosíš ty?"],
   ]],
 ];
-let file = null, url = null, dur = 0, s = 0, e = 0, style = "pruh", hookCap = "", playing = false;
+let file = null, url = null, dur = 0, s = 0, e = 0, style = "pruh", pos = "top", hookCap = "", playing = false;
 
 // ── hook list ──
 const hk = $("hooks");
 HOOKS.forEach(([cat, list]) => {
   const c = document.createElement("div"); c.className = "cat"; c.textContent = cat; hk.appendChild(c);
   list.forEach(([t, nat, cap]) => {
-    const b = document.createElement("button"); b.className = "hk"; b.innerHTML = `${esc(t)}<small>🎬 Natoč: ${esc(nat)}</small>`;
+    const b = document.createElement("button"); b.className = "hk"; b.innerHTML = `${esc(t).replace(/\n/g, " ")}<small>🎬 Natoč: ${esc(nat)}</small>`;
     b.onclick = () => { hk.querySelectorAll(".hk").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); $("txt").value = t; hookCap = cap; update(); };
     hk.appendChild(b);
   });
@@ -126,6 +133,8 @@ HOOKS.forEach(([cat, list]) => {
 function esc(x) { return String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 hk.querySelector(".hk").click();
 
+$("pos").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; pos = b.dataset.v; $("pos").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); draw(); };
+["pan", "zoom", "wm"].forEach((id) => $(id).addEventListener("input", () => draw()));
 $("style").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; style = b.dataset.v; $("style").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); draw(); };
 ["txt", "kw", "cta"].forEach((id) => $(id).addEventListener("input", update));
 
@@ -139,7 +148,7 @@ function load(f) {
   V.onloadedmetadata = () => {
     dur = V.duration; s = 0; e = Math.min(dur, 15);
     for (const id of ["s", "e"]) { $(id).max = dur.toFixed(1); } $("s").value = s; $("e").value = e;
-    $("trimBox").style.display = "block"; $("play").disabled = $("exp").disabled = false; trimLabels();
+    $("trimBox").style.display = "block"; $("frameBox").style.display = V.videoWidth / V.videoHeight > 0.6 ? "block" : "none"; $("pan").value = 50; $("zoom").value = 100; $("play").disabled = $("exp").disabled = false; trimLabels();
     msg(dur > 15 ? "Video je delší než 15 s. Ořízni ho: kratší video lidi dokoukají a to dělá dosah." : "Hotovo. Zkontroluj náhled a stáhni MP4.");
     V.currentTime = 0.05;
   };
@@ -153,10 +162,10 @@ function msg(t, err) { $("msg").textContent = t; $("msg").className = "msg" + (e
 // ── caption for the post ──
 function update() {
   const kw = $("kw").value.trim().toUpperCase();
-  $("cta").placeholder = kw ? `Napiš ${kw} do komentů 👇` : "Napiš do komentů 👇";
-  const lines = [$("txt").value.trim(), hookCap];
-  if (kw) lines.push(`Napiš do komentářů ${kw} a do zpráv ti pošlu dárek 📩`);
-  lines.push("#hokej #ceskyhokej #hokejovyfanousek #extraliga #offsidestore");
+  $("cta").placeholder = kw ? `Napiš ${kw} 👇` : "nech prázdné = žádná výzva";
+  const lines = [$("txt").value.trim().replace(/\n/g, " "), hookCap];
+  if (kw) lines.push(`Napiš ${kw} a pošlu ti do zpráv dárek.`);
+  lines.push("#hokej #hokejista #ceskyhokej #hokejovyfanousek #offsidestore");
   $("caption").textContent = lines.filter(Boolean).join("\n\n").replace(/[—–]\s?/g, "");
   draw();
 }
@@ -176,40 +185,44 @@ function fitText(text, font, maxW, maxH, big, small, lh) {
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 function cover(vw, vh, x, y, w, h) { const k = Math.max(w / vw, h / vh), dw = vw * k, dh = vh * k; ctx.drawImage(V, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); }
-function draw() {
-  ctx.fillStyle = "#0b0b0e"; ctx.fillRect(0, 0, W, H);
-  const vw = V.videoWidth, vh = V.videoHeight, has = vw > 0, text = $("txt").value.trim();
-  let boxB = 250;
-  if (style === "pruh") {
-    const f = (px) => `800 ${px}px Montserrat, system-ui, sans-serif`, t = fitText(text, f, 860, 420, 66, 40, 1.22);
-    const bh = t.L.length * t.px * 1.22 + 64; boxB = 250 + bh;
-    const land = has && vw / vh > 0.8;
-    if (has && land) {
-      ctx.save(); if ("filter" in ctx) ctx.filter = "blur(36px) brightness(.4)"; cover(vw, vh, -60, -60, W + 120, H + 120); ctx.restore();
-      const h = W * vh / vw, y = Math.max(boxB + 36, Math.min((boxB + 1400) / 2 - h / 2, 1300 - h));
-      ctx.drawImage(V, 0, y, W, h);
-    } else if (has) cover(vw, vh, 0, 0, W, H);
-    ctx.fillStyle = "#fff"; rr(60, 250, 960, bh, 26); ctx.fill();
-    ctx.fillStyle = "#111"; ctx.font = f(t.px); ctx.textAlign = "center"; ctx.textBaseline = "top";
-    t.L.forEach((l, i) => ctx.fillText(l, W / 2, 250 + 32 + i * t.px * 1.22 + t.px * 0.06));
-  } else {
-    if (has) cover(vw, vh, 0, 0, W, H);
-    const g = ctx.createLinearGradient(0, 150, 0, 900); g.addColorStop(0, "rgba(0,0,0,.55)"); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 900);
-    const f = (px) => `italic 900 ${px}px Montserrat, system-ui, sans-serif`, t = fitText(text.toUpperCase(), f, 900, 480, 84, 46, 1.12);
-    ctx.font = f(t.px); ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.lineJoin = "round";
-    t.L.forEach((l, i) => { const y = 270 + i * t.px * 1.12; ctx.lineWidth = Math.round(t.px * 0.18); ctx.strokeStyle = "#000"; ctx.strokeText(l, W / 2, y); ctx.fillStyle = "#fff"; ctx.fillText(l, W / 2, y); });
-  }
-  const kw = $("kw").value.trim().toUpperCase(), cta = $("cta").value.trim() || (kw ? `Napiš ${kw} do komentů 👇` : "");
-  if (cta) {
-    ctx.font = "800 46px Montserrat, system-ui, sans-serif"; let tw = ctx.measureText(cta).width, px = 46;
-    while (tw > 700 && px > 30) { px -= 2; ctx.font = `800 ${px}px Montserrat, system-ui, sans-serif`; tw = ctx.measureText(cta).width; }
-    const w = tw + 70, x = (W - w) / 2, y = 1330;
-    ctx.fillStyle = "#fff"; rr(x, y, w, px + 44, 999); ctx.fill(); ctx.fillStyle = "#E30613"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(cta, W / 2, y + (px + 44) / 2 + 2);
-  }
-  ctx.font = "800 30px Montserrat, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(255,255,255,.75)";
-  ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 8; ctx.fillText("🧵 offsidestore.cz", W / 2, 1450); ctx.shadowBlur = 0;
+// safe zone for Reels: nothing above y 300 (top bar) and nothing below y 1380 (name + caption);
+// text width ≤ 820 px, centred (x 130–950), so the right-side buttons (like, comment, share) never cover it
+function frame() {
+  const vw = V.videoWidth, vh = V.videoHeight; if (!vw) return;
+  const z = +$("zoom").value / 100, k = Math.max(W / vw, H / vh) * z, dw = vw * k, dh = vh * k, p = +$("pan").value / 100;
+  ctx.drawImage(V, (W - dw) * p, (H - dh) / 2, dw, dh);
 }
-document.fonts.load("800 40px Montserrat").then(() => document.fonts.load("italic 900 40px Montserrat")).then(draw);
+function draw() {
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); frame();
+  const text = $("txt").value.trim(); if (!text) return foot();
+  ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.lineJoin = "round";
+  if (style === "pruh") {
+    const f = (px) => `800 ${px}px Montserrat, system-ui, sans-serif`, t = fitText(text, f, 740, 330, 52, 34, 1.2);
+    ctx.font = f(t.px); const tw = Math.max(...t.L.map((l) => ctx.measureText(l).width)), padX = 34, padY = 26;
+    const bw = Math.min(820, tw + padX * 2), bh = t.L.length * t.px * 1.2 + padY * 2 - t.px * 0.12, x = (W - bw) / 2, y = pos === "top" ? 300 : Math.round(860 - bh / 2);
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6; ctx.fillStyle = "#fff"; rr(x, y, bw, bh, 14); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#0b0b0b"; t.L.forEach((l, i) => ctx.fillText(l, W / 2, y + padY + i * t.px * 1.2));
+  } else {
+    const f = (px) => `800 ${px}px Montserrat, system-ui, sans-serif`, t = fitText(text, f, 800, 360, 64, 40, 1.15);
+    const th = t.L.length * t.px * 1.15, y = pos === "top" ? 310 : Math.round(860 - th / 2);
+    ctx.font = f(t.px);
+    t.L.forEach((l, i) => { const yy = y + i * t.px * 1.15; ctx.lineWidth = Math.round(t.px * 0.16); ctx.strokeStyle = "rgba(0,0,0,.9)"; ctx.strokeText(l, W / 2, yy); ctx.fillStyle = "#fff"; ctx.fillText(l, W / 2, yy); });
+  }
+  foot();
+}
+function foot() {
+  const kw = $("kw").value.trim().toUpperCase(), cta = $("cta").value.trim() || (kw ? `Napiš ${kw} 👇` : "");
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (cta) {
+    let px = 40; ctx.font = `800 ${px}px Montserrat, system-ui, sans-serif`;
+    while (ctx.measureText(cta).width > 640 && px > 28) { px -= 2; ctx.font = `800 ${px}px Montserrat, system-ui, sans-serif`; }
+    const w = ctx.measureText(cta).width + 56, h = px + 34, x = (W - w) / 2, y = 1240;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 18; ctx.fillStyle = "#fff"; rr(x, y, w, h, 12); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#0b0b0b"; ctx.fillText(cta, W / 2, y + h / 2 + 1);
+  }
+  if ($("wm").checked) { ctx.font = "700 26px Montserrat, system-ui, sans-serif"; ctx.fillStyle = "rgba(255,255,255,.7)"; ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 6; ctx.fillText("offsidestore.cz", W / 2, 1340); ctx.shadowBlur = 0; }
+}
+document.fonts.load("800 40px Montserrat").then(draw);
 
 // ── preview ──
 $("play").onclick = async () => {
