@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klip z mobilu</title><meta name="description" content="Vlastní video + hook ve stylu velkých hokejových stránek → hotové MP4 pro Reels a TikTok.">
+<link rel="stylesheet" href="../fonts/montserrat/800.css"><link rel="stylesheet" href="../fonts/montserrat/900-italic.css">
+<style>
+:root { --bg: #0b0b0e; --card: #16161a; --line: #2a2a31; --tx: #fff; --mu: #a9a9b3; --red: #E30613; }
+* { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--tx); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
+@media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); } .pv { order: -1; } }
+h1 { font: 900 italic 28px/1.1 Montserrat, system-ui, sans-serif; margin: 4px 0 6px; } h1 b { color: var(--red); }
+p { color: var(--mu); margin: 0 0 14px; } a { color: #fff; }
+.step { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.step h2 { font: 800 16px/1.2 Montserrat, system-ui, sans-serif; margin: 0 0 10px; } .step h2 i { font-style: normal; color: var(--red); margin-right: 6px; }
+.drop { display: block; border: 2px dashed #444; border-radius: 14px; padding: 22px; text-align: center; cursor: pointer; font-weight: 700; }
+.drop:hover { border-color: #fff; } .drop small { display: block; color: var(--mu); font-weight: 500; margin-top: 4px; }
+.hooks { display: grid; gap: 8px; max-height: 360px; overflow: auto; padding-right: 4px; }
+.hk { text-align: left; background: #1e1e24; border: 2px solid transparent; color: var(--tx); border-radius: 12px; padding: 10px 12px; cursor: pointer; font: 600 15px/1.3 system-ui, sans-serif; }
+.hk small { display: block; color: var(--mu); font-weight: 500; margin-top: 4px; font-size: 13px; } .hk[aria-pressed="true"] { border-color: var(--red); }
+.cat { font: 800 12px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--mu); margin: 8px 0 0; }
+textarea, input[type=text], select { width: 100%; font: 600 16px/1.35 system-ui, sans-serif; padding: 11px 12px; border-radius: 10px; border: 2px solid var(--line); background: #101014; color: var(--tx); }
+textarea:focus, input:focus, select:focus { outline: none; border-color: var(--red); }
+label.l { display: block; font-weight: 700; margin: 12px 0 6px; font-size: 14px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; } .row > * { flex: 1; min-width: 120px; }
+.seg { display: flex; gap: 6px; } .seg button { flex: 1; padding: 10px; border-radius: 10px; border: 2px solid var(--line); background: #101014; color: var(--tx); font: 700 14px system-ui, sans-serif; cursor: pointer; }
+.seg button[aria-pressed="true"] { border-color: var(--red); background: #2a0d10; }
+input[type=range] { width: 100%; accent-color: var(--red); }
+.b { display: block; width: 100%; text-align: center; padding: 15px; border-radius: 12px; font: 800 17px system-ui, sans-serif; border: 0; cursor: pointer; margin-top: 10px; text-decoration: none; }
+.go { background: var(--red); color: #fff; } .go:disabled { opacity: .45; cursor: not-allowed; } .w { background: #fff; color: #111; }
+.pv { position: sticky; top: 16px; } canvas { width: 100%; aspect-ratio: 9/16; border-radius: 18px; background: #000; display: block; border: 1px solid var(--line); }
+.bar { height: 8px; border-radius: 4px; background: #222; overflow: hidden; margin-top: 10px; display: none; } .bar i { display: block; height: 100%; width: 0; background: var(--red); }
+.msg { font-size: 14px; color: var(--mu); margin-top: 8px; min-height: 20px; } .msg.err { color: #ff8080; }
+.cap { white-space: pre-wrap; background: #101014; border-radius: 10px; padding: 12px; font-size: 14px; border: 1px solid var(--line); }
+.tip { font-size: 14px; color: var(--mu); } .tip b { color: #fff; }
+.chk { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 10px; } .chk input { width: 18px; height: 18px; accent-color: var(--red); }
+</style></head>
+<body><main>
+<div>
+  <h1>Klip z mobilu <b>🎥</b></h1>
+  <p>Styl velkých hokejových stránek: <b style="color:#fff">skutečné video + vtipná otázka nahoře</b>. Nahraj vlastní záběr, vyber hook, stáhni hotové MP4 i s původním zvukem. Zóny Instagramu a TikToku jsou ohlídané.</p>
+
+  <div class="step"><h2><i>1</i>Video</h2>
+    <label class="drop" id="drop">📂 Vybrat video z mobilu / počítače<small>na výšku je nejlepší · 5 až 15 s · jen vlastní záběry (ne z televize)</small><input id="file" type="file" accept="video/*" hidden></label>
+    <div id="trimBox" style="display:none">
+      <label class="l">Začátek: <span id="sLab">0,0</span> s · Konec: <span id="eLab">0,0</span> s · Délka: <span id="dLab">0</span> s</label>
+      <input type="range" id="s" min="0" max="10" step="0.1" value="0"><input type="range" id="e" min="0" max="10" step="0.1" value="10">
+      <label class="chk"><input type="checkbox" id="mute"> Ztlumit původní zvuk (pak si v IG / TikToku přidej trendový zvuk)</label>
+    </div>
+  </div>
+
+  <div class="step"><h2><i>2</i>Hook (text nahoře)</h2>
+    <div class="hooks" id="hooks"></div>
+    <label class="l" for="txt">Text (můžeš přepsat)</label>
+    <textarea id="txt" rows="3"></textarea>
+    <label class="l">Styl</label>
+    <div class="seg" id="style"><button data-v="pruh" aria-pressed="true">Bílý pruh (meme)</button><button data-v="titulek">Titulek přes video</button></div>
+  </div>
+
+  <div class="step"><h2><i>3</i>Výzva dole (nepovinná)</h2>
+    <div class="row"><div><label class="l" for="kw">Slovo do komentů (ManyChat)</label><input type="text" id="kw" placeholder="třeba GÓL, NÁRAMEK, TAPETA" maxlength="14"></div>
+      <div><label class="l" for="cta">Text výzvy</label><input type="text" id="cta" maxlength="40" placeholder="Napiš do komentů 👇"></div></div>
+    <p class="tip" style="margin-top:8px">Bez slova = jen otázka do komentů (nejpřirozenější, jako u velkých stránek). Se slovem ti ManyChat pošle do zpráv to, co máš nastavené (náramek, tapetu, dopravu zdarma).</p>
+  </div>
+
+  <div class="step"><h2><i>4</i>Popisek pod video</h2>
+    <div class="cap" id="caption"></div>
+    <button class="b w" id="copy">📋 Zkopírovat popisek</button>
+  </div>
+</div>
+
+<div class="pv">
+  <canvas id="cv" width="1080" height="1920"></canvas>
+  <button class="b w" id="play" disabled>▶︎ Přehrát náhled</button>
+  <button class="b go" id="exp" disabled>⬇︎ Stáhnout MP4</button>
+  <div class="bar" id="bar"><i></i></div>
+  <div class="msg" id="msg">Nejdřív vyber video.</div>
+  <p class="tip" style="margin-top:14px">💡 <b>Natoč to sám:</b> zvuk broušení bruslí, puk do tyčky, sprška ledu při zastavení, tribuna při gólu, náramek na ruce při ťukání hokejkou o led. Záběry z televizních přenosů nepoužívej, Instagram je smaže a účtu hrozí strike.</p>
+</div>
+</main>
+<video id="v" playsinline muted preload="auto" style="display:none"></video>
+<script type="module">
+const $ = (id) => document.getElementById(id), cv = $("cv"), ctx = cv.getContext("2d"), V = $("v");
+const W = 1080, H = 1920, FPS = 30, SR = 48000;
+
+// hooks from the analysed big hockey pages (15k likes: known situation + a question everybody has an opinion on),
+// rewritten for OWN footage. "natoč" = what to film.
+const HOOKS = [
+  ["Zvuky a momenty", [
+    ["Zvuk, který zná každý hokejista 🔊 Poznáš ho?", "Broušení bruslí, šněrování, puk o mantinel. Detail, zvuk nahlas.", "Poznáš ten zvuk? Napiš do komentářů 👇"],
+    ["Nejhorší zvuk v hokeji? 😩", "Puk do tyčky / do plexi. Dej zvuk nahlas.", "Jaký je podle tebe nejhorší zvuk v hokeji? 👇"],
+    ["Když řekneš „stop“ 🛑✋ a led to odnese 😬", "Prudké zastavení se sprškou ledu do kamery (zpomaleně).", "Kdo z vás takhle zastaví? Označ ho 👇"],
+    ["Padne to? 👀 Vydrž až do konce", "Střela, která jde pomalu k bráně. Konec až na posledních sekundách.", "Padlo to? Napiš ANO / NE 👇"],
+  ]],
+  ["Otázka pro správné fandy 🫡", [
+    ["Otázka pro správné fandy 🫡 Poznáš, který je to zimák?", "Pomalý záběr tribuny / střechy / vstupu na zimák, bez názvu.", "Poznáš zimák? Napiš tip do komentářů 👇"],
+    ["Otázka pro správné fandy 🫡 Kolik let ti bylo, když jsi poprvé stál na bruslích?", "Malé brusle, staré fotky, první krůčky na ledě.", "Kolik ti bylo? Napiš číslo 👇"],
+    ["Ukaž mi svůj náramek a já ti řeknu, komu fandíš 👀", "Ruka s náramkem v barvách klubu, pomalé otočení.", "Komu fandíš ty? Napiš klub 👇"],
+  ]],
+  ["Jen se přiznej 🫣", [
+    ["Tak schválně, kdo taky jde jen na jednu třetinu a zůstane do prodloužení? 🫣 Jen se přiznej!", "Ty nebo kámoš na tribuně, hodinky / mobil s časem, pak gól.", "Přiznej se 🫣 Označ kámoše, který to dělá taky 👇"],
+    ["Kdo taky řve na rozhodčího v telce, jako by ho slyšel? 🫣", "Kámoš u televize v dresu, gesta na obrazovku (bez záběru přenosu).", "Označ toho, kdo to dělá 👇"],
+    ["POV: máš šťastný dres a prostě ho nepereš 🫣", "Dres na židli, vítězné gesto, pozdě večer.", "Máš taky šťastnou věc? Napiš jakou 👇"],
+  ]],
+  ["Kdyby byl… 🤔", [
+    ["Ke kterému antiviru byste přiřadili tenhle zákrok? 🤫", "Gólman / obránce na tréninku zastaví všechno.", "Avast, ESET, nebo Windows Defender? 👇"],
+    ["Kdyby byl tenhle kámoš zvíře, které by to bylo? 🤔", "Kámoš na ledě, něco vtipně nepovedeného.", "Napiš zvíře a označ ho 👇"],
+    ["Takhle nějak vypadá první školní den v podání brankáře 💨", "Brankář v plné výstroji jde chodbou / do auta / s taškou.", "Označ brankáře, kterého znáš 👇"],
+  ]],
+  ["Náramky (dílna)", [
+    ["Tahle tkanička byla ještě včera v bruslích 🧵", "Tkanička z brusle → pletení → hotový náramek na ruce.", "Jakou barvu bys chtěl? Napiš 👇"],
+    ["Hádej, kolik minut trvá upléct jeden náramek ⏱️", "Zrychlené pletení od začátku do konce.", "Napiš svůj tip v minutách 👇"],
+    ["Tvoje jméno, upletené z hokejové tkaničky 👀", "Navlékání kovových písmen jednoho jména.", "Jaké jméno mám udělat příště? 👇"],
+  ]],
+];
+let file = null, url = null, dur = 0, s = 0, e = 0, style = "pruh", hookCap = "", playing = false;
+
+// ── hook list ──
+const hk = $("hooks");
+HOOKS.forEach(([cat, list]) => {
+  const c = document.createElement("div"); c.className = "cat"; c.textContent = cat; hk.appendChild(c);
+  list.forEach(([t, nat, cap]) => {
+    const b = document.createElement("button"); b.className = "hk"; b.innerHTML = `${esc(t)}<small>🎬 Natoč: ${esc(nat)}</small>`;
+    b.onclick = () => { hk.querySelectorAll(".hk").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); $("txt").value = t; hookCap = cap; update(); };
+    hk.appendChild(b);
+  });
+});
+function esc(x) { return String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+hk.querySelector(".hk").click();
+
+$("style").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; style = b.dataset.v; $("style").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); draw(); };
+["txt", "kw", "cta"].forEach((id) => $(id).addEventListener("input", update));
+
+// ── video in ──
+$("file").onchange = () => { const f = $("file").files[0]; if (f) load(f); };
+const drop = $("drop");
+drop.addEventListener("dragover", (ev) => { ev.preventDefault(); drop.style.borderColor = "#fff"; });
+drop.addEventListener("drop", (ev) => { ev.preventDefault(); const f = ev.dataTransfer.files[0]; if (f && f.type.startsWith("video")) load(f); });
+function load(f) {
+  file = f; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); V.src = url;
+  V.onloadedmetadata = () => {
+    dur = V.duration; s = 0; e = Math.min(dur, 15);
+    for (const id of ["s", "e"]) { $(id).max = dur.toFixed(1); } $("s").value = s; $("e").value = e;
+    $("trimBox").style.display = "block"; $("play").disabled = $("exp").disabled = false; trimLabels();
+    msg(dur > 15 ? "Video je delší než 15 s. Ořízni ho: kratší video lidi dokoukají a to dělá dosah." : "Hotovo. Zkontroluj náhled a stáhni MP4.");
+    V.currentTime = 0.05;
+  };
+  V.onseeked = () => draw();
+}
+$("s").oninput = () => { s = Math.min(+$("s").value, e - 0.5); $("s").value = s; trimLabels(); V.currentTime = s; };
+$("e").oninput = () => { e = Math.max(+$("e").value, s + 0.5); $("e").value = e; trimLabels(); V.currentTime = Math.max(s, e - 0.05); };
+function trimLabels() { const f = (x) => x.toFixed(1).replace(".", ","); $("sLab").textContent = f(s); $("eLab").textContent = f(e); $("dLab").textContent = f(e - s); }
+function msg(t, err) { $("msg").textContent = t; $("msg").className = "msg" + (err ? " err" : ""); }
+
+// ── caption for the post ──
+function update() {
+  const kw = $("kw").value.trim().toUpperCase();
+  $("cta").placeholder = kw ? `Napiš ${kw} do komentů 👇` : "Napiš do komentů 👇";
+  const lines = [$("txt").value.trim(), hookCap];
+  if (kw) lines.push(`Napiš do komentářů ${kw} a do zpráv ti pošlu dárek 📩`);
+  lines.push("#hokej #ceskyhokej #hokejovyfanousek #extraliga #offsidestore");
+  $("caption").textContent = lines.filter(Boolean).join("\n\n").replace(/[—–]\s?/g, "");
+  draw();
+}
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText($("caption").textContent); $("copy").textContent = "✅ Zkopírováno"; } catch { $("copy").textContent = "Označ text a zkopíruj ručně"; } setTimeout(() => ($("copy").textContent = "📋 Zkopírovat popisek"), 1600); };
+
+// ── drawing (1080×1920, text only inside the IG/TikTok safe zone: y 250–1480, x 70–945 at the bottom) ──
+function wrap(text, maxW) {
+  const out = [];
+  for (const para of text.split(/\n/)) { let line = "";
+    for (const w of para.split(/\s+/).filter(Boolean)) { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+    if (line) out.push(line); }
+  return out;
+}
+function fitText(text, font, maxW, maxH, big, small, lh) {
+  for (let px = big; px >= small; px -= 2) { ctx.font = font(px); const L = wrap(text, maxW); if (L.length * px * lh <= maxH) return { px, L }; }
+  ctx.font = font(small); return { px: small, L: wrap(text, maxW) };
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function cover(vw, vh, x, y, w, h) { const k = Math.max(w / vw, h / vh), dw = vw * k, dh = vh * k; ctx.drawImage(V, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); }
+function draw() {
+  ctx.fillStyle = "#0b0b0e"; ctx.fillRect(0, 0, W, H);
+  const vw = V.videoWidth, vh = V.videoHeight, has = vw > 0, text = $("txt").value.trim();
+  let boxB = 250;
+  if (style === "pruh") {
+    const f = (px) => `800 ${px}px Montserrat, system-ui, sans-serif`, t = fitText(text, f, 860, 420, 66, 40, 1.22);
+    const bh = t.L.length * t.px * 1.22 + 64; boxB = 250 + bh;
+    const land = has && vw / vh > 0.8;
+    if (has && land) {
+      ctx.save(); if ("filter" in ctx) ctx.filter = "blur(36px) brightness(.4)"; cover(vw, vh, -60, -60, W + 120, H + 120); ctx.restore();
+      const h = W * vh / vw, y = Math.max(boxB + 36, Math.min((boxB + 1400) / 2 - h / 2, 1300 - h));
+      ctx.drawImage(V, 0, y, W, h);
+    } else if (has) cover(vw, vh, 0, 0, W, H);
+    ctx.fillStyle = "#fff"; rr(60, 250, 960, bh, 26); ctx.fill();
+    ctx.fillStyle = "#111"; ctx.font = f(t.px); ctx.textAlign = "center"; ctx.textBaseline = "top";
+    t.L.forEach((l, i) => ctx.fillText(l, W / 2, 250 + 32 + i * t.px * 1.22 + t.px * 0.06));
+  } else {
+    if (has) cover(vw, vh, 0, 0, W, H);
+    const g = ctx.createLinearGradient(0, 150, 0, 900); g.addColorStop(0, "rgba(0,0,0,.55)"); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 900);
+    const f = (px) => `italic 900 ${px}px Montserrat, system-ui, sans-serif`, t = fitText(text.toUpperCase(), f, 900, 480, 84, 46, 1.12);
+    ctx.font = f(t.px); ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.lineJoin = "round";
+    t.L.forEach((l, i) => { const y = 270 + i * t.px * 1.12; ctx.lineWidth = Math.round(t.px * 0.18); ctx.strokeStyle = "#000"; ctx.strokeText(l, W / 2, y); ctx.fillStyle = "#fff"; ctx.fillText(l, W / 2, y); });
+  }
+  const kw = $("kw").value.trim().toUpperCase(), cta = $("cta").value.trim() || (kw ? `Napiš ${kw} do komentů 👇` : "");
+  if (cta) {
+    ctx.font = "800 46px Montserrat, system-ui, sans-serif"; let tw = ctx.measureText(cta).width, px = 46;
+    while (tw > 700 && px > 30) { px -= 2; ctx.font = `800 ${px}px Montserrat, system-ui, sans-serif`; tw = ctx.measureText(cta).width; }
+    const w = tw + 70, x = (W - w) / 2, y = 1330;
+    ctx.fillStyle = "#fff"; rr(x, y, w, px + 44, 999); ctx.fill(); ctx.fillStyle = "#E30613"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(cta, W / 2, y + (px + 44) / 2 + 2);
+  }
+  ctx.font = "800 30px Montserrat, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(255,255,255,.75)";
+  ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 8; ctx.fillText("🧵 offsidestore.cz", W / 2, 1450); ctx.shadowBlur = 0;
+}
+document.fonts.load("800 40px Montserrat").then(() => document.fonts.load("italic 900 40px Montserrat")).then(draw);
+
+// ── preview ──
+$("play").onclick = async () => {
+  if (playing) { V.pause(); playing = false; $("play").textContent = "▶︎ Přehrát náhled"; return; }
+  V.muted = $("mute").checked; V.currentTime = s; await V.play(); playing = true; $("play").textContent = "⏸ Pauza";
+  const tick = () => { if (!playing) return; draw(); if (V.currentTime >= e || V.ended) { V.pause(); playing = false; $("play").textContent = "▶︎ Přehrát náhled"; V.currentTime = s; return; } requestAnimationFrame(tick); };
+  tick();
+};
+
+// ── export: WebCodecs (Chrome / Edge, new Safari) → MP4; otherwise MediaRecorder ──
+const bar = $("bar"), prog = (p) => { bar.style.display = "block"; bar.firstElementChild.style.width = Math.round(p * 100) + "%"; };
+$("exp").onclick = async () => {
+  if (playing) $("play").click();
+  $("exp").disabled = $("play").disabled = true; msg("Vyrábím video… nech stránku otevřenou, trvá to tak dlouho jako video.");
+  try {
+    const out = "VideoEncoder" in window && "AudioEncoder" in window ? await viaCodecs() : await viaRecorder();
+    const a = document.createElement("a"), ext = /mp4/.test(out.type) ? "mp4" : "webm";
+    a.href = URL.createObjectURL(out); a.download = `offside-klip-${Date.now().toString(36)}.${ext}`; document.body.appendChild(a); a.click(); a.remove();
+    msg(ext === "mp4" ? "✅ Staženo. Nahraj na IG jako Reel a popisek máš vlevo." : "✅ Staženo (formát WebM). Instagram ho většinou vezme, jinak to zkus v Chromu na počítači.");
+    prog(1);
+  } catch (err) { console.error(err); msg("Nepovedlo se: " + (err.message || err) + ". Zkus Chrome nebo Edge na počítači.", true); }
+  $("exp").disabled = $("play").disabled = false; V.currentTime = s;
+};
+async function pick(list, Kind, base) { for (const codec of list) { const r = await Kind.isConfigSupported({ ...base, codec }).catch(() => ({})); if (r.supported) return codec; } return null; }
+async function clipAudio() {
+  if ($("mute").checked) return null;
+  try {
+    const ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, SR, SR);
+    const buf = await ac.decodeAudioData(await file.arrayBuffer());
+    const a = Math.floor(s * buf.sampleRate), b = Math.min(buf.length, Math.floor(e * buf.sampleRate)), n = Math.max(0, b - a);
+    const L = buf.getChannelData(0).slice(a, b), R = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice(a, b);
+    if (buf.sampleRate === SR) return { L, R, n };
+    const k = SR / buf.sampleRate, m = Math.floor(n * k), L2 = new Float32Array(m), R2 = new Float32Array(m);
+    for (let i = 0; i < m; i++) { const j = Math.min(n - 1, Math.floor(i / k)); L2[i] = L[j]; R2[i] = R[j]; }
+    return { L: L2, R: R2, n: m };
+  } catch { return null; } // video without a sound track
+}
+async function viaCodecs() {
+  const { Muxer, ArrayBufferTarget } = await import("../local/mp4-muxer.mjs");
+  const vbase = { width: W, height: H, bitrate: 10_000_000, framerate: FPS };
+  const vcodec = await pick(["avc1.640028", "avc1.4d0028", "avc1.640032", "avc1.42003e"], VideoEncoder, vbase);
+  if (!vcodec) return viaRecorder();
+  const audio = await clipAudio(), abase = { sampleRate: SR, numberOfChannels: 2, bitrate: 192_000 };
+  const acodec = audio ? await pick(["mp4a.40.2"], AudioEncoder, abase).then((c) => c || pick(["opus"], AudioEncoder, abase)) : null;
+  const muxer = new Muxer({ target: new ArrayBufferTarget(), fastStart: "in-memory", firstTimestampBehavior: "offset",
+    video: { codec: "avc", width: W, height: H, frameRate: FPS }, audio: acodec ? { codec: acodec === "opus" ? "opus" : "aac", sampleRate: SR, numberOfChannels: 2 } : undefined });
+  let err = null;
+  const ve = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (x) => (err = x) });
+  ve.configure({ ...vbase, codec: vcodec, avc: { format: "avc" } });
+  // seek frame by frame: exact, independent of playback speed
+  const frames = Math.max(1, Math.round((e - s) * FPS));
+  V.muted = true;
+  for (let f = 0; f < frames; f++) {
+    if (err) throw err;
+    await new Promise((ok) => { V.onseeked = ok; V.currentTime = Math.min(e - 0.001, s + f / FPS + 0.0005); });
+    draw();
+    const vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    ve.encode(vf, { keyFrame: f % (FPS * 2) === 0 }); vf.close();
+    while (ve.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4));
+    if (f % 3 === 0) prog(f / frames * 0.95);
+  }
+  V.onseeked = () => draw();
+  await ve.flush();
+  if (acodec) {
+    const ae = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (x) => (err = x) });
+    ae.configure({ ...abase, codec: acodec });
+    const N = 1024, total = Math.min(audio.n, Math.round(frames / FPS * SR));
+    for (let i = 0; i < total; i += N) {
+      const n = Math.min(N, total - i), d = new Float32Array(n * 2); d.set(audio.L.subarray(i, i + n), 0); d.set(audio.R.subarray(i, i + n), n);
+      const ad = new AudioData({ format: "f32-planar", sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / SR), data: d });
+      ae.encode(ad); ad.close();
+    }
+    await ae.flush();
+  }
+  if (err) throw err;
+  muxer.finalize();
+  return new Blob([muxer.target.buffer], { type: "video/mp4" });
+}
+async function viaRecorder() {
+  if (!("MediaRecorder" in window) || !cv.captureStream) throw new Error("tenhle prohlížeč neumí nahrávat video");
+  const stream = cv.captureStream(FPS);
+  let actx = null;
+  if (!$("mute").checked) { try { actx = new AudioContext(); const src = actx.createMediaElementSource(V), dst = actx.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach((t) => stream.addTrack(t)); V.muted = false; } catch {} }
+  const type = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+  const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 10_000_000 }), parts = [];
+  rec.ondataavailable = (ev) => ev.data.size && parts.push(ev.data);
+  V.currentTime = s; await new Promise((ok) => (V.onseeked = ok)); V.onseeked = () => draw();
+  rec.start(250); await V.play();
+  await new Promise((ok) => { const tick = () => { draw(); prog((V.currentTime - s) / (e - s)); if (V.currentTime >= e || V.ended) return ok(); requestAnimationFrame(tick); }; tick(); });
+  V.pause(); rec.stop(); await new Promise((ok) => (rec.onstop = ok)); if (actx) actx.close();
+  return new Blob(parts, { type: (type || "video/webm").split(";")[0] });
+}
+</script>
+</body></html>

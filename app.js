@@ -1,13 +1,13 @@
-import { playerSVG } from "./player.js?v=1797421818170";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797421818170";
-import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797421818170";
-import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797421818170";
-import { ai, hasAI } from "./ai.js?v=1797421818170";
-import * as OSGemini from "./gemini.js?v=1797421818170";
+import { playerSVG } from "./player.js?v=1797422527490";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797422527490";
+import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797422527490";
+import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797422527490";
+import { ai, hasAI } from "./ai.js?v=1797422527490";
+import * as OSGemini from "./gemini.js?v=1797422527490";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1797421818170";
-import { paintIcons } from "./icons.js?v=1797421818170";
-import { tryonSelect } from "./tryon.js?v=1797421818170";
+import { initTools, refreshTools } from "./tools.js?v=1797422527490";
+import { paintIcons } from "./icons.js?v=1797422527490";
+import { tryonSelect } from "./tryon.js?v=1797422527490";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -615,6 +615,7 @@ const plainT = (t) => String(t || "").replace(/\*/g, "");
 const LOOK = (p) => p.template === "kdyby" || p.template === "priznej" ? ["var(--c-guess)", "goat"] : p.template === "trefa" ? ["var(--c-quiz)", "trophy"] : p.template === "nahled" ? ["var(--c-story)", "story"] : p.template === "los" ? ["var(--c-kasa)", "trophy"] : p.template === "tapeta" ? ["var(--c-story)", "story"] : p.template === "soutez" ? ["var(--c-kasa)", "trophy"] : p.template === "valka" ? ["var(--c-quiz)", "trophy"] : p.template === "tribuna" ? ["var(--c-story)", "users"] : p.template === "kasa" ? ["var(--c-kasa)", "mascot"] : p.template === "kviz-naramek" ? ["var(--c-quiz)", "trophy"] : p.template === "uhodni-hrace" || p.template === "kviz" ? ["var(--c-guess)", "goat"]
   : p.kind === "carousel" ? ["var(--c-car)", "carousel"] : p.kind === "story" ? ["var(--c-story)", "story"] : ["var(--c-reel)", "reel"];
 const FORMATS = [
+  { k: "klip", c: "var(--c-reel)", ic: "reel", t: "Klip z mobilu 🎥", d: "SKUTEČNÉ VIDEO jako u velkých hokejových stránek: nahraj vlastní záběr, vyber hook (bílý pruh nahoře) a stáhni MP4 i se zvukem." },
   { k: "kdyby", c: "var(--c-guess)", ic: "goat", t: "Kdyby byl… 🤔", d: "Styl velkých hokejových stránek (15 tis. lajků): „Ke kterému antiviru patří Jágr?“ 4 vtipné možnosti, žádná správná → hádky v komentářích." },
   { k: "priznej", c: "var(--c-guess)", ic: "goat", t: "Jen se přiznej 🫣", d: "Hokejová přiznání fanoušků. Každý se v tom najde, napíše číslo 0–4 a označí kámoše, na kterého sedí všechno." },
   { k: "trefa", c: "var(--c-quiz)", ic: "trophy", t: "Padne to? 🥅", d: "Napětí: puk se plíží k bráně a divák čeká, jestli padne gól. Dokoukaná videa = dosah. Na konci náramek v síti a NAPIŠ GÓL." },
@@ -769,6 +770,7 @@ function drawDash() {
   paintIcons($("#dashboard"));
 }
 function startFormat(k) {
+  if (k === "klip") return window.open("klip/", "_blank");
   if (k === "guess") return openPicker("reel", { template: "uhodni-hrace" });
   if (k === "kasa") return openPicker("reel", { template: "kasa" });
   if (k === "quiz") return openPicker("reel", { template: "kviz-naramek" });
@@ -858,7 +860,7 @@ function goTool(t) {
   document.querySelector('nav [data-tab="nastroje"]').classList.remove("on");
 }
 document.querySelectorAll("[data-go-tool]").forEach((b) => b.onclick = () => { goTool(b.dataset.goTool); sideOff(); });
-document.querySelectorAll("[data-new-kind]").forEach((b) => b.onclick = () => { sideOff(); b.dataset.newT ? openPicker(b.dataset.newKind, { template: b.dataset.newT }) : openPicker(b.dataset.newKind); });
+document.querySelectorAll("[data-new-kind]").forEach((b) => b.onclick = () => { sideOff(); if (b.dataset.newT === "klip") return window.open("klip/", "_blank"); b.dataset.newT ? openPicker(b.dataset.newKind, { template: b.dataset.newT }) : openPicker(b.dataset.newKind); });
 document.addEventListener("click", (e) => { const g = e.target.closest("[data-goto]"); if (g) { e.preventDefault(); goTab(g.dataset.goto); } });
 
 /* ───────── command palette (Ctrl/⌘ K) ───────── */
@@ -874,6 +876,7 @@ function cmdItems() {
   add("Vytvořit", "mascot", "Příběh s Offíkem", "kreslená série", () => startFormat("kasa"));
   add("Vytvořit", "users", "Tribuna fanoušků", "každý komentující ve videu", () => startFormat("tribuna"));
   add("Vytvořit", "trophy", "Válka klubů", "fanoušci soutěží v komentech", () => startFormat("valka"));
+  add("Vytvořit", "reel", "Klip z mobilu", "vlastní video + hook", () => startFormat("klip"));
   add("Vytvořit", "goat", "Kdyby byl…", "meme otázka A–D", () => startFormat("kdyby"));
   add("Vytvořit", "goat", "Jen se přiznej", "přiznání fanoušků 0–4", () => startFormat("priznej"));
   add("Vytvořit", "trophy", "Padne to?", "napětí → napiš GÓL", () => startFormat("trefa"));
