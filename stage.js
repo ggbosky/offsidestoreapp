@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1797369782949";
-import { playerSVG, clueIcon } from "./player.js?v=1797369782949";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1797369782949";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1797421818170";
+import { playerSVG, clueIcon } from "./player.js?v=1797421818170";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1797421818170";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -236,10 +236,10 @@ const SCENES = {
   vrules(s) {
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
       <div class="abs it t" style="left:70px;top:340px;text-align:center">${accent(s.text)}</div>
-      ${(s.rows || []).map(([e, l, v], i) => `<div class="abs vrule" style="left:110px;width:820px;top:${600 + i * 190}px"><span class="vre">${e}</span><span class="it vrl">${esc(l)}</span><span class="it vrv">${esc(v)}</span></div>`).join("")}
+      ${(s.rows || []).map(([e, l, v], i) => `<div class="abs vrule" style="left:110px;width:820px;top:${600 + i * 190}px"><span class="vre">${e}</span><span class="it vrl"${s.wide ? ' style="white-space:normal;line-height:1.05"' : ""}>${esc(l)}</span><span class="it vrv">${esc(v)}</span></div>`).join("")}
       <div class="abs vfin" style="left:120px;width:800px;top:${600 + (s.rows || []).length * 190 + 30}px;text-align:center"><span class="chip" style="font-size:38px;white-space:normal;line-height:1.2">${esc(s.sub || "")}</span></div></div>`);
     const R = [...el.querySelectorAll(".vrule")], fin = el.querySelector(".vfin");
-    return { el, after() { fit(el.querySelector(".t"), 940, 200, 130); el.querySelectorAll(".vrl").forEach((x) => fit(x, 520, 110, 52, 30)); },
+    return { el, after() { fit(el.querySelector(".t"), 940, 200, 130); el.querySelectorAll(".vrl").forEach((x) => (s.wide ? fit(x, 560, 120, 54, 36) : fit(x, 520, 110, 52, 30))); },
       draw(lt) { R.forEach((r, i) => { const t0 = 0.2 + i * 0.3, p = back((lt - t0) / 0.35); r.style.opacity = clamp((lt - t0) / 0.1); r.style.transform = `translateX(${(1 - p) * -700}px)`; });
         fin.style.opacity = clamp((lt - 1.0) / 0.2); } };
   },
