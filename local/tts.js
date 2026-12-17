@@ -15,7 +15,7 @@ function apiKey() {
 }
 let VOICE_OF_SPEC = null; // each reel version has its own voice (spec.voiceName); the Settings voice is the default
 const voiceName = () => { if (VOICE_OF_SPEC) return VOICE_OF_SPEC; try { return localStorage.getItem("offside-gemini-voice") || "Puck"; } catch { return "Puck"; } };
-import { quotaInfo, ttsModels, BILLING_HELP } from "../gemini.js?v=1797423883049";
+import { quotaInfo, ttsModels, BILLING_HELP } from "../gemini.js?v=1797542524384";
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // director's notes per scene type (Gemini TTS follows natural-language style instructions)
@@ -153,7 +153,7 @@ function wav(chunks) {
 export async function geminiVoice(spec, onStatus) {
   VOICE_OF_SPEC = spec.voiceName || null;
   const key = apiKey();
-  const lines = spec.scenes.map((s) => ({ type: s.type, text: (s.say || "").trim() })).filter((l) => l.text);
+  const lines = spec.scenes.map((s) => ({ type: s.type, text: (s.say || "").trim(), hush: Number(s.hush) || 0 })).filter((l) => l.text);
   if (!lines.length) throw new Error("Scény nemají žádný text pro hlas");
   const models = await ttsModels(key);
   // three lines at a time on a paid key; once a 429 shows up the shared pacing slows everyone down
@@ -172,6 +172,8 @@ export async function geminiVoice(spec, onStatus) {
   lines.forEach((l, i) => {
     const pcm = takes[i], speech = pcm.length / SR;
     const ws = l.text.split(/\s+/).filter(Boolean), total = ws.reduce((a, w) => a + w.replace(/[^\p{L}\p{N}]/gu, "").length + 1, 0) || 1;
+    // planned silence before a line (episodes: 0.8 s before the vote) — the words move with it
+    if (l.hush > 0) { chunks.push(new Int16Array(Math.round(l.hush * SR))); t += l.hush; }
     let u = t;
     for (const w of ws) { const k = speech * (w.replace(/[^\p{L}\p{N}]/gu, "").length + 1) / total; words.push([+u.toFixed(2), +(u + k).toFixed(2), w]); u += k; }
     chunks.push(pcm, new Int16Array(Math.round(BREATH * SR)));

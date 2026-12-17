@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1797423883049";
-import { playerSVG, clueIcon } from "./player.js?v=1797423883049";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1797423883049";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1797542524384";
+import { playerSVG, clueIcon } from "./player.js?v=1797542524384";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1797542524384";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -502,6 +502,22 @@ const SCENES = {
         url.style.opacity = clamp((lt - 1.0) / 0.2);
       } };
   },
+  // product inside the story: the REAL catalogue item (photo, name, price, description) + the "our product" label. No CTA here.
+  eprod(s) {
+    const c = s.card || {}, it = (CAT || []).find((x) => x.id === s.item) || {}, photo = it.image || c.image;
+    const el = h(`<div class="fill">${sceneryHTML("dilna")}<div class="abs" style="left:0;right:0;top:0;bottom:0;background:rgba(10,10,14,.72)"></div>
+      <div class="abs edis" style="left:0;right:0;top:250px;text-align:center"><span class="chip" style="font-size:34px;padding:12px 26px;background:#fff;color:#111">${esc(s.disclosure || "NÁŠ PRODUKT")}</span></div>
+      <div class="abs it t ksh" style="left:70px;top:350px;text-align:center">${accent(s.text)}</div>
+      <div class="abs kph" style="left:290px;width:500px;top:620px;height:460px;border-radius:44px;border:8px solid #fff;overflow:hidden;background:#222 center/cover no-repeat;${photo ? `background-image:url('${photo}')` : ""};box-shadow:0 30px 80px rgba(0,0,0,.6)"></div>
+      <div class="abs kpr" style="left:0;right:0;top:1125px;text-align:center"><span class="chip">${esc(c.name || it.name || "")}${c.price || it.price ? ` · ${c.price || it.price} Kč` : ""}</span></div>
+      <div class="abs sb" style="left:110px;right:110px;top:1235px;text-align:center"><div class="kbub" style="font-size:40px">${esc(s.sub || "")}</div></div></div>`);
+    const ph = el.querySelector(".kph"), pr = el.querySelector(".kpr"), sb = el.querySelector(".sb");
+    return { el, after() { fit(el.querySelector(".t"), 940, 220, 110); const pc = pr.querySelector(".chip"); if (pc.offsetWidth > 940) pc.style.fontSize = Math.floor(parseFloat(getComputedStyle(pc).fontSize) * 920 / pc.offsetWidth) + "px"; },
+      draw(lt) {
+        const k = back((lt - 0.1) / 0.35); ph.style.opacity = clamp((lt - 0.1) / 0.08); ph.style.transform = `rotate(${(-3 * k).toFixed(2)}deg) scale(${(0.75 + 0.25 * k + 0.02 * Math.sin(lt * 3)).toFixed(4)})`;
+        pr.style.opacity = clamp((lt - 0.45) / 0.15); sb.style.opacity = clamp((lt - 0.7) / 0.2);
+      } };
+  },
   // ── "Kasa: stavíme spolu" series ──
   kbeat(s) {
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
@@ -697,7 +713,18 @@ function timeline(spec, voice) {
     let t = 0;
     sc.forEach((s) => { out.push({ start: t, end: t + (s.dur || 2) }); t += s.dur || 2; });
   }
-  return { scenes: out, total: out[out.length - 1].end, off };
+  // no voice yet but karaoke wanted (episodes): word timings estimated from the text (≈15 letters / s) → same captions as with a voice
+  let synth = null;
+  if (!voice?.words?.length && spec.karaoke) {
+    synth = [];
+    sc.forEach((s, i) => {
+      const ws = (s.say || "").split(/\s+/).filter(Boolean); s._w = [synth.length, synth.length + ws.length];
+      const len = (w) => (w.match(/[\p{L}\p{N}]/gu) || []).length + 1, tot = ws.reduce((a, w) => a + len(w), 0) || 1;
+      const t0 = out[i].start + 0.15 + (s.hush || 0), span = Math.min(out[i].end - t0 - 0.2, tot / 15);
+      let u = t0; for (const w of ws) { const d = span * len(w) / tot; synth.push([u - off, u + d - off, w]); u += d; }
+    });
+  }
+  return { scenes: out, total: out[out.length - 1].end, off, synth };
 }
 
 // Safe zone for Instagram Reels + TikTok UI (top bar, bottom caption, right action rail):
@@ -774,7 +801,9 @@ function placeCaption(cap, sceneEl, pref, key) {
   const m = R.masc, b = R.bubble, cta = sceneEl === R.scenes[R.spec.scenes.findIndex((x) => x.type === "cta")]?.el;
   const mw = cta ? 660 : 400; // resting size/place, not mid-animation
   const toD = (x, y, w, hh) => ({ x: (x - SAFE.tx) / SAFE.s, y: (y - SAFE.ty) / SAFE.s, w: w / SAFE.s, h: hh / SAFE.s });
-  if (m.style.display !== "none") obs.push(toD(cta ? 210 : 660, 1920 - mw * 700 / 640 + 40, mw, mw * 700 / 640));
+  const si = R.scenes.findIndex((x) => x.el === sceneEl), acting = R.spec.scenes[si]?.type === "kscene";
+  if (m.style.display !== "none" && acting) { const side = R.scenes[si].side, aw = side ? 480 : 520; obs.push(toD(side ? 40 : 290, side ? 1040 : 1010, aw, aw * 700 / 640)); } // Offík plays the scene
+  else if (m.style.display !== "none") obs.push(toD(cta ? 210 : 660, 1920 - mw * 700 / 640 + 40, mw, mw * 700 / 640));
   if (b.style.display !== "none") obs.push(boxOf(b, b.offsetParent));
   obs.push(toD(0, 0, 1080, 345)); // logo + top bar
   cap.style.top = pref + "px";
@@ -795,6 +824,14 @@ window.renderAt = (t) => {
   // frame 0 must already show the full hook (people decide in the first frame) → the opening scene is pre-rolled
   const pre = i === 0 ? 1.2 : 0;
   scenes[i].draw(lt + pre, dur + pre);
+  // seamless loop: the last 0.35 s fades into the opening frame, so the replay starts without a visible cut
+  if (spec.loop && scenes.length > 1) {
+    // (dip, never both at once: 0.15 s the last scene fades out, then 0.15 s the hook frame fades in)
+    const rem = i === scenes.length - 1 ? dur - lt : 9, s0 = scenes[0].el;
+    if (rem < 0.15) { scenes[i].el.style.opacity = "0"; s0.style.display = ""; s0.style.opacity = clamp(1 - rem / 0.15).toFixed(3); scenes[0].draw(1.2, 3.2); }
+    else if (rem < 0.3) { scenes[i].el.style.opacity = ((rem - 0.15) / 0.15).toFixed(3); if (i !== 0) s0.style.display = "none"; }
+    else { scenes[i].el.style.opacity = ""; s0.style.opacity = ""; if (i !== 0) s0.style.display = "none"; }
+  }
   const pat = scenes[i].el.querySelector(".pat"); if (pat) pat.style.transform = `rotate(-28deg) translateX(${-60 - t * 38}px)`;
   // transitions: each scene punches in, a red diagonal wipe covers the cut (±0.17 s)
   const hard = spec.cuts === "hard"; // cartoon stories: clean hard cuts, no wipe / flash / punch-in
@@ -814,7 +851,7 @@ window.renderAt = (t) => {
   if (wd != null) R.wipe.style.transform = `translateX(${(wd / 0.17) * 1700}px) skewX(-16deg)`;
 
   // captions: the 1–3 word group around the current word
-  const words = R.voice?.words;
+  const words = R.voice?.words?.length ? R.voice.words : tl.synth;
   cap.style.display = "none";
   if (words?.length && !s.noCaption && s._w && s._w[1] > s._w[0] && !onScreen(s)) {
     const say = s.say.split(/\s+/).filter(Boolean);
@@ -846,7 +883,7 @@ window.renderAt = (t) => {
     const talking = s.say && lt < Math.min(dur * 0.75, 0.2 + s.say.length * 0.06);
     open = talking ? Math.abs(Math.sin(t * Math.PI * 5.2)) * 0.8 : 0;
     const norm = (x) => plain(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "gshare", "tphone", "puckshot", "vhook", "vboard", "vrules", "vcta", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "qintro", "qask", "qend", "qshop", "kcand", "tseats", "tstar", "tcta"].includes(s.type) && norm(s.say) !== norm(s.text);
+    const adds = !["product", "fact", "quiz", "poll", "ghook", "gclue", "gcount", "greveal", "gshare", "tphone", "puckshot", "vhook", "vboard", "vrules", "vcta", "kbeat", "kgoal", "kpledge", "kchoice", "kscene", "kpromo", "eprod", "qintro", "qask", "qend", "qshop", "kcand", "tseats", "tstar", "tcta"].includes(s.type) && norm(s.say) !== norm(s.text);
     if (spec.mascot?.bubble && s.say && spec.mascot?.on && !s.noBubble && adds) {
       bubble.textContent = plain(s.say);
       bubble.style.display = "";

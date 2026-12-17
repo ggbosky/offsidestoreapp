@@ -1,11 +1,13 @@
 // "Nástroje" tab — the content team in a box:
 //   Reel builder · Carousel builder · Popisek & hashtagy · Bio & profil · Odpovědi na komentáře
 // Rule-based out of the box; with a Gemini key (Nastavení) every tool also has an ✨ AI button.
-import { buildSpec, valkaCount } from "./lib/templates.mjs?v=1797423883049";
-import { tryonTool } from "./tryon.js?v=1797423883049";
-import { caption } from "./lib/captions.mjs?v=1797423883049";
-import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1797423883049";
-import { ai, hasAI } from "./ai.js?v=1797423883049";
+import { buildSpec, valkaCount } from "./lib/templates.mjs?v=1797542524384";
+import { tryonTool } from "./tryon.js?v=1797542524384";
+import { caption } from "./lib/captions.mjs?v=1797542524384";
+import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1797542524384";
+import { ai, hasAI } from "./ai.js?v=1797542524384";
+import { parseCSV, normalizePosts, ordersByUtm, attachOrders, leaderboard, weeklyReport, funnel } from "./lib/analytics.mjs?v=1797542524384";
+import { weekPlan } from "./lib/publish.mjs?v=1797542524384";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -25,7 +27,7 @@ export function refreshTools() { const cur = $("#toolNav button.on")?.dataset.to
 
 function show(tool) {
   document.querySelectorAll("#toolNav button").forEach((b) => b.classList.toggle("on", b.dataset.tool === tool));
-  ({ reel: reelBuilder, carousel: carouselBuilder, caption: captionTool, bio: bioTool, comments: commentTool, tryon: () => tryonTool(X) })[tool]();
+  ({ reel: reelBuilder, carousel: carouselBuilder, caption: captionTool, bio: bioTool, comments: commentTool, growth: growthTool, tryon: () => tryonTool(X) })[tool]();
 }
 const aiBtn = (id, label = "✨ Navrhnout s AI") => `<button class="pill small" id="${id}" ${hasAI() ? "" : `title="Vlož Gemini klíč v Nastavení"`}>${label}${hasAI() ? "" : " 🔒"}</button>`;
 
@@ -216,7 +218,7 @@ function bioTool() {
         <h4>Highlighty (příběhy)</h4>
         <div class="chips">${HIGHLIGHTS.map(([e, n]) => `<span class="hl">${e} ${n}</span>`).join("")}</div>
         <p class="muted small">Pořadí: Kluby → Kvízy → Na míru → Výroba → Recenze → FAQ. Do „Recenze“ sdílej každé označení od zákazníka.</p>
-        <h4>Odkaz v bio</h4><p class="small">Dej přímo <b>offsidestore.cz</b> (nebo stránku s kluby), ne rozcestník — o klik méně = víc objednávek.</p>
+        <h4>Odkaz v bio</h4><p class="small">Jedna rychlá stránka: poslední díl + hlasování + náramky (<a href="odkazy/" target="_blank">odkazy/</a>). Každý odkaz z ní má UTM <code>linkinbio</code>, takže v e-shopu uvidíš, kolik objednávek přišlo z profilu. Obsah dílu měníš v <code>data/odkazy.json</code>.</p>
       </div>
     </div>`;
   const B = $("#toolBody");
@@ -385,4 +387,55 @@ Vrať JSON [{"name":"...","reply":"...","dm":"... nebo null","tags":["cena|klub|
     CM.out = cs.map((c, i) => ({ ...c, reply: arr[i]?.reply || reply(c.name, c.text, ctx).text, dm: arr[i]?.dm || null, tags: arr[i]?.tags || ["AI"] }));
     drawOut();
   });
+}
+
+/* ───────── 📈 Růst a měření: CSV import → trychtýř, žebříček hooků/témat, týdenní report, plán publikace ───────── */
+const GK = "offside-growth-posts", PK = "offside-growth-plan";
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "") ?? d; } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const CSV_HEAD = "post;datum;platforma;dil;tema;hook;varianta;slot;zhlednuti;3s;dokoukano;komentare;hlasy;kliky;sledujici;objednavky;trzba";
+function growthTool() {
+  const posts = normalizePosts(lsGet(GK, [])), pct = (x) => (x * 100).toFixed(1).replace(".", ",") + " %";
+  const tot = posts.reduce((a, p) => { for (const k of ["views", "hold3", "completed", "comments", "votes", "clicks", "follows", "orders", "revenue"]) a[k] = (a[k] || 0) + p[k]; return a; }, {});
+  const f = funnel({ views: 0, hold3: 0, completed: 0, comments: 0, votes: 0, clicks: 0, follows: 0, orders: 0, ...tot });
+  const table = (rows, label) => rows.length ? `<table class="small" style="width:100%;border-collapse:collapse"><tr><th align="left">${label}</th><th>×</th><th>zhl.</th><th>dokouk.</th><th>sled.</th><th>obj.</th><th>skóre</th></tr>
+    ${rows.map((r) => `<tr${r.low ? ' class="muted"' : ""}><td>${esc(r.key)}${r.low ? " · málo dat" : ""}</td><td align="center">${r.n}</td><td align="center">${r.views}</td><td align="center">${pct(r.completion)}</td><td align="center">${r.follows}</td><td align="center">${r.orders}</td><td align="center">${r.score}</td></tr>`).join("")}</table>` : `<p class="muted small">Zatím žádná data.</p>`;
+  const now = new Date(), from = new Date(now - 7 * 864e5).toISOString().slice(0, 10), to = now.toISOString().slice(0, 10);
+  const plan = weekPlan({ start: now, themes: ["hc-offside", "ztraceny", "derby", "dilna", "pepa", "zlaty", "prestup"] }), done = lsGet(PK, {});
+  $("#toolBody").innerHTML = `<div class="tHead"><h2>📈 Růst a měření</h2><p class="muted">Cíl jsou <b>objednávky a noví sledující</b>, ne lajky. Čísla opisuješ ze statistik IG/TikToku (ruční CSV) a z exportu objednávek e-shopu. Do aplikace se neukládají žádná jména ani kontakty diváků.</p></div>
+    <div class="tGrid">
+      <div class="tCol">
+        <h4>1 · Import čísel z příspěvků (CSV)</h4>
+        <p class="muted small">Jeden řádek = jeden příspěvek po 24 h. Sloupce: <code>${CSV_HEAD}</code> <button class="pill small" id="gHead">Kopírovat hlavičku</button></p>
+        <textarea id="gCsv" rows="6" placeholder="${CSV_HEAD}\nreel-1;2026-12-14;ig;1;derby;derby-03;A;12:15;850;520;140;22;18;9;4;1;290"></textarea>
+        <div class="row"><input type="file" id="gFile" accept=".csv,text/csv"><button class="pill red" id="gAdd">Přidat řádky</button><button class="pill small ghost" id="gClr">Smazat vše</button></div>
+        <h4>2 · Objednávky z e-shopu (CSV export, nepovinné)</h4>
+        <p class="muted small">Shopify → Objednávky → Exportovat. Stačí sloupce <code>landing_site</code> (nebo <code>utm_content</code>) a <code>total</code>. Objednávky se přiřadí hooku podle UTM.</p>
+        <textarea id="gOrd" rows="3" placeholder="landing_site;total\n/products/naramek?utm_source=instagram&utm_content=derby-03-a;290"></textarea>
+        <div class="row"><button class="pill" id="gOrdGo">Připsat objednávky</button></div>
+        <h4>Trychtýř (všechny příspěvky: ${posts.length})</h4>
+        <p class="small">${tot.views || 0} zhlédnutí → 3 s ${pct(f.hold3)} → dokoukáno ${pct(f.completion)} → koment/hlas ${pct(f.engage)} → klik ${pct(f.click)} → objednávky ${tot.orders || 0} (${tot.revenue || 0} Kč) · noví sledující ${tot.follows || 0}</p>
+        <h4>Žebříček hooků</h4>${table(leaderboard(posts, "hook"), "hook")}
+        <h4>Žebříček témat</h4>${table(leaderboard(posts, "theme"), "téma")}
+        <p class="muted small">Nová epizoda automaticky upřednostní 2 nejlepší hooky s dostatkem dat a přidá 1 netestovaný. Nedávno použité se neopakují.</p>
+      </div>
+      <div class="tCol">
+        <h4>Týdenní report (${from} – ${to})</h4>
+        <pre class="small" id="gRep" style="white-space:pre-wrap">${esc(weeklyReport(posts, { from, to }))}</pre>
+        <button class="pill small" id="gRepCp">Kopírovat report</button>
+        <h4>Plán publikace na tento týden</h4>
+        <p class="muted small">Denně krátký díl, v neděli hlavní. Dva testovací časy se střídají, report pak ukáže, který vede. <b>Zveřejňuješ ty</b>; zaškrtni po zveřejnění.</p>
+        ${plan.map((d) => `<label class="small" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" data-pl="${d.date}" ${done[d.date] ? "checked" : ""}><span><b>${d.day} ${d.date.slice(5).split("-").reverse().join(".")} ${d.slot}</b> · ${esc(d.kind)}${d.theme ? " · téma " + esc(d.theme) : ""}<br><span class="muted">${d.steps.map(esc).join(" · ")}</span></span></label>`).join("")}
+        <h4>Odkaz v profilu</h4>
+        <p class="small">Jedna stránka: poslední díl + hlasování + náramky. <a href="odkazy/" target="_blank">Otevřít stránku odkazy/</a> a adresu dát do bio.</p>
+      </div>
+    </div>`;
+  const save = (rows) => { lsSet(GK, rows); growthTool(); X.toast("Uloženo"); };
+  $("#gHead").onclick = () => copy(CSV_HEAD, X);
+  $("#gFile").onchange = async (e) => { const f = e.target.files[0]; if (f) $("#gCsv").value = await f.text(); };
+  $("#gAdd").onclick = () => { const rows = parseCSV($("#gCsv").value); if (!rows.length) return X.toast("CSV je prázdné"); save([...lsGet(GK, []), ...normalizePosts(rows)]); };
+  $("#gClr").onclick = () => { if (confirm("Smazat všechna čísla?")) save([]); };
+  $("#gOrdGo").onclick = () => { const by = ordersByUtm(parseCSV($("#gOrd").value)); save(attachOrders(normalizePosts(lsGet(GK, [])), by)); };
+  $("#gRepCp").onclick = () => copy($("#gRep").textContent, X);
+  $("#toolBody").querySelectorAll("[data-pl]").forEach((c) => c.onchange = () => { const d = lsGet(PK, {}); d[c.dataset.pl] = c.checked; lsSet(PK, d); });
 }

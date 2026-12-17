@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offside Store · odkazy</title>
+<meta name="description" content="Ručně pletené náramky z tkaniček od hokejových bruslí. Poslední díl, hlasování a náramky.">
+<link rel="stylesheet" href="../fonts/montserrat/800.css">
+<style>
+  :root { --red: #E30613; --bg: #0d0d10; --card: #18181d; --tx: #f4f4f6; --mut: #a3a3ad; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--tx); font: 500 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font: 800 26px/1.1 Montserrat, system-ui, sans-serif; margin: 0 0 4px; letter-spacing: -.01em; }
+  h2 { font: 800 18px/1.2 Montserrat, system-ui, sans-serif; margin: 28px 0 10px; }
+  .mut { color: var(--mut); font-size: 14px; }
+  .ep { background: linear-gradient(140deg, #2a0b0f, var(--card)); border: 1px solid #3a1418; border-radius: 18px; padding: 18px; margin-top: 18px; }
+  .ep b { color: #fff; }
+  .ab { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .ab span { background: #24242b; border-radius: 12px; padding: 10px; text-align: center; font-weight: 700; }
+  .btn { display: block; text-align: center; background: var(--red); color: #fff; text-decoration: none; font-weight: 800; padding: 14px; border-radius: 14px; }
+  .btn.ghost { background: #24242b; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .p { background: var(--card); border-radius: 16px; overflow: hidden; text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+  .p img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #222; display: block; }
+  .p div { padding: 10px; }
+  .p b { display: block; font-size: 14px; line-height: 1.25; }
+  .p i { font-style: normal; color: var(--mut); font-size: 14px; }
+  .p.wide { grid-column: span 2; flex-direction: row; }
+  .p.wide img { width: 42%; }
+  .row { display: grid; gap: 8px; margin-top: 10px; }
+  footer { margin-top: 32px; color: var(--mut); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>OFFSIDE STORE</h1>
+  <p class="mut">Náramky z tkaniček od hokejových bruslí, pletené ručně v barvách klubů.</p>
+  <section class="ep" id="ep" hidden></section>
+  <h2>Náramek s vlastním nápisem</h2>
+  <div class="grid" id="conf"></div>
+  <h2>Náramky klubů</h2>
+  <div class="grid" id="clubs"><p class="mut">Načítám…</p></div>
+  <div class="row" id="profiles"></div>
+  <footer>Obchodní sdělení: produkty prodává Offside Store na offsidestore.cz. Ceny a dostupnost podle e-shopu.</footer>
+</main>
+<script>
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// every shop link from this page is tagged, so orders from the bio link are measurable (utm_source=linkinbio)
+const tag = (u, content) => { try { const x = new URL(u); x.searchParams.set("utm_source", "linkinbio"); x.searchParams.set("utm_medium", "social"); x.searchParams.set("utm_campaign", "bio"); x.searchParams.set("utm_content", content); return x.toString(); } catch { return u; } };
+const card = (i, wide) => `<a class="p${wide ? " wide" : ""}" href="${esc(tag(i.url, i.id))}" rel="noopener"><img loading="lazy" src="../${esc(i.image)}" alt="${esc(i.name)}"><div><b>${esc(i.name)}</b><i>${esc(i.price)} Kč</i>${wide && i.description ? `<p class="mut" style="margin:6px 0 0">${esc(i.description.split(/(?<=[.!?])\s/)[0])}</p>` : ""}</div></a>`;
+Promise.all([fetch("../data/catalog.json").then((r) => r.json()), fetch("../data/odkazy.json").then((r) => r.json()).catch(() => ({}))]).then(([cat, cfg]) => {
+  const ok = (cat.items || []).filter((i) => i.available !== false && i.price > 0 && i.url);
+  document.getElementById("conf").innerHTML = ok.filter((i) => i.type === "konfigurator").map((i) => card(i, true)).join("");
+  document.getElementById("clubs").innerHTML = ok.filter((i) => i.type === "naramek").map((i) => card(i)).join("") || '<p class="mut">Nabídku najdeš na offsidestore.cz.</p>';
+  const e = cfg.episode;
+  if (e) { const el = document.getElementById("ep"); el.hidden = false;
+    el.innerHTML = `<div class="mut">${esc(e.title)}</div><p><b>${esc(e.hook)}</b></p>${e.a && e.b ? `<div class="ab"><span>A · ${esc(e.a)}</span><span>B · ${esc(e.b)}</span></div>` : ""}<a class="btn" href="${esc(e.url)}" rel="noopener">Hlasovat v komentářích</a><p class="mut" style="margin:8px 0 0">${esc(e.question)}</p>`; }
+  const pr = cfg.profiles || {};
+  document.getElementById("profiles").innerHTML = [pr.instagram && ["Instagram", pr.instagram], pr.tiktok && ["TikTok", pr.tiktok], ["Celý e-shop", tag("https://offsidestore.cz/", "eshop")]].filter(Boolean).map(([n, u]) => `<a class="btn ghost" href="${esc(u)}" rel="noopener">${n}</a>`).join("");
+}).catch(() => { document.getElementById("clubs").innerHTML = '<a class="btn" href="https://offsidestore.cz/">offsidestore.cz</a>'; });
+</script>
+</body>
+</html>

@@ -1,11 +1,11 @@
 // In-browser replacement for server.mjs, used by the GitHub Pages build (no Node, no ffmpeg).
 // Same routes as the server, so public/app.js runs unchanged: projects, voice and renders live in IndexedDB.
-import { REELS, CAROUSELS, STORIES, buildSpec } from "../lib/templates.mjs?v=1797423883049";
-import { caption } from "../lib/captions.mjs?v=1797423883049";
-import { PLAYERS } from "../lib/players.mjs?v=1797423883049";
-import { analyseVoice, decode } from "./align.js?v=1797423883049";
-import { geminiVoice } from "./tts.js?v=1797423883049";
-import { renderReel, renderCarousel, previewMix } from "./render-web.js?v=1797423883049";
+import { REELS, CAROUSELS, STORIES, buildSpec } from "../lib/templates.mjs?v=1797542524384";
+import { caption } from "../lib/captions.mjs?v=1797542524384";
+import { PLAYERS } from "../lib/players.mjs?v=1797542524384";
+import { analyseVoice, decode } from "./align.js?v=1797542524384";
+import { geminiVoice } from "./tts.js?v=1797542524384";
+import { renderReel, renderCarousel, previewMix } from "./render-web.js?v=1797542524384";
 
 /* ── storage ─────────────────────────────────────────── */
 const dbp = new Promise((ok, bad) => {
@@ -95,7 +95,7 @@ async function route(url, opts) {
     const list = [];
     for (const k of await keys()) if (String(k).startsWith("p:")) {
       const x = await get(k); list.push({ id: x.id, kind: x.kind, template: x.template, title: x.title, updated: x.updated, created: x.created, outputs: x.outputs ? 1 : null,
-        plan: x.plan || null, status: x.status || null, player: x.spec?.player?.key || null, voice: !!(await get("v:" + x.id)) });
+        plan: x.plan || null, status: x.status || null, player: x.spec?.player?.key || null, hookId: x.spec?.ep?.hook?.id || null, voice: !!(await get("v:" + x.id)) });
     }
     return list.sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
   }

@@ -1,0 +1,13 @@
+{
+  "$comment": "Obsah stránky Odkaz v profilu (public/odkazy). Po zveřejnění nového dílu sem dej hook, otázku a odkaz na reel. Produkty se berou z data/catalog.json.",
+  "episode": {
+    "title": "Nový díl každý den",
+    "hook": "Offík staví hokejový tým od nuly. Co bude dál, rozhodujete vy.",
+    "question": "Napiš A, nebo B do komentářů pod posledním dílem.",
+    "url": "https://www.instagram.com/offsidestore.cz/reels/"
+  },
+  "profiles": {
+    "instagram": "https://www.instagram.com/offsidestore.cz/",
+    "tiktok": ""
+  }
+}

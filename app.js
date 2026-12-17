@@ -1,13 +1,16 @@
-import { playerSVG } from "./player.js?v=1797423883049";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797423883049";
-import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797423883049";
-import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797423883049";
-import { ai, hasAI } from "./ai.js?v=1797423883049";
-import * as OSGemini from "./gemini.js?v=1797423883049";
+import { playerSVG } from "./player.js?v=1797542524384";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797542524384";
+import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797542524384";
+import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797542524384";
+import { switchHook, checkEpisode } from "./lib/episode.mjs?v=1797542524384";
+import { tallyComments, decide } from "./lib/votes.mjs?v=1797542524384";
+import { hookStats, normalizePosts } from "./lib/analytics.mjs?v=1797542524384";
+import { ai, hasAI } from "./ai.js?v=1797542524384";
+import * as OSGemini from "./gemini.js?v=1797542524384";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1797423883049";
-import { paintIcons } from "./icons.js?v=1797423883049";
-import { tryonSelect } from "./tryon.js?v=1797423883049";
+import { initTools, refreshTools } from "./tools.js?v=1797542524384";
+import { paintIcons } from "./icons.js?v=1797542524384";
+import { tryonSelect } from "./tryon.js?v=1797542524384";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -100,7 +103,7 @@ function openPicker(kind, preset = {}) {
     const guess = pick.template === "uhodni-hrace" || (kind === "story" && pick.template === "kviz"), used = usedPlayers();
     $("#pickMsgRow").hidden = !(kind === "story" && pick.template === "oznameni");
     $("#pickCodeRow").hidden = !(kind === "story" && pick.template === "kod-udalost");
-    $("#pickKasaRow").hidden = !(kind === "reel" && pick.template === "kasa");
+    $("#pickKasaRow").hidden = !(kind === "reel" && ["kasa", "epizoda"].includes(pick.template));
     $("#pickQuizRow").hidden = !(kind === "reel" && pick.template === "kviz-naramek");
     $("#pickTribRow").hidden = !(kind === "reel" && pick.template === "tribuna");
     $("#pickGuessRow").hidden = !(kind === "reel" && pick.template === "uhodni-hrace");
@@ -113,9 +116,9 @@ function openPicker(kind, preset = {}) {
     try { if (!$("#pickShipQ").value) $("#pickShipQ").value = localStorage.getItem("offside-ship-code") || ""; } catch {}
     try { if (!$("#pickQCode").value) $("#pickQCode").value = localStorage.getItem("offside-quiz-code") || ""; } catch {}
     try { if (!$("#pickShip").value) $("#pickShip").value = localStorage.getItem("offside-ship-code") || ""; } catch {}
-    if (kind === "reel" && pick.template === "kasa") { $("#pickClubs").hidden = true; $("#pickClubs").previousElementSibling.hidden = true; }
+    if (kind === "reel" && ["kasa", "epizoda"].includes(pick.template)) { $("#pickClubs").hidden = true; $("#pickClubs").previousElementSibling.hidden = true; }
     $("#pickClubs").previousElementSibling.hidden = kind === "story" && ["otazky", "akce", "oznameni", "nove-video", "kod-udalost"].includes(pick.template);
-    $("#pickClubs").hidden = guess || (kind === "reel" && ["valka", "tribuna", "kasa"].includes(pick.template)); $("#pickPlayers").hidden = !guess;
+    $("#pickClubs").hidden = guess || (kind === "reel" && ["valka", "tribuna", "kasa", "epizoda"].includes(pick.template)); $("#pickPlayers").hidden = !guess;
     $("#pickHint").textContent = guess ? "Hráč (bez výběru = náhodný, kterého jsi ještě nepoužil):" : "Kluby (nepovinné — jinak se vyberou náhodně):";
     $("#pickPlayers").innerHTML = [["", "🎲 Náhodný", "nepoužitý"], ...Object.entries(META.players).map(([k, v]) => [k, v.name, `#${v.num} · ${v.nation}${used.includes(k) ? " · použit" : ""}`]), ["custom", "✏️ Vlastní hráč", "vyplníš sám"]]
       .map(([k, n, d]) => `<button data-p="${k}" class="${pick.player === k ? "on" : ""} ${used.includes(k) ? "used" : ""}">${esc(n)}<small>${esc(d)}</small></button>`).join("");
@@ -166,8 +169,10 @@ document.querySelectorAll("[data-new]").forEach((b) => b.onclick = () => openPic
 $("#pickCancel").onclick = () => $("#picker").close();
 $("#pickGo").onclick = () => busy($("#pickGo"), async () => {
   const extra = {};
+  // short episode: theme = story series; the generator prefers hooks that brought orders/followers (stats from Nástroje → Růst)
+  if (pick.kind === "reel" && pick.template === "epizoda") { extra.theme = $("#pickSeries").value; extra.shipCode = $("#pickShip").value.trim(); extra.stats = growthStats(); extra.recent = recentHooks(); }
   if (pick.kind === "reel" && pick.template === "kasa") { extra.mode = "pribeh"; extra.series = $("#pickSeries").value; extra.shipCode = $("#pickShip").value.trim(); try { localStorage.setItem("offside-ship-code", extra.shipCode); } catch {} }
-  if (pick.kind === "reel" && pick.template === "kasa" && extra.series === "od-nuly" && hasAI()) Object.assign(extra, await aiOdNuly());
+  if (pick.kind === "reel" && (pick.template === "kasa" ? extra.series : pick.template === "epizoda" ? extra.theme : "") === "od-nuly" && hasAI()) Object.assign(extra, await aiOdNuly());
   if (pick.kind === "reel" && pick.template === "uhodni-hrace") { extra.reveal = $("#pickReveal").value; try { localStorage.setItem("offside-reveal-v2", extra.reveal); } catch {} }
   if (pick.kind === "reel" && pick.template === "valka") {
     let V = {}; try { V = JSON.parse(localStorage.getItem("offside-valka") || "{}"); } catch {}
@@ -215,6 +220,7 @@ Vrať JSON {"title":"...","sub":"..."}: title = úderný titulek VELKÝMI PÍSME
     P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: "Kvíz o slevu — " + (P.spec.quiz.items?.[0]?.q || "").slice(0, 40) } });
   }
   if (pick.template === "kasa" && P.spec?.kasa?.name) P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: "Příběh: " + P.spec.kasa.name.replace(/ — .*$/, "") } });
+  if (pick.template === "epizoda" && P.spec?.ep) P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: `Epizoda: ${P.spec.ep.themeName} — díl ${P.spec.ep.episode}` } });
   if (extra.title && extra.title !== "DŮLEŽITÉ *OZNÁMENÍ*") { const t = "Oznámení — " + extra.title.replace(/\*/g, "").toLowerCase().replace(/^./, (c) => c.toUpperCase()); P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: t } }); }
   $("#picker").close(); slide = 0; tNow = 1; goTab("projekty"); draw(); loadList();
 });
@@ -257,6 +263,28 @@ const fields = (s, i) => {
   </div>`;
 };
 
+/* ───────── short episode: hook variants A/B/C, captions per platform, UTM links, QA ───────── */
+const GROWTH_KEY = "offside-growth-posts";
+function growthStats() { try { return hookStats(normalizePosts(JSON.parse(localStorage.getItem(GROWTH_KEY) || "[]"))); } catch { return {}; } }
+function recentHooks() { return LIST.filter((p) => p.template === "epizoda").slice(0, 6).map((p) => p.hookId).filter(Boolean); }
+function epPanel() {
+  const e = P.spec.ep, qa = checkEpisode(P.spec, CAT), cp = (t) => `<button class="pill small" data-cp="${esc(t)}">Kopírovat</button>`;
+  return `<div class="eppanel">
+    <h4>🎬 Epizoda · ${esc(e.themeName)} · díl ${e.episode} · ${e.total} s</h4>
+    <p class="muted small">Hook do 2 s → konflikt → zvrat → skutečný produkt → 0,8 s ticho → hlasování A/B (jediná výzva). Konec plynule navazuje na začátek.</p>
+    <div class="epv">${e.variants.map((v) => `<button class="pill small ${v.variant === e.hook.variant ? "red" : "ghost"}" data-hv="${v.variant}" title="${esc(v.formula)}"><b>${v.variant}</b> ${esc(v.text.replace(/\*/g, ""))}</button>`).join("")}</div>
+    <p class="muted small">Test: varianta A na Instagram, B na TikTok, C jako zkušební reel (Trial reels) jen pro nesledující. Každá má vlastní UTM, takže objednávky se připíšou správnému hooku.</p>
+    <p class="small"><b>Prvních 20 snímků:</b> ${esc(e.hook.visual)}</p>
+    ${Object.entries(e.platforms).map(([k, c]) => `<div class="var"><div class="vHead"><b>${k === "ig" ? "Instagram" : "TikTok"} popisek</b>${cp(c.text + "\n\n" + c.hashtags.join(" "))}</div><pre class="small" style="white-space:pre-wrap">${esc(c.text)}\n\n${esc(c.hashtags.join(" "))}</pre></div>`).join("")}
+    <div class="var"><div class="vHead"><b>Odkazy s UTM</b></div>${Object.entries(e.links || {}).map(([k, u]) => `<div class="row small"><span style="min-width:110px">${{ ig: "IG story nálepka", tt: "TikTok", dm: "ManyChat (DM)", bio: "Odkaz v profilu" }[k] || k}</span><code style="overflow-wrap:anywhere">${esc(u)}</code>${cp(u)}</div>`).join("")}</div>
+    <div class="var"><div class="vHead"><b>Kontrola před zveřejněním</b></div>${qa.length ? `<ul class="small warn">${qa.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="small">✓ Hook do 2 s, délka, hlasování na konci, 1 výzva, produkt z e-shopu, označení obchodního sdělení, odkaz 1× v popisku, žádné zakázané fráze. <b>Zveřejňuješ ručně ty</b>, nic se neposílá samo.</p>`}</div>
+    <p class="muted small">Doporučené časy: denně ${e.slots.daily.join(" nebo ")} (střídej kvůli testu), hlavní díl ${esc(e.slots.weekly)}.</p></div>`;
+}
+function bindEpPanel() {
+  $("#items").querySelectorAll("[data-hv]").forEach((b) => b.onclick = () => { P.spec = switchHook(P.spec, b.dataset.hv, CAT); P.spec.mc = manychat(P.spec, CAT); save(true); draw(); });
+  $("#items").querySelectorAll(".eppanel [data-cp]").forEach((b) => b.onclick = () => { navigator.clipboard.writeText(b.dataset.cp); toast("Zkopírováno"); });
+}
+
 function draw() {
   $("#empty").hidden = !!P; $("#editor").hidden = !P; $("#frameWrap").hidden = !P;
   if (!P) return;
@@ -268,7 +296,8 @@ function draw() {
   $("#variantRow").hidden = !reel;
   if (reel) { $("#variant").innerHTML = VARIANT_STYLES.map((s, i) => `<option value="${i + 1}">Verze ${i + 1} · ${esc(s.name)}</option>`).join(""); $("#variant").value = String(P.spec.variant || 1); }
   const list = reel ? P.spec.scenes : P.spec.slides;
-  $("#items").innerHTML = list.map(fields).join("");
+  $("#items").innerHTML = (reel && P.spec.ep ? epPanel() : "") + list.map(fields).join("");
+  if (reel && P.spec.ep) bindEpPanel();
   $("#items").querySelectorAll(".item").forEach((el) => {
     const i = +el.dataset.i;
     el.querySelectorAll("[data-k]").forEach((inp) => inp.oninput = () => {
@@ -612,9 +641,10 @@ const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const MOD = MAC ? "⌘" : "Ctrl";
 const plainT = (t) => String(t || "").replace(/\*/g, "");
 // colour + icon of a project (by kind / template)
-const LOOK = (p) => p.template === "kdyby" || p.template === "priznej" ? ["var(--c-guess)", "goat"] : p.template === "trefa" ? ["var(--c-quiz)", "trophy"] : p.template === "nahled" ? ["var(--c-story)", "story"] : p.template === "los" ? ["var(--c-kasa)", "trophy"] : p.template === "tapeta" ? ["var(--c-story)", "story"] : p.template === "soutez" ? ["var(--c-kasa)", "trophy"] : p.template === "valka" ? ["var(--c-quiz)", "trophy"] : p.template === "tribuna" ? ["var(--c-story)", "users"] : p.template === "kasa" ? ["var(--c-kasa)", "mascot"] : p.template === "kviz-naramek" ? ["var(--c-quiz)", "trophy"] : p.template === "uhodni-hrace" || p.template === "kviz" ? ["var(--c-guess)", "goat"]
+const LOOK = (p) => p.template === "kdyby" || p.template === "priznej" ? ["var(--c-guess)", "goat"] : p.template === "trefa" ? ["var(--c-quiz)", "trophy"] : p.template === "nahled" ? ["var(--c-story)", "story"] : p.template === "los" ? ["var(--c-kasa)", "trophy"] : p.template === "tapeta" ? ["var(--c-story)", "story"] : p.template === "soutez" ? ["var(--c-kasa)", "trophy"] : p.template === "valka" ? ["var(--c-quiz)", "trophy"] : p.template === "tribuna" ? ["var(--c-story)", "users"] : p.template === "kasa" || p.template === "epizoda" ? ["var(--c-kasa)", "mascot"] : p.template === "kviz-naramek" ? ["var(--c-quiz)", "trophy"] : p.template === "uhodni-hrace" || p.template === "kviz" ? ["var(--c-guess)", "goat"]
   : p.kind === "carousel" ? ["var(--c-car)", "carousel"] : p.kind === "story" ? ["var(--c-story)", "story"] : ["var(--c-reel)", "reel"];
 const FORMATS = [
+  { k: "epizoda", c: "var(--c-kasa)", ic: "mascot", t: "Krátká epizoda 🎬", d: "20–45 s: hook do 2 s (3 varianty A/B/C k testu) → konflikt → zvrat → skutečný náramek z příběhu → hlasování A/B. Měří se objednávky a sledující." },
   { k: "klip", c: "var(--c-reel)", ic: "reel", t: "Klip z mobilu 🎥", d: "SKUTEČNÉ VIDEO jako u velkých hokejových stránek: nahraj vlastní záběr, vyber hook (bílý pruh nahoře) a stáhni MP4 i se zvukem." },
   { k: "kdyby", c: "var(--c-guess)", ic: "goat", t: "Kdyby byl… 🤔", d: "Styl velkých hokejových stránek (15 tis. lajků): „Ke kterému antiviru patří Jágr?“ 4 vtipné možnosti, žádná správná → hádky v komentářích." },
   { k: "priznej", c: "var(--c-guess)", ic: "goat", t: "Jen se přiznej 🫣", d: "Hokejová přiznání fanoušků. Každý se v tom najde, napíše číslo 0–4 a označí kámoše, na kterého sedí všechno." },
@@ -701,7 +731,7 @@ function drawDash() {
   $("#dToday").textContent = `${hi} · ${now.toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
   const n = (f) => LIST.filter(f).length;
   // formats
-  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "uhodni-hrace", "kviz-naramek", "tribuna", "valka", "tapeta", "soutez", "nahled", "los", "trefa", "kdyby", "priznej"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa"), quiz: n((p) => p.template === "kviz-naramek"), tribuna: n((p) => p.template === "tribuna"), valka: n((p) => p.template === "valka"), tapeta: n((p) => p.template === "tapeta"), soutez: n((p) => p.template === "soutez") };
+  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "epizoda", "uhodni-hrace", "kviz-naramek", "tribuna", "valka", "tapeta", "soutez", "nahled", "los", "trefa", "kdyby", "priznej"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa"), quiz: n((p) => p.template === "kviz-naramek"), tribuna: n((p) => p.template === "tribuna"), valka: n((p) => p.template === "valka"), tapeta: n((p) => p.template === "tapeta"), soutez: n((p) => p.template === "soutez") };
   $("#dFormats").innerHTML = FORMATS.map((f) => `<button class="fmt" data-fmt="${f.k}" style="--c:${f.c}"><span class="ic"><i data-ic="${f.ic}" data-size="24"></i></span><b>${f.t}</b><p>${f.d}</p>
     <span class="row" style="margin:0;justify-content:space-between"><span class="go">Začít →</span><span class="muted small">${cnt[f.k] ? cnt[f.k] + " v projektech" : ""}</span></span></button>`).join("");
   $("#dFormats").querySelectorAll(".fmt").forEach((b) => b.onclick = () => startFormat(b.dataset.fmt));
@@ -771,6 +801,7 @@ function drawDash() {
 }
 function startFormat(k) {
   if (k === "klip") return window.open("klip/", "_blank");
+  if (k === "epizoda") return openPicker("reel", { template: "epizoda" });
   if (k === "guess") return openPicker("reel", { template: "uhodni-hrace" });
   if (k === "kasa") return openPicker("reel", { template: "kasa" });
   if (k === "quiz") return openPicker("reel", { template: "kviz-naramek" });
@@ -1027,17 +1058,20 @@ function nextSummary() {
   return { total, win, A, B };
 }
 function openNextEpisode() {
-  for (const id of ["#neLike", "#neCom", "#neShare", "#neFollow", "#neA", "#neB"]) $(id).value = "0";
+  for (const id of ["#neLike", "#neCom", "#neShare", "#neFollow", "#neA", "#neB", "#nePollA", "#nePollB"]) $(id).value = "0"; $("#neLow").textContent = "";
   $("#neComments").value = ""; $("#neReal").value = ""; $("#neOwn").value = ""; $("#neRec").value = ""; nextSummary(); $("#nextEp").showModal();
 }
 for (const id of ["#neLike", "#neCom", "#neShare", "#neFollow", "#neA", "#neB", "#neOwn"]) $(id).oninput = nextSummary;
-$("#neComments").oninput = () => { const t = tallyAB($("#neComments").value); $("#neA").value = t.a; $("#neB").value = t.b; nextSummary(); };
+// comments (one vote per account) + the story poll → A / B; names are not stored anywhere
+const neTally = () => { const t = tallyComments($("#neComments").value), n = (id) => Number(($(id)?.value || "0").replace(/\D/g, "")) || 0;
+  const d = decide({ comments: t, poll: { a: n("#nePollA"), b: n("#nePollB") } }); $("#neA").value = d.a; $("#neB").value = d.b; $("#neLow").textContent = d.note; nextSummary(); };
+$("#neComments").oninput = neTally; for (const id of ["#nePollA", "#nePollB"]) if ($(id)) $(id).oninput = neTally;
 $("#neCancel").onclick = () => $("#nextEp").close();
 $("#neGo").onclick = () => busy($("#neGo"), async () => {
   const { total, win } = nextSummary(); if (!win) throw new Error("Nerozhodně — uprav hlasy A/B");
   const k = P.spec.kasa, ep = (k.episode || 1) + 1, real = $("#neReal").value.trim();
   const recruits = $("#neRec").value.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => { const m = l.match(/^@?([\w.áčďéěíňóřšťúůýž]{2,30})\s*[:\-–]\s*(.*)$/i); return m ? parseFan(m[1], m[2], CAT) : parseFan(l.split(/\s/)[0].replace(/^@/, ""), "", CAT); });
-  const opts = { kind: "reel", template: "kasa", mode: k.mode, series: k.series, premise: k.premise, name: k.name, mystery: k.mystery, shipCode: P?.spec?.shipCode, hero: P?.spec?.hero, episode: ep, prev: win.text, kasa: total, recruits, values: k.values, target: k.target, reward: k.reward, unit: k.unit };
+  const opts = { kind: "reel", template: P.template === "epizoda" ? "epizoda" : "kasa", theme: P.spec.ep?.theme, stats: growthStats(), recent: [...recentHooks(), ...(P.spec.ep?.variants || []).map((v) => v.id)], mode: k.mode, series: k.series, premise: k.premise, name: k.name, mystery: k.mystery, shipCode: P?.spec?.shipCode, hero: P?.spec?.hero, episode: ep, prev: win.text, kasa: total, recruits, values: k.values, target: k.target, reward: k.reward, unit: k.unit };
   if (hasAI() && (real || k.mode === "pribeh")) {
     toast("AI píše pokračování příběhu…");
     try {
