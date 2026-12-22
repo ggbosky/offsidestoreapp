@@ -1,16 +1,21 @@
-import { playerSVG } from "./player.js?v=1797542524384";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797542524384";
-import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797542524384";
-import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797542524384";
-import { switchHook, checkEpisode } from "./lib/episode.mjs?v=1797542524384";
-import { tallyComments, decide } from "./lib/votes.mjs?v=1797542524384";
-import { hookStats, normalizePosts } from "./lib/analytics.mjs?v=1797542524384";
-import { ai, hasAI } from "./ai.js?v=1797542524384";
-import * as OSGemini from "./gemini.js?v=1797542524384";
+import { playerSVG } from "./player.js?v=1797933306758";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797933306758";
+import { HOOK_FAMILIES } from "./lib/hookformulas.mjs?v=1797933306758";
+import { FAMILY_OF } from "./lib/hookcatalog.mjs?v=1797933306758";
+// which of the 8 hook families the opening scene uses (shown next to "Jiný hook")
+const famOf = (P, s) => { const bank = P.spec.hooks || HOOKS[P.template] || [], h = bank.find((x) => x.text === s.text), c = h?.cat || (s.text === P.spec.scenes?.[0]?.text ? P.spec.hookCat : null);
+  return c && HOOK_FAMILIES[c] ? `${HOOK_FAMILIES[c].icon} ${HOOK_FAMILIES[c].name}` : ""; };
+import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797933306758";
+import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797933306758";
+import { switchHook, checkEpisode } from "./lib/episode.mjs?v=1797933306758";
+import { tallyComments, decide } from "./lib/votes.mjs?v=1797933306758";
+import { hookStats, normalizePosts } from "./lib/analytics.mjs?v=1797933306758";
+import { ai, hasAI } from "./ai.js?v=1797933306758";
+import * as OSGemini from "./gemini.js?v=1797933306758";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1797542524384";
-import { paintIcons } from "./icons.js?v=1797542524384";
-import { tryonSelect } from "./tryon.js?v=1797542524384";
+import { initTools, refreshTools } from "./tools.js?v=1797933306758";
+import { paintIcons } from "./icons.js?v=1797933306758";
+import { tryonSelect } from "./tryon.js?v=1797933306758";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -29,7 +34,7 @@ const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } catch
 let META, CAT = [], P = null, TL = null, playing = false, t0 = 0, tNow = 0, slide = 0;
 const frame = $("#frame");
 const post = (m) => frame.contentWindow.postMessage(m, "*");
-const TYPE = { hook: "Háček", product: "Produkt", fact: "Fakt", quiz: "Kvíz", letters: "Písmena", poll: "Anketa", code: "Slevový kód", cta: "Výzva",
+const TYPE = { lhook: "Háček + náhled seznamu", lstakes: "Riziko (červený záblesk)", litem: "Bod", lrecap: "Odškrtaný seznam", lcta: "Napiš slovo → zpráva", hook: "Háček", product: "Produkt", fact: "Fakt", quiz: "Kvíz", letters: "Písmena", poll: "Anketa", code: "Slevový kód", cta: "Výzva",
   cover: "Obálka", grid: "Mřížka", promo: "Promo", comment: "Komentáře",
   kbeat: "Příběh", kgoal: "Cíl", kpledge: "Kasa", kchoice: "Volba A/B", kscene: "Scéna", kpromo: "Náramek + doprava zdarma", qshop: "Sleva na všechny kluby", tseats: "Tribuna", tstar: "Náramek dne", tcta: "Výzva: chceš tu sedět?", vhook: "Válka: úvod", vboard: "Pořadí klubů", vrules: "Jak bodovat", vcta: "Výzva (klíčové slovo)", tphone: "Tapeta v mobilu", gshare: "Označ kámoše", qintro: "Úvod kvízu", qask: "Otázka", qend: "Tvoje odpovědi", kcand: "Kandidát",
   spoll: "Anketa", squiz: "Kvíz", sreveal: "Odpověď", sask: "Otázky", sslider: "Posuvník", snew: "Novinka", spromo: "Akce", sannounce: "Oznámení", snewpost: "Nové video", scode: "Slevový kód",
@@ -104,6 +109,7 @@ function openPicker(kind, preset = {}) {
     $("#pickMsgRow").hidden = !(kind === "story" && pick.template === "oznameni");
     $("#pickCodeRow").hidden = !(kind === "story" && pick.template === "kod-udalost");
     $("#pickKasaRow").hidden = !(kind === "reel" && ["kasa", "epizoda"].includes(pick.template));
+    $("#pickListRow").hidden = !(kind !== "story" && pick.template === "seznam");
     $("#pickQuizRow").hidden = !(kind === "reel" && pick.template === "kviz-naramek");
     $("#pickTribRow").hidden = !(kind === "reel" && pick.template === "tribuna");
     $("#pickGuessRow").hidden = !(kind === "reel" && pick.template === "uhodni-hrace");
@@ -173,6 +179,7 @@ $("#pickGo").onclick = () => busy($("#pickGo"), async () => {
   if (pick.kind === "reel" && pick.template === "epizoda") { extra.theme = $("#pickSeries").value; extra.shipCode = $("#pickShip").value.trim(); extra.stats = growthStats(); extra.recent = recentHooks(); }
   if (pick.kind === "reel" && pick.template === "kasa") { extra.mode = "pribeh"; extra.series = $("#pickSeries").value; extra.shipCode = $("#pickShip").value.trim(); try { localStorage.setItem("offside-ship-code", extra.shipCode); } catch {} }
   if (pick.kind === "reel" && (pick.template === "kasa" ? extra.series : pick.template === "epizoda" ? extra.theme : "") === "od-nuly" && hasAI()) Object.assign(extra, await aiOdNuly());
+  if (pick.kind !== "story" && pick.template === "seznam") extra.topic = $("#pickTopic").value || undefined;
   if (pick.kind === "reel" && pick.template === "uhodni-hrace") { extra.reveal = $("#pickReveal").value; try { localStorage.setItem("offside-reveal-v2", extra.reveal); } catch {} }
   if (pick.kind === "reel" && pick.template === "valka") {
     let V = {}; try { V = JSON.parse(localStorage.getItem("offside-valka") || "{}"); } catch {}
@@ -236,7 +243,7 @@ const fields = (s, i) => {
     ${s.bubble !== undefined ? `<label>Bublina maskota<input data-k="bubble" value="${esc(s.bubble)}"></label>` : ""}
     ${isReel ? `<div class="two"><label>Hlas říká<input data-k="say" value="${esc(s.say || "")}"></label><label>Délka (s)<input data-k="dur" type="number" step="0.1" value="${s.dur || 2}"></label></div>` : ""}
     ${s.item !== undefined ? `<label>Produkt<select data-k="item">${opt(s.item)}</select></label>` : ""}
-    ${i === 0 && (HOOKS[P.template] || COVERS[P.template]) ? `<button class="alt" data-alt="hook">🎣 Jiný hook</button>` : ""}
+    ${i === 0 && (P.spec.hooks || HOOKS[P.template] || COVERS[P.template]) ? `<button class="alt" data-alt="hook">🎣 Jiný hook${famOf(P, s) ? ` <small>(teď: ${esc(famOf(P, s))})</small>` : ""}</button>` : ""}
     ${s.type === "cta" || (!isReel && i === list.length - 1 && s.bubble !== undefined) ? `<label>Cíl výzvy<select data-goal>${`<option value="">— vyber —</option>` + Object.entries(GOALS).map(([k, g]) => `<option value="${k}">${g.name}: ${esc(isReel ? g.say : g.bubble)}</option>`).join("")}</select></label>` : ""}
     ${s.date !== undefined ? `<label>Datum / termín<input data-k="date" value="${esc(s.date)}"></label>` : ""}
     ${s.type === "kpledge" ? `<div class="three"><label>❤️ lajk ${s.unit === "Kč" ? "Kč" : s.unit === "🧵" ? "🧵" : "b."}<input data-kv="like" value="${esc(s.values.like)}"></label><label>💬 komentář ${s.unit === "Kč" ? "Kč" : s.unit === "🧵" ? "🧵" : "b."}<input data-kv="com" value="${esc(s.values.com)}"></label><label>🔁 sdílení ${s.unit === "Kč" ? "Kč" : s.unit === "🧵" ? "🧵" : "b."}<input data-kv="share" value="${esc(s.values.share)}"></label></div>
@@ -272,7 +279,7 @@ function epPanel() {
   return `<div class="eppanel">
     <h4>🎬 Epizoda · ${esc(e.themeName)} · díl ${e.episode} · ${e.total} s</h4>
     <p class="muted small">Hook do 2 s → konflikt → zvrat → skutečný produkt → 0,8 s ticho → hlasování A/B (jediná výzva). Konec plynule navazuje na začátek.</p>
-    <div class="epv">${e.variants.map((v) => `<button class="pill small ${v.variant === e.hook.variant ? "red" : "ghost"}" data-hv="${v.variant}" title="${esc(v.formula)}"><b>${v.variant}</b> ${esc(v.text.replace(/\*/g, ""))}</button>`).join("")}</div>
+    <div class="epv">${e.variants.map((v) => `<button class="pill small ${v.variant === e.hook.variant ? "red" : "ghost"}" data-hv="${v.variant}" title="${esc(HOOK_FAMILIES[FAMILY_OF[v.formula]]?.why || v.formula)}"><b>${v.variant}</b> ${esc(HOOK_FAMILIES[FAMILY_OF[v.formula]]?.icon || "")} ${esc(v.text.replace(/\*/g, ""))}</button>`).join("")}</div>
     <p class="muted small">Test: varianta A na Instagram, B na TikTok, C jako zkušební reel (Trial reels) jen pro nesledující. Každá má vlastní UTM, takže objednávky se připíšou správnému hooku.</p>
     <p class="small"><b>Prvních 20 snímků:</b> ${esc(e.hook.visual)}</p>
     ${Object.entries(e.platforms).map(([k, c]) => `<div class="var"><div class="vHead"><b>${k === "ig" ? "Instagram" : "TikTok"} popisek</b>${cp(c.text + "\n\n" + c.hashtags.join(" "))}</div><pre class="small" style="white-space:pre-wrap">${esc(c.text)}\n\n${esc(c.hashtags.join(" "))}</pre></div>`).join("")}
@@ -314,8 +321,9 @@ function draw() {
     });
     el.querySelector("[data-alt]")?.addEventListener("click", () => {
       if (P.kind === "reel") {
-        const bank = HOOKS[P.template] || [], cur = bank.findIndex((h) => h.text === list[i].text), h = bank[(cur + 1) % bank.length];
-        Object.assign(list[i], { text: h.text, say: h.say });
+        const bank = P.spec.hooks || HOOKS[P.template] || [], cur = bank.findIndex((h) => h.text === list[i].text), h = bank[(cur + 1) % bank.length];
+        Object.assign(list[i], { text: h.text, say: h.say, ...(h.cat ? { cat: h.cat } : {}) }); if (h.cat) P.spec.hookCat = h.cat;
+        if (h.cat) toast(`Hook: ${HOOK_FAMILIES[h.cat]?.icon || ""} ${HOOK_FAMILIES[h.cat]?.name || h.cat}${h.check || HOOK_FAMILIES[h.cat]?.check ? " · použij jen, pokud je to pravda" : ""}`);
       } else {
         const bank = COVERS[P.template] || [], cur = bank.indexOf(list[i].text); list[i].text = bank[(cur + 1) % bank.length];
       }
@@ -646,6 +654,7 @@ const LOOK = (p) => p.template === "kdyby" || p.template === "priznej" ? ["var(-
 const FORMATS = [
   { k: "epizoda", c: "var(--c-kasa)", ic: "mascot", t: "Krátká epizoda 🎬", d: "20–45 s: hook do 2 s (3 varianty A/B/C k testu) → konflikt → zvrat → skutečný náramek z příběhu → hlasování A/B. Měří se objednávky a sledující." },
   { k: "klip", c: "var(--c-reel)", ic: "reel", t: "Klip z mobilu 🎥", d: "SKUTEČNÉ VIDEO jako u velkých hokejových stránek: nahraj vlastní záběr, vyber hook (bílý pruh nahoře) a stáhni MP4 i se zvukem." },
+  { k: "seznam", c: "var(--c-reel)", ic: "reel", t: "Odpočet bodů 📋", d: "Styl virálních seznamových reelů (334 komentářů za 2 dny): otázka, která pojmenuje diváka → „01 z 8“ s kartou ✗ → ✓ → slovo se píše do komentáře → celý seznam přijde do zpráv." },
   { k: "kdyby", c: "var(--c-guess)", ic: "goat", t: "Kdyby byl… 🤔", d: "Styl velkých hokejových stránek (15 tis. lajků): „Ke kterému antiviru patří Jágr?“ 4 vtipné možnosti, žádná správná → hádky v komentářích." },
   { k: "priznej", c: "var(--c-guess)", ic: "goat", t: "Jen se přiznej 🫣", d: "Hokejová přiznání fanoušků. Každý se v tom najde, napíše číslo 0–4 a označí kámoše, na kterého sedí všechno." },
   { k: "trefa", c: "var(--c-quiz)", ic: "trophy", t: "Padne to? 🥅", d: "Napětí: puk se plíží k bráně a divák čeká, jestli padne gól. Dokoukaná videa = dosah. Na konci náramek v síti a NAPIŠ GÓL." },
@@ -731,7 +740,7 @@ function drawDash() {
   $("#dToday").textContent = `${hi} · ${now.toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`;
   const n = (f) => LIST.filter(f).length;
   // formats
-  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "epizoda", "uhodni-hrace", "kviz-naramek", "tribuna", "valka", "tapeta", "soutez", "nahled", "los", "trefa", "kdyby", "priznej"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa"), quiz: n((p) => p.template === "kviz-naramek"), tribuna: n((p) => p.template === "tribuna"), valka: n((p) => p.template === "valka"), tapeta: n((p) => p.template === "tapeta"), soutez: n((p) => p.template === "soutez") };
+  const cnt = { reel: n((p) => p.kind === "reel" && !["kasa", "epizoda", "uhodni-hrace", "kviz-naramek", "tribuna", "valka", "tapeta", "soutez", "nahled", "los", "trefa", "kdyby", "priznej", "seznam"].includes(p.template)), carousel: n((p) => p.kind === "carousel"), story: n((p) => p.kind === "story"), guess: n((p) => p.template === "uhodni-hrace"), kasa: n((p) => p.template === "kasa"), quiz: n((p) => p.template === "kviz-naramek"), tribuna: n((p) => p.template === "tribuna"), valka: n((p) => p.template === "valka"), tapeta: n((p) => p.template === "tapeta"), soutez: n((p) => p.template === "soutez") };
   $("#dFormats").innerHTML = FORMATS.map((f) => `<button class="fmt" data-fmt="${f.k}" style="--c:${f.c}"><span class="ic"><i data-ic="${f.ic}" data-size="24"></i></span><b>${f.t}</b><p>${f.d}</p>
     <span class="row" style="margin:0;justify-content:space-between"><span class="go">Začít →</span><span class="muted small">${cnt[f.k] ? cnt[f.k] + " v projektech" : ""}</span></span></button>`).join("");
   $("#dFormats").querySelectorAll(".fmt").forEach((b) => b.onclick = () => startFormat(b.dataset.fmt));
@@ -812,6 +821,7 @@ function startFormat(k) {
   if (k === "los") return openPicker("reel", { template: "los" });
   if (k === "trefa") return openPicker("reel", { template: "trefa" });
   if (k === "kdyby") return openPicker("reel", { template: "kdyby" });
+  if (k === "seznam") return openPicker("reel", { template: "seznam" });
   if (k === "priznej") return openPicker("reel", { template: "priznej" });
   if (k === "soutez") return openPicker("reel", { template: "soutez" });
   openPicker(k);
@@ -908,6 +918,7 @@ function cmdItems() {
   add("Vytvořit", "users", "Tribuna fanoušků", "každý komentující ve videu", () => startFormat("tribuna"));
   add("Vytvořit", "trophy", "Válka klubů", "fanoušci soutěží v komentech", () => startFormat("valka"));
   add("Vytvořit", "reel", "Klip z mobilu", "vlastní video + hook", () => startFormat("klip"));
+  add("Vytvořit", "reel", "Odpočet bodů", "01 z 8 → napiš slovo", () => startFormat("seznam"));
   add("Vytvořit", "goat", "Kdyby byl…", "meme otázka A–D", () => startFormat("kdyby"));
   add("Vytvořit", "goat", "Jen se přiznej", "přiznání fanoušků 0–4", () => startFormat("priznej"));
   add("Vytvořit", "trophy", "Padne to?", "napětí → napiš GÓL", () => startFormat("trefa"));

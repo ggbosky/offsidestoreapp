@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1797542524384";
-import { playerSVG, clueIcon } from "./player.js?v=1797542524384";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1797542524384";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1797933306758";
+import { playerSVG, clueIcon } from "./player.js?v=1797933306758";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1797933306758";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -278,6 +278,84 @@ const SCENES = {
         net.style.opacity = g > 0.15 ? clamp((g - 0.15) / 0.1) : 0; net.style.transform = `scale(${g > 0.15 ? 0.6 + 0.4 * back((g - 0.15) / 0.3) : 0.6})`;
         pk.style.opacity = g > 0.1 ? 0 : 1;
         goal.style.transform = g > 0 && g < 0.4 ? `translateX(${Math.sin(g * 80) * 10 * (1 - g / 0.4)}px)` : "";
+      } };
+  },
+  // ── "Odpočet bodů" (numbered list reel): hook + list preview → risk flash → numbered cards ✗→✓ → ticking recap → typed comment
+  lhook(s) {
+    const P = s.preview || [];
+    const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
+      <div class="abs it t ksh" style="left:70px;top:320px;text-align:center">${wordsHTML(s.text)}</div>
+      <div class="abs lstack" style="left:150px;width:780px;top:700px">${P.map(([ic, tt], i) => `<div class="lrow" style="top:${i * 128}px"><span class="lno">${String(i + 1).padStart(2, "0")}</span><span class="lic">${esc(ic)}</span><span class="ltt">${esc(tt)}</span><span class="lok">✓</span></div>`).join("")}
+      <div class="lmore" style="top:${P.length * 128 + 10}px">+ DALŠÍ BODY ↓</div></div></div>`);
+    const R = [...el.querySelectorAll(".lrow")], more = el.querySelector(".lmore"), st = el.querySelector(".lstack");
+    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 300, 150); st.style.top = t.offsetTop + t.offsetHeight + 60 + "px"; el.querySelectorAll(".ltt").forEach((x) => { const n = x.textContent.length; x.style.fontSize = (n > 14 ? 40 : n > 10 ? 46 : 54) + "px"; }); },
+      draw(lt) {
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.08) / 0.25); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.08) / 0.06); w.style.transform = `scale(${1.4 - 0.4 * p})`; });
+        R.forEach((x, i) => { const t0 = 0.45 + i * 0.12, p = back((lt - t0) / 0.3); x.style.opacity = clamp((lt - t0) / 0.08); x.style.transform = `translateY(${(1 - p) * 90}px) rotate(${(i % 2 ? 1 : -1) * (1 - p) * 4}deg)`; });
+        more.style.opacity = clamp((lt - 1.1) / 0.15) * (0.7 + 0.3 * Math.sin(lt * 7));
+      } };
+  },
+  lstakes(s) {
+    const el = h(`<div class="fill"><div class="abs" style="left:0;right:0;top:0;bottom:0;background:radial-gradient(80% 60% at 50% 45%,#7a0710 0%,#2a0306 70%,#0b0102 100%)"></div>
+      <div class="abs" style="left:0;right:0;top:0;bottom:0;opacity:.18;background:repeating-linear-gradient(0deg,transparent 0 6px,rgba(0,0,0,.9) 6px 9px)"></div>
+      <div class="abs it t lstk" style="left:70px;top:640px;text-align:center;color:#fff">${accent(s.text)}</div></div>`);
+    const t = el.querySelector(".t");
+    return { el, after() { fit(t, 940, 380, 170); },
+      draw(lt) { const p = back(lt / 0.22), j = lt < 0.5 ? (Math.sin(lt * 120) * 14 * (1 - lt / 0.5)) : 0;
+        t.style.opacity = clamp(lt / 0.06); t.style.transform = `translateX(${j}px) scale(${1.35 - 0.35 * p})`; } };
+  },
+  litem(s) {
+    const n = String(s.num).padStart(2, "0"), hl = String(s.hl || "").toLowerCase();
+    const title = esc(s.text);
+    const el = h(`<div class="fill">${dark()}<div class="glow"></div>
+      <div class="abs lcnt" style="left:90px;top:300px"><span class="it lnum">${n}</span><span class="lof">z ${s.of}</span></div>
+      <div class="abs lico" style="left:790px;top:310px">${esc(s.icon || "✓")}</div>
+      <div class="abs lcard" style="left:110px;width:860px;top:560px">
+        <div class="it lct">${title}</div>
+        <div class="lbad"><b>✗</b><span>${esc(s.bad)}</span></div>
+        <div class="lgood"><b>✓</b><span>${esc(s.good)}</span></div></div></div>`);
+    const card = el.querySelector(".lcard"), bad = el.querySelector(".lbad"), good = el.querySelector(".lgood"), num = el.querySelector(".lcnt"), ico = el.querySelector(".lico");
+    void hl;
+    return { el, after() { fit(el.querySelector(".lct"), 780, 140, 76, 44); el.querySelectorAll(".lbad span, .lgood span").forEach((x) => fit(x, 640, 70, 50, 30)); },
+      draw(lt, dur = 2.2) {
+        const p = back(lt / 0.25); num.style.opacity = 1; num.style.transform = `scale(${1.5 - 0.5 * p})`;
+        ico.style.transform = `scale(${back((lt - 0.08) / 0.3)}) rotate(${Math.sin(lt * 5) * 6}deg)`;
+        const c = back((lt - 0.05) / 0.3); card.style.opacity = clamp((lt - 0.05) / 0.08); card.style.transform = `translateY(${(1 - c) * 120}px)`;
+        const flip = Math.min(1.1, dur * 0.42), k = clamp((lt - flip) / 0.18);
+        bad.style.opacity = 1 - 0.55 * k; bad.classList.toggle("off", lt >= flip);
+        good.style.opacity = clamp((lt - flip) / 0.1); good.style.transform = `scale(${0.8 + 0.2 * back((lt - flip) / 0.3)})`;
+        card.classList.toggle("ok", lt >= flip + 0.1);
+      } };
+  },
+  lrecap(s) {
+    const R = s.rows || [], two = R.length > 5, rows = two ? Math.ceil(R.length / 2) : R.length;
+    const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
+      <div class="abs it t ksh" style="left:70px;top:330px;text-align:center">${accent(s.text)}</div>
+      <div class="abs lrec" style="left:90px;width:900px;top:560px;height:${rows * 120}px">${R.map((x, i) => `<div class="lrr" style="left:${two && i >= rows ? 460 : 0}px;top:${(two ? i % rows : i) * 120}px;width:${two ? 440 : 900}px"><span class="lbx"></span><span class="lrt">${esc(x)}</span></div>`).join("")}</div></div>`);
+    const X = [...el.querySelectorAll(".lrr")], rec = el.querySelector(".lrec");
+    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 200, 120); rec.style.top = t.offsetTop + t.offsetHeight + 60 + "px"; el.querySelectorAll(".lrt").forEach((x) => fit(x, two ? 330 : 780, 60, 40, 24)); },
+      draw(lt, dur = 2.6) { const step = Math.max(0.12, (dur - 0.9) / Math.max(1, X.length));
+        X.forEach((x, i) => { const t0 = 0.2 + i * 0.06, p = back((lt - t0) / 0.3); x.style.opacity = clamp((lt - t0) / 0.08); x.style.transform = `translateX(${(1 - p) * -200}px)`;
+          x.classList.toggle("on", lt >= 0.6 + i * step); }); } };
+  },
+  lcta(s) {
+    const kw = String(s.keyword || "NÁRAMEK");
+    const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
+      <div class="abs it t ksh" style="left:70px;top:320px;text-align:center">${wordsHTML(s.text)}</div>
+      <div class="abs lbox" style="left:130px;width:820px;top:600px"><div class="gcmA">👤</div><div class="lin"><span class="lty"></span><i class="lcur">|</i></div><div class="lsend">➤</div></div>
+      <div class="abs it lbig" style="left:60px;width:960px;top:790px;text-align:center">${esc(kw)}</div>
+      <div class="abs ldm" style="left:130px;width:820px;top:1060px"><div class="ldh"><span class="ldav">${LOGO}</span><b>offsidestore.cz</b><span>teď</span></div>
+        <div class="ldt">${esc(String(s.dm || "").split(/(?<=[.!?📋🎁😅])\s/)[0])}</div><div class="ldb">Otevřít seznam 📋</div></div></div>`);
+    const ty = el.querySelector(".lty"), cur = el.querySelector(".lcur"), big = el.querySelector(".lbig"), dm = el.querySelector(".ldm"), box = el.querySelector(".lbox");
+    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 220, 150); box.style.top = t.offsetTop + t.offsetHeight + 50 + "px";
+        big.style.top = box.offsetTop + box.offsetHeight + 40 + "px"; fit(big, 940, 230, 200, 90); dm.style.top = big.offsetTop + big.offsetHeight + 40 + "px"; },
+      draw(lt, dur = 4.2) {
+        el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.1) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
+        const b = back((lt - 0.2) / 0.3); box.style.opacity = clamp((lt - 0.2) / 0.08); box.style.transform = `translateY(${(1 - b) * 100}px)`;
+        const typed = Math.max(0, Math.min(kw.length, Math.floor((lt - 0.5) / 0.14))); ty.textContent = kw.slice(0, typed);
+        cur.style.opacity = Math.floor(lt * 3) % 2 ? 0.2 : 1;
+        const tb = 0.5 + kw.length * 0.14 + 0.15, g = back((lt - tb) / 0.3); big.style.opacity = clamp((lt - tb) / 0.08); big.style.transform = `scale(${lt < tb ? 0.4 : 0.4 + 0.6 * g + 0.03 * Math.sin(lt * 8)})`;
+        const td = Math.min(dur - 1.2, tb + 0.7), d = back((lt - td) / 0.35); dm.style.opacity = clamp((lt - td) / 0.1); dm.style.transform = `translateY(${(1 - d) * 160}px)`;
       } };
   },
   vcta(s) {
@@ -783,7 +861,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".pkst, .pkgoal, .pkgol, .pknet, .tph, .vgrid, .vsub, .vtab, .vrule, .vfin, .gcm, .gsh, .kown, .tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".lstack, .lcnt, .lico, .lcard, .lrec, .lbox, .lbig, .ldm, .pkst, .pkgoal, .pkgol, .pknet, .tph, .vgrid, .vsub, .vtab, .vrule, .vfin, .gcm, .gsh, .kown, .tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }

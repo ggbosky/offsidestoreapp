@@ -199,3 +199,28 @@ html, body { background: #000; overflow: hidden; }
 .tclk { position: absolute; left: 0; right: 0; top: 90px; font: 300 120px/1 Montserrat; letter-spacing: -2px; } .tdt { position: absolute; left: 0; right: 0; top: 70px; font: 600 24px Montserrat; opacity: .8; }
 .tlw { position: absolute; left: 0; right: 0; top: 420px; height: 150px; } .tlw .lace { top: 0; transform-origin: 50% 0; }
 .tnm2 { position: absolute; left: 0; right: 0; top: 520px; font: 900 italic 40px/1 Montserrat; }
+/* "Odpočet bodů" (numbered list reel) */
+.lstack { position: absolute; height: 560px; }
+.lrow { position: absolute; left: 0; right: 0; height: 110px; display: flex; align-items: center; gap: 22px; padding: 0 30px; border-radius: 26px; background: rgba(20,20,26,.92); border: 3px solid rgba(255,255,255,.14); box-shadow: 0 14px 30px rgba(0,0,0,.45); }
+.lno { font: 900 italic 46px/1 Montserrat; color: #E30613; } .lic { font-size: 50px; } .ltt { flex: 1; min-width: 0; font: 800 54px/1 Montserrat; color: #fff; white-space: nowrap; overflow: hidden; }
+.lok { width: 56px; height: 56px; border-radius: 50%; background: #1f9d55; color: #fff; font: 900 36px/56px Montserrat; text-align: center; }
+.lmore { position: absolute; left: 0; right: 0; text-align: center; font: 800 40px/1 Montserrat; color: #fff; letter-spacing: .04em; }
+.lstk { font-size: 170px; text-shadow: 0 0 60px rgba(227,6,19,.9), 0 8px 0 #000; } .lstk .red { color: #ff4d57; }
+.lcnt { display: flex; align-items: baseline; gap: 18px; transform-origin: left center; } .lnum { font-size: 190px; color: #fff; text-shadow: 0 10px 0 #14141a; } .lof { font: 800 52px/1 Montserrat; color: #9aa0ad; }
+.lico { width: 190px; height: 190px; border-radius: 44px; background: #fff; font-size: 120px; line-height: 190px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,.5); }
+.lcard { background: #fff; color: #111; border-radius: 40px; padding: 40px 44px; box-shadow: 0 30px 70px rgba(0,0,0,.55); border: 6px solid transparent; transition: none; }
+.lcard.ok { border-color: #1f9d55; } .lct { font-size: 76px; color: #111; margin-bottom: 28px; }
+.lbad, .lgood { display: flex; align-items: center; gap: 22px; border-radius: 24px; padding: 18px 24px; font: 700 50px/1.1 Montserrat; margin-top: 16px; }
+.lbad { background: #ffe5e7; color: #b0040f; } .lbad.off span { text-decoration: line-through; text-decoration-thickness: 6px; }
+.lgood { background: #dcf5e6; color: #106b37; transform-origin: left center; }
+.lbad b, .lgood b { width: 66px; height: 66px; flex: none; border-radius: 50%; color: #fff; font: 900 40px/66px Montserrat; text-align: center; } .lbad b { background: #E30613; } .lgood b { background: #1f9d55; }
+.lrec { position: absolute; } .lrr { position: absolute; height: 100px; display: flex; align-items: center; gap: 20px; padding: 0 24px; border-radius: 24px; background: rgba(20,20,26,.92); border: 3px solid rgba(255,255,255,.14); box-sizing: border-box; }
+.lbx { width: 58px; height: 58px; flex: none; border-radius: 16px; border: 5px solid #fff; box-sizing: border-box; } .lrr.on .lbx { background: #1f9d55; border-color: #1f9d55; }
+.lrr.on .lbx::after { content: "✓"; display: block; color: #fff; font: 900 38px/48px Montserrat; text-align: center; } .lrt { font: 800 40px/1.05 Montserrat; color: #fff; white-space: nowrap; }
+.lbox { display: flex; align-items: center; gap: 22px; background: #fff; border-radius: 999px; padding: 18px 22px; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+.lin { flex: 1; font: 800 58px/1 Montserrat; color: #111; white-space: nowrap; overflow: hidden; } .lcur { font-style: normal; color: #E30613; } .lsend { font-size: 46px; color: #E30613; }
+.lbig { font-size: 200px; color: #fff; text-shadow: 0 0 50px rgba(227,6,19,.8), 0 10px 0 #14141a; -webkit-text-stroke: 4px #E30613; paint-order: stroke; }
+.ldm { background: #fff; color: #111; border-radius: 36px; padding: 26px 30px; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+.ldh { display: flex; align-items: center; gap: 16px; font: 600 32px/1 Montserrat; color: #777; } .ldh b { color: #111; font-weight: 800; flex: 1; }
+.ldav { width: 64px; height: 64px; border-radius: 50%; background: #14141a; display: flex; align-items: center; justify-content: center; } .ldav .logo { width: 30px; height: auto; position: static; }
+.ldt { font: 600 40px/1.25 Montserrat; margin: 18px 0; } .ldb { display: inline-block; background: #E30613; color: #fff; font: 800 36px/1 Montserrat; padding: 16px 28px; border-radius: 999px; }

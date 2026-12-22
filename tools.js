@@ -1,13 +1,15 @@
 // "Nástroje" tab — the content team in a box:
 //   Reel builder · Carousel builder · Popisek & hashtagy · Bio & profil · Odpovědi na komentáře
 // Rule-based out of the box; with a Gemini key (Nastavení) every tool also has an ✨ AI button.
-import { buildSpec, valkaCount } from "./lib/templates.mjs?v=1797542524384";
-import { tryonTool } from "./tryon.js?v=1797542524384";
-import { caption } from "./lib/captions.mjs?v=1797542524384";
-import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1797542524384";
-import { ai, hasAI } from "./ai.js?v=1797542524384";
-import { parseCSV, normalizePosts, ordersByUtm, attachOrders, leaderboard, weeklyReport, funnel } from "./lib/analytics.mjs?v=1797542524384";
-import { weekPlan } from "./lib/publish.mjs?v=1797542524384";
+import { buildSpec, valkaCount } from "./lib/templates.mjs?v=1797933306758";
+import { tryonTool } from "./tryon.js?v=1797933306758";
+import { caption } from "./lib/captions.mjs?v=1797933306758";
+import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1797933306758";
+import { ai, hasAI } from "./ai.js?v=1797933306758";
+import { parseCSV, normalizePosts, ordersByUtm, attachOrders, leaderboard, weeklyReport, funnel } from "./lib/analytics.mjs?v=1797933306758";
+import { weekPlan } from "./lib/publish.mjs?v=1797933306758";
+import { HOOK_FAMILIES, FAMILY_EXAMPLES, LIST_BLUEPRINT } from "./lib/hookformulas.mjs?v=1797933306758";
+import { FAMILY_OF, hookById } from "./lib/hookcatalog.mjs?v=1797933306758";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -27,7 +29,7 @@ export function refreshTools() { const cur = $("#toolNav button.on")?.dataset.to
 
 function show(tool) {
   document.querySelectorAll("#toolNav button").forEach((b) => b.classList.toggle("on", b.dataset.tool === tool));
-  ({ reel: reelBuilder, carousel: carouselBuilder, caption: captionTool, bio: bioTool, comments: commentTool, growth: growthTool, tryon: () => tryonTool(X) })[tool]();
+  ({ reel: reelBuilder, carousel: carouselBuilder, caption: captionTool, bio: bioTool, comments: commentTool, growth: growthTool, hooky: hooksTool, tryon: () => tryonTool(X) })[tool]();
 }
 const aiBtn = (id, label = "✨ Navrhnout s AI") => `<button class="pill small" id="${id}" ${hasAI() ? "" : `title="Vlož Gemini klíč v Nastavení"`}>${label}${hasAI() ? "" : " 🔒"}</button>`;
 
@@ -417,6 +419,7 @@ function growthTool() {
         <p class="small">${tot.views || 0} zhlédnutí → 3 s ${pct(f.hold3)} → dokoukáno ${pct(f.completion)} → koment/hlas ${pct(f.engage)} → klik ${pct(f.click)} → objednávky ${tot.orders || 0} (${tot.revenue || 0} Kč) · noví sledující ${tot.follows || 0}</p>
         <h4>Žebříček hooků</h4>${table(leaderboard(posts, "hook"), "hook")}
         <h4>Žebříček témat</h4>${table(leaderboard(posts, "theme"), "téma")}
+        <h4>Žebříček rodin hooků</h4>${table(leaderboard(posts.map((p) => ({ ...p, family: HOOK_FAMILIES[FAMILY_OF[hookById(p.hook)?.formula]]?.name || "" })).filter((p) => p.family), "family"), "rodina")}
         <p class="muted small">Nová epizoda automaticky upřednostní 2 nejlepší hooky s dostatkem dat a přidá 1 netestovaný. Nedávno použité se neopakují.</p>
       </div>
       <div class="tCol">
@@ -438,4 +441,39 @@ function growthTool() {
   $("#gOrdGo").onclick = () => { const by = ordersByUtm(parseCSV($("#gOrd").value)); save(attachOrders(normalizePosts(lsGet(GK, [])), by)); };
   $("#gRepCp").onclick = () => copy($("#gRep").textContent, X);
   $("#toolBody").querySelectorAll("[data-pl]").forEach((c) => c.onchange = () => { const d = lsGet(PK, {}); d[c.dataset.pl] = c.checked; lsSet(PK, d); });
+}
+
+// 🎣 Hooky — the 8 families that stop the scroll (hookformulas.mjs): why each works, fill-in patterns, ready hockey hooks,
+// where the app already uses them, and the second-by-second blueprint of the numbered-list reel. AI writes more on demand.
+function hooksTool() {
+  const F = HOOK_FAMILIES;
+  $("#toolBody").innerHTML = `<div class="tHead"><h2>🎣 Hooky, které zastaví scroll</h2><p class="muted">8 rodin hooků. Každý formát v aplikaci je má v bance (tlačítko <b>🎣 Jiný hook</b>) a 5 verzí jednoho formátu otestuje 5 různých rodin. Pravidla: max. 6 slov v obraze, první slovo je podmět, všechno musí být pravda.</p></div>
+    <div class="tGrid"><div class="tCol">
+      ${Object.entries(F).map(([k, f]) => `<div class="card" style="padding:14px 16px;margin-bottom:12px">
+        <h4 style="margin:0 0 4px">${f.icon} ${esc(f.name)} <span class="muted small">· cíl: ${esc(f.goal)}</span></h4>
+        <p class="small" style="margin:4px 0 8px">${esc(f.why)}${f.check ? " <b>Jen pokud se to opravdu stalo.</b>" : ""}</p>
+        <p class="muted small" style="margin:0 0 6px">${f.patterns.map(esc).join("<br>")}</p>
+        <div class="chips">${(FAMILY_EXAMPLES[k] || []).map(([t, s]) => `<button class="pill small ghost" data-cp="${esc(s)}" title="${esc(s)}">${esc(plain(t))}</button>`).join("")}
+          ${hasAI() ? `<button class="pill small" data-ai="${k}">✨ 5 dalších</button>` : ""}</div>
+        <div class="hAi small" data-out="${k}"></div></div>`).join("")}
+    </div><div class="tCol">
+      <h4>Formát „Odpočet bodů“ (podle virálního seznamového reelu)</h4>
+      <table class="small" style="width:100%;border-collapse:collapse">${LIST_BLUEPRINT.map(([t, d]) => `<tr><td style="white-space:nowrap;padding:4px 8px 4px 0;vertical-align:top"><b>${esc(t)}</b></td><td style="padding:4px 0">${esc(d)}</td></tr>`).join("")}</table>
+      <p class="small">Proč to funguje: divák počítá body (01 z 8), takže chce vidět konec. Karta ✗ → ✓ každé ~2 s je nový podnět. Na konci dostane <b>celý seznam do zpráv</b>, takže komentář má důvod. Komentáře + uložení = dosah.</p>
+      <div class="row"><button class="pill red" id="hNewList">📋 Nový reel Odpočet bodů</button><button class="pill" id="hNewCar">🖼 Seznam jako carousel</button></div>
+      <h4>Kontrola prvních 3 vteřin</h4><ul class="small">${HOOK_RULES.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+      <p class="muted small">Story a autorita: piš jen to, co se opravdu stalo (žádní vymyšlení zákazníci, čísla objednávek ani recenze). Kódy a slevy nikdy v hooku.</p>
+    </div></div>`;
+  $("#toolBody").querySelectorAll("[data-cp]").forEach((b) => b.onclick = () => copy(b.dataset.cp, X));
+  $("#hNewList").onclick = () => X.busy($("#hNewList"), async () => { const p = await X.create({ kind: "reel", template: "seznam" }); X.open(p.id); });
+  $("#hNewCar").onclick = () => X.busy($("#hNewCar"), async () => { const p = await X.create({ kind: "carousel", template: "seznam" }); X.open(p.id); });
+  $("#toolBody").querySelectorAll("[data-ai]").forEach((b) => b.onclick = () => X.busy(b, async () => {
+    const f = F[b.dataset.ai], out = $(`[data-out="${b.dataset.ai}"]`);
+    const j = await ai(`Napiš 5 hooků (první věta krátkého videa) pro Instagram e-shopu offsidestore.cz: ručně pletené náramky z hokejových tkaniček v barvách klubů, s písmeny zkratky, 290 Kč.
+Rodina hooku: ${f.name}. Proč funguje: ${f.why}. Vzory: ${f.patterns.join(" | ")}.
+Pravidla: ${HOOK_RULES.join("; ")}. Tykej, česky, max. 6 slov na obrazovce, žádné pomlčky, žádná vymyšlená čísla, zákazníci, recenze ani slevy.${f.check ? " Jen obecně pravdivé věty, nic o konkrétních zážitcích majitele." : ""}
+Vrať JSON {"hooks":[{"text":"NA OBRAZOVCE VELKÝMI, *zvýrazni* jedno slovo","say":"Co řekne hlas."}]}`, { json: true });
+    out.innerHTML = (Array.isArray(j) ? j : j?.hooks || []).map((h) => `<div style="margin:6px 0"><button class="pill small ghost" data-cp2="${esc(h.say)}">${esc(plain(h.text))}</button> <span class="muted">${esc(h.say)}</span></div>`).join("");
+    out.querySelectorAll("[data-cp2]").forEach((x) => x.onclick = () => copy(x.dataset.cp2, X));
+  }));
 }

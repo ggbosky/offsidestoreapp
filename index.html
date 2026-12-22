@@ -16,8 +16,8 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1797542524370">
-<link rel="stylesheet" href="viral.css?v=1797542524370">
+<link rel="stylesheet" href="app.css?v=1797933306748">
+<link rel="stylesheet" href="viral.css?v=1797933306748">
 </head>
 <body>
 <button id="sideOpen" class="sideOpen" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -40,6 +40,7 @@
       <button data-new-kind="reel" data-new-t="epizoda"><i data-ic="mascot"></i><span>Krátká epizoda 🎬<small>hook A/B/C + hlasování</small></span></button>
       <button data-new-kind="reel" data-new-t="klip"><i data-ic="reel"></i><span>Klip z mobilu 🎥<small>tvoje video + hook nahoře</small></span></button>
       <button data-new-kind="reel" data-new-t="uhodni-hrace"><i data-ic="goat"></i><span>Uhodni hráče 🔥<small>hlavní formát · každý den</small></span></button>
+      <button data-new-kind="reel" data-new-t="seznam"><i data-ic="reel"></i><span>Odpočet bodů 📋<small>01 z 8 → napiš slovo</small></span></button>
       <button data-new-kind="reel" data-new-t="kdyby"><i data-ic="goat"></i><span>Kdyby byl… 🤔<small>meme otázka A–D</small></span></button>
       <button data-new-kind="reel" data-new-t="priznej"><i data-ic="goat"></i><span>Jen se přiznej 🫣<small>přiznání 0–4</small></span></button>
       <button data-new-kind="reel" data-new-t="trefa"><i data-ic="trophy"></i><span>Padne to? 🥅<small>napětí → napiš GÓL</small></span></button>
@@ -55,6 +56,7 @@
     <p class="sLab">Nástroje</p>
     <div class="sGroup">
       <button data-go-tool="tryon"><i data-ic="hand"></i><span>Na ruce<small>náramek na realistické ruce</small></span></button>
+      <button data-go-tool="hooky"><i data-ic="wand"></i><span>Hooky (8 rodin)<small>co zastaví scroll + seznam</small></span></button>
       <button data-go-tool="reel"><i data-ic="wand"></i><span>Reel builder<small>cíl → hook → výzva</small></span></button>
       <button data-go-tool="carousel"><i data-ic="layers"></i><span>Carousel builder<small>slidy podle cíle</small></span></button>
       <button data-go-tool="caption"><i data-ic="pen"></i><span>Popisek a hashtagy<small>3 varianty + 1. komentář</small></span></button>
@@ -151,6 +153,7 @@
     <button data-tool="caption">✍️ Popisek a hashtagy</button>
     <button data-tool="bio">👤 Bio a profil</button>
     <button data-tool="comments">💬 Odpovědi na komentáře</button>
+    <button data-tool="hooky">🎣 Hooky (8 rodin)</button>
     <button data-tool="growth">📈 Růst a měření</button>
     <button data-tool="tryon">👋 Na ruce</button>
   </aside>
@@ -166,7 +169,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1797542524371"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1797933306749"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -315,6 +318,16 @@
     <div class="three"><label class="small">Sleva % <input id="pickPct" value="20" inputmode="numeric"></label><label class="small">Kód <input id="pickCode" placeholder="VANOCE20"></label><label class="small">Platí <input id="pickUntil" placeholder="do 24. 12."></label></div>
     <p class="muted small">Kód musí existovat i v e-shopu (Shopify → Slevy) — studio ho jen ukáže.</p>
   </div>
+  <div id="pickListRow" hidden>
+    <label class="small">Téma seznamu <select id="pickTopic">
+      <option value="">🎲 Náhodné (každý týden jiné)</option>
+      <option value="zimak">🎟️ Seznam na zimák (napiš ZIMÁK)</option>
+      <option value="darek">🎁 Dárek pro hokejistu: 7 otázek (napiš DÁREK)</option>
+      <option value="fanda">😅 Chyby, které na zimáku prozradí nováčka (napiš FANDA)</option>
+      <option value="kvalita">🧵 Jak poznat ruční práci (napiš NÁRAMEK)</option>
+    </select></label>
+    <p class="muted small">Celý seznam přijde lidem do zpráv přes ManyChat (krok 4). Proto komentují.</p>
+  </div>
   <div id="pickKasaRow" hidden>
     <label class="small">Příběh <select id="pickSeries">
       <option value="od-nuly" selected>🎲 Od nuly — pokaždé jiný příběh (zimák, rolba, fanklub, tým z hospody…)</option>
@@ -363,8 +376,8 @@
   <div class="cmdFoot"><span><kbd>↑</kbd><kbd>↓</kbd> vybrat</span><span><kbd>↵</kbd> otevřít</span><span><kbd>Esc</kbd> zavřít</span></div>
 </div></div>
 <div id="toast"></div>
-<script src="viral.js?v=1797542524370"></script>
-<script type="module" src="local/local-api.js?v=1797542524370"></script>
-<script type="module" src="app.js?v=1797542524370"></script>
+<script src="viral.js?v=1797933306748"></script>
+<script type="module" src="local/local-api.js?v=1797933306748"></script>
+<script type="module" src="app.js?v=1797933306748"></script>
 </body>
 </html>
