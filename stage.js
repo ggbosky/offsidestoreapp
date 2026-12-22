@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1797946708605";
-import { playerSVG, clueIcon } from "./player.js?v=1797946708605";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1797946708605";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1797947264884";
+import { playerSVG, clueIcon } from "./player.js?v=1797947264884";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1797947264884";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));

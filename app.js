@@ -1,21 +1,21 @@
-import { playerSVG } from "./player.js?v=1797946708605";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797946708605";
-import { HOOK_FAMILIES } from "./lib/hookformulas.mjs?v=1797946708605";
-import { FAMILY_OF } from "./lib/hookcatalog.mjs?v=1797946708605";
+import { playerSVG } from "./player.js?v=1797947264884";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797947264884";
+import { HOOK_FAMILIES } from "./lib/hookformulas.mjs?v=1797947264884";
+import { FAMILY_OF } from "./lib/hookcatalog.mjs?v=1797947264884";
 // which of the 8 hook families the opening scene uses (shown next to "Jiný hook")
 const famOf = (P, s) => { const bank = P.spec.hooks || HOOKS[P.template] || [], h = bank.find((x) => x.text === s.text), c = h?.cat || (s.text === P.spec.scenes?.[0]?.text ? P.spec.hookCat : null);
   return c && HOOK_FAMILIES[c] ? `${HOOK_FAMILIES[c].icon} ${HOOK_FAMILIES[c].name}` : ""; };
-import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797946708605";
-import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797946708605";
-import { switchHook, checkEpisode } from "./lib/episode.mjs?v=1797946708605";
-import { tallyComments, decide } from "./lib/votes.mjs?v=1797946708605";
-import { hookStats, normalizePosts } from "./lib/analytics.mjs?v=1797946708605";
-import { ai, hasAI } from "./ai.js?v=1797946708605";
-import * as OSGemini from "./gemini.js?v=1797946708605";
+import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797947264884";
+import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797947264884";
+import { switchHook, checkEpisode } from "./lib/episode.mjs?v=1797947264884";
+import { tallyComments, decide } from "./lib/votes.mjs?v=1797947264884";
+import { hookStats, normalizePosts } from "./lib/analytics.mjs?v=1797947264884";
+import { ai, hasAI } from "./ai.js?v=1797947264884";
+import * as OSGemini from "./gemini.js?v=1797947264884";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1797946708605";
-import { paintIcons } from "./icons.js?v=1797946708605";
-import { tryonSelect } from "./tryon.js?v=1797946708605";
+import { initTools, refreshTools } from "./tools.js?v=1797947264884";
+import { paintIcons } from "./icons.js?v=1797947264884";
+import { tryonSelect } from "./tryon.js?v=1797947264884";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -502,7 +502,8 @@ function drawMC() {
     row("1 · Spouštěč", m.trigger === "any" ? `Komentář pod TÍMHLE příspěvkem: jakýkoli text\n(ve videu: „${m.cta}“)` : `Komentář pod TÍMHLE příspěvkem obsahuje slovo:\n${m.variants.join(", ")}`),
     row("2 · Veřejná odpověď (ManyChat je střídá)", m.publicReplies.join("\n")),
     row("3 · Zpráva do DM s tlačítkem", `${m.follow.text}\n\n[Tlačítko] ${m.follow.button}`),
-    row("4 · Po kliknutí: odměna", m.reward),
+    ...(m.rewardParts.length > 1 ? m.rewardParts.map((t, k) => row(`4${"abcd"[k]} · Po kliknutí: odměna, zpráva ${k + 1} z ${m.rewardParts.length} (ManyChat: max. 1000 znaků na blok, dej je pod sebe)`, t))
+      : [row("4 · Po kliknutí: odměna", m.reward)]),
     ...(m.setup ? [row("5 · Nastavení navíc", m.setup)] : []),
   ].join("") + `<p class="muted small" style="margin:10px 0 0">Tip: v kroku 3 zapni v ManyChatu ověření, že tě sleduje (pokud ho tvůj tarif nabízí). Jinak tlačítko funguje jako slib, a i tak výrazně zvedá počet sledujících.</p>`;
   $("#mcBody").querySelectorAll("[data-mc]").forEach((b) => b.onclick = () => { navigator.clipboard.writeText(b.dataset.mc); toast("Zkopírováno do ManyChatu"); });

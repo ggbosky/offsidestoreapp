@@ -1,15 +1,15 @@
 // "Nástroje" tab — the content team in a box:
 //   Reel builder · Carousel builder · Popisek & hashtagy · Bio & profil · Odpovědi na komentáře
 // Rule-based out of the box; with a Gemini key (Nastavení) every tool also has an ✨ AI button.
-import { buildSpec, valkaCount } from "./lib/templates.mjs?v=1797946708605";
-import { tryonTool } from "./tryon.js?v=1797946708605";
-import { caption } from "./lib/captions.mjs?v=1797946708605";
-import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1797946708605";
-import { ai, hasAI } from "./ai.js?v=1797946708605";
-import { parseCSV, normalizePosts, ordersByUtm, attachOrders, leaderboard, weeklyReport, funnel } from "./lib/analytics.mjs?v=1797946708605";
-import { weekPlan } from "./lib/publish.mjs?v=1797946708605";
-import { HOOK_FAMILIES, FAMILY_EXAMPLES, LIST_BLUEPRINT } from "./lib/hookformulas.mjs?v=1797946708605";
-import { FAMILY_OF, hookById } from "./lib/hookcatalog.mjs?v=1797946708605";
+import { buildSpec, valkaCount } from "./lib/templates.mjs?v=1797947264884";
+import { tryonTool } from "./tryon.js?v=1797947264884";
+import { caption } from "./lib/captions.mjs?v=1797947264884";
+import { HOOKS, COVERS, GOALS, GOAL_FOR, ANGLES, HOOK_RULES, keywordCta } from "./lib/hooks.mjs?v=1797947264884";
+import { ai, hasAI } from "./ai.js?v=1797947264884";
+import { parseCSV, normalizePosts, ordersByUtm, attachOrders, leaderboard, weeklyReport, funnel } from "./lib/analytics.mjs?v=1797947264884";
+import { weekPlan } from "./lib/publish.mjs?v=1797947264884";
+import { HOOK_FAMILIES, FAMILY_EXAMPLES, LIST_BLUEPRINT } from "./lib/hookformulas.mjs?v=1797947264884";
+import { FAMILY_OF, hookById } from "./lib/hookcatalog.mjs?v=1797947264884";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
