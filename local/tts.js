@@ -15,7 +15,7 @@ function apiKey() {
 }
 let VOICE_OF_SPEC = null; // each reel version has its own voice (spec.voiceName); the Settings voice is the default
 const voiceName = () => { if (VOICE_OF_SPEC) return VOICE_OF_SPEC; try { return localStorage.getItem("offside-gemini-voice") || "Puck"; } catch { return "Puck"; } };
-import { quotaInfo, ttsModels, BILLING_HELP } from "../gemini.js?v=1797933306758";
+import { quotaInfo, ttsModels, BILLING_HELP } from "../gemini.js?v=1797946708605";
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // director's notes per scene type (Gemini TTS follows natural-language style instructions)

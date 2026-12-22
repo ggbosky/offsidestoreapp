@@ -1,21 +1,21 @@
-import { playerSVG } from "./player.js?v=1797933306758";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797933306758";
-import { HOOK_FAMILIES } from "./lib/hookformulas.mjs?v=1797933306758";
-import { FAMILY_OF } from "./lib/hookcatalog.mjs?v=1797933306758";
+import { playerSVG } from "./player.js?v=1797946708605";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797946708605";
+import { HOOK_FAMILIES } from "./lib/hookformulas.mjs?v=1797946708605";
+import { FAMILY_OF } from "./lib/hookcatalog.mjs?v=1797946708605";
 // which of the 8 hook families the opening scene uses (shown next to "Jiný hook")
 const famOf = (P, s) => { const bank = P.spec.hooks || HOOKS[P.template] || [], h = bank.find((x) => x.text === s.text), c = h?.cat || (s.text === P.spec.scenes?.[0]?.text ? P.spec.hookCat : null);
   return c && HOOK_FAMILIES[c] ? `${HOOK_FAMILIES[c].icon} ${HOOK_FAMILIES[c].name}` : ""; };
-import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797933306758";
-import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797933306758";
-import { switchHook, checkEpisode } from "./lib/episode.mjs?v=1797933306758";
-import { tallyComments, decide } from "./lib/votes.mjs?v=1797933306758";
-import { hookStats, normalizePosts } from "./lib/analytics.mjs?v=1797933306758";
-import { ai, hasAI } from "./ai.js?v=1797933306758";
-import * as OSGemini from "./gemini.js?v=1797933306758";
+import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797946708605";
+import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797946708605";
+import { switchHook, checkEpisode } from "./lib/episode.mjs?v=1797946708605";
+import { tallyComments, decide } from "./lib/votes.mjs?v=1797946708605";
+import { hookStats, normalizePosts } from "./lib/analytics.mjs?v=1797946708605";
+import { ai, hasAI } from "./ai.js?v=1797946708605";
+import * as OSGemini from "./gemini.js?v=1797946708605";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1797933306758";
-import { paintIcons } from "./icons.js?v=1797933306758";
-import { tryonSelect } from "./tryon.js?v=1797933306758";
+import { initTools, refreshTools } from "./tools.js?v=1797946708605";
+import { paintIcons } from "./icons.js?v=1797946708605";
+import { tryonSelect } from "./tryon.js?v=1797946708605";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.

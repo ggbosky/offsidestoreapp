@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1797933306758";
-import { playerSVG, clueIcon } from "./player.js?v=1797933306758";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1797933306758";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1797946708605";
+import { playerSVG, clueIcon } from "./player.js?v=1797946708605";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1797946708605";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -331,12 +331,14 @@ const SCENES = {
     const R = s.rows || [], two = R.length > 5, rows = two ? Math.ceil(R.length / 2) : R.length;
     const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
       <div class="abs it t ksh" style="left:70px;top:330px;text-align:center">${accent(s.text)}</div>
-      <div class="abs lrec" style="left:90px;width:900px;top:560px;height:${rows * 120}px">${R.map((x, i) => `<div class="lrr" style="left:${two && i >= rows ? 460 : 0}px;top:${(two ? i % rows : i) * 120}px;width:${two ? 440 : 900}px"><span class="lbx"></span><span class="lrt">${esc(x)}</span></div>`).join("")}</div></div>`);
-    const X = [...el.querySelectorAll(".lrr")], rec = el.querySelector(".lrec");
+      <div class="abs lrec" style="left:90px;width:900px;top:560px;height:${rows * 120}px">${R.map((x, i) => `<div class="lrr" style="left:${two && i >= rows ? 460 : 0}px;top:${(two ? i % rows : i) * 120}px;width:${two ? 440 : 900}px"><span class="lbx"></span><span class="lrt">${esc(x)}</span></div>`).join("")}
+        ${s.more ? `<div class="lrm" style="top:${rows * 120 + 10}px">+ ${s.more} DALŠÍCH BODŮ VE ZPRÁVÁCH 📩</div>` : ""}</div></div>`);
+    const X = [...el.querySelectorAll(".lrr")], rec = el.querySelector(".lrec"), rm = el.querySelector(".lrm");
     return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 200, 120); rec.style.top = t.offsetTop + t.offsetHeight + 60 + "px"; el.querySelectorAll(".lrt").forEach((x) => fit(x, two ? 330 : 780, 60, 40, 24)); },
-      draw(lt, dur = 2.6) { const step = Math.max(0.12, (dur - 0.9) / Math.max(1, X.length));
+      draw(lt, dur = 2.6) { const step = Math.max(0.1, Math.min(0.16, (dur - 1.4) / Math.max(1, X.length)));
         X.forEach((x, i) => { const t0 = 0.2 + i * 0.06, p = back((lt - t0) / 0.3); x.style.opacity = clamp((lt - t0) / 0.08); x.style.transform = `translateX(${(1 - p) * -200}px)`;
-          x.classList.toggle("on", lt >= 0.6 + i * step); }); } };
+          x.classList.toggle("on", lt >= 0.6 + i * step); });
+        if (rm) { const t1 = 0.6 + X.length * step, p = back((lt - t1) / 0.3); rm.style.opacity = clamp((lt - t1) / 0.1); rm.style.transform = `scale(${0.6 + 0.4 * p + 0.03 * Math.sin(lt * 8)})`; } } };
   },
   lcta(s) {
     const kw = String(s.keyword || "NÁRAMEK");
@@ -861,7 +863,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".lstack, .lcnt, .lico, .lcard, .lrec, .lbox, .lbig, .ldm, .pkst, .pkgoal, .pkgol, .pknet, .tph, .vgrid, .vsub, .vtab, .vrule, .vfin, .gcm, .gsh, .kown, .tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".lrm, .lstack, .lcnt, .lico, .lcard, .lrec, .lbox, .lbig, .ldm, .pkst, .pkgoal, .pkgol, .pknet, .tph, .vgrid, .vsub, .vtab, .vrule, .vfin, .gcm, .gsh, .kown, .tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
