@@ -1,21 +1,21 @@
-import { playerSVG } from "./player.js?v=1797947264884";
-import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1797947264884";
-import { HOOK_FAMILIES } from "./lib/hookformulas.mjs?v=1797947264884";
-import { FAMILY_OF } from "./lib/hookcatalog.mjs?v=1797947264884";
+import { playerSVG } from "./player.js?v=1798018699984";
+import { HOOKS, COVERS, GOALS, reelScore, keywordCta, HOOK_RULES, ANGLES } from "./lib/hooks.mjs?v=1798018699984";
+import { HOOK_FAMILIES } from "./lib/hookformulas.mjs?v=1798018699984";
+import { FAMILY_OF } from "./lib/hookcatalog.mjs?v=1798018699984";
 // which of the 8 hook families the opening scene uses (shown next to "Jiný hook")
 const famOf = (P, s) => { const bank = P.spec.hooks || HOOKS[P.template] || [], h = bank.find((x) => x.text === s.text), c = h?.cat || (s.text === P.spec.scenes?.[0]?.text ? P.spec.hookCat : null);
   return c && HOOK_FAMILIES[c] ? `${HOOK_FAMILIES[c].icon} ${HOOK_FAMILIES[c].name}` : ""; };
-import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1797947264884";
-import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1797947264884";
-import { switchHook, checkEpisode } from "./lib/episode.mjs?v=1797947264884";
-import { tallyComments, decide } from "./lib/votes.mjs?v=1797947264884";
-import { hookStats, normalizePosts } from "./lib/analytics.mjs?v=1797947264884";
-import { ai, hasAI } from "./ai.js?v=1797947264884";
-import * as OSGemini from "./gemini.js?v=1797947264884";
+import { parseFan, valkaCount, applyVariant, VARIANT_STYLES } from "./lib/templates.mjs?v=1798018699984";
+import { manychat, MC_GLOBAL, WALLPAPERS } from "./lib/manychat.mjs?v=1798018699984";
+import { switchHook, checkEpisode } from "./lib/episode.mjs?v=1798018699984";
+import { tallyComments, decide } from "./lib/votes.mjs?v=1798018699984";
+import { hookStats, normalizePosts } from "./lib/analytics.mjs?v=1798018699984";
+import { ai, hasAI } from "./ai.js?v=1798018699984";
+import * as OSGemini from "./gemini.js?v=1798018699984";
 window.OSGemini = OSGemini;
-import { initTools, refreshTools } from "./tools.js?v=1797947264884";
-import { paintIcons } from "./icons.js?v=1797947264884";
-import { tryonSelect } from "./tryon.js?v=1797947264884";
+import { initTools, refreshTools } from "./tools.js?v=1798018699984";
+import { paintIcons } from "./icons.js?v=1798018699984";
+import { tryonSelect } from "./tryon.js?v=1798018699984";
 // Studio UI: project list, live preview (stage.html in an iframe), scene editor, voice, caption, render.
 const $ = (s) => document.querySelector(s);
 // On github.io there is no server: web/local-api.js puts an in-browser implementation on window.LOCAL_API.
@@ -167,7 +167,8 @@ Vrať JSON {"name":"název série, max 4 slova","hook":{"scene":"…","props":"�
 async function createProject(body, plan) {
   // new reels of the same format rotate through the 5 versions automatically
   const variant = body.kind === "reel" ? (LIST.filter((p) => p.kind === "reel" && p.template === body.template).length % 5) + 1 : undefined;
-  let x = await api("/api/projects", { method: "POST", body: { ...body, variant, used: usedPlayers() } });
+  let cta = "native"; try { cta = localStorage.getItem("offside-cta") || "native"; } catch {}
+  let x = await api("/api/projects", { method: "POST", body: { ...body, variant, used: usedPlayers(), cta } });
   if (plan) x = await api("/api/projects/" + x.id, { method: "PUT", body: { plan } });
   return x;
 }
@@ -497,6 +498,7 @@ function drawStickers() {
 // ManyChat setup for the open project — every block copyable straight into ManyChat
 function drawMC() {
   if (!P?.spec) return;
+  if (P.spec.cta === "native") { $("#mcBody").innerHTML = `<p class="muted small">Tenhle příspěvek ManyChat nepotřebuje: video končí výzvou poslat ho kámošovi, uložit si ho a odpovědět v komentářích. Na komentáře odpovídej sám, hlavně v první hodině po zveřejnění. ManyChat zapneš v Nastavení → Výzva na konci videa.</p>`; return; }
   const m = manychat(P.spec, CAT), row = (lab, txt) => `<div class="mcrow"><div class="lab">${lab}<button data-mc="${esc(txt)}">Kopírovat</button></div><pre>${esc(txt)}</pre></div>`;
   $("#mcBody").innerHTML = [
     row("1 · Spouštěč", m.trigger === "any" ? `Komentář pod TÍMHLE příspěvkem: jakýkoli text\n(ve videu: „${m.cta}“)` : `Komentář pod TÍMHLE příspěvkem obsahuje slovo:\n${m.variants.join(", ")}`),
@@ -1118,3 +1120,7 @@ Vrať JSON {"beats":[{"emoji":"…","text":"MAX 5 SLOV VELKÝMI, jedno klíčov�
   P = await api("/api/projects/" + P.id, { method: "PUT", body: { title: `${prevTitle} — díl ${ep}` } });
   $("#nextEp").close(); slide = 0; tNow = 1; draw(); loadList(); toast(`Díl ${ep} je připravený`);
 });
+
+// end-of-video CTA: native (default) or ManyChat keyword, remembered in this browser
+{ const sel = document.getElementById("ctaMode"); if (sel) { try { sel.value = localStorage.getItem("offside-cta") || "native"; } catch {}
+  sel.onchange = () => { try { localStorage.setItem("offside-cta", sel.value); } catch {} toast(sel.value === "native" ? "Nové příspěvky: bez ManyChatu" : "Nové příspěvky: s ManyChatem"); }; } }

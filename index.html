@@ -16,8 +16,8 @@
 <link rel="stylesheet" href="fonts/montserrat/600.css">
 <link rel="stylesheet" href="fonts/montserrat/800.css">
 <link rel="stylesheet" href="fonts/montserrat/900-italic.css">
-<link rel="stylesheet" href="app.css?v=1797947264847">
-<link rel="stylesheet" href="viral.css?v=1797947264847">
+<link rel="stylesheet" href="app.css?v=1798018699970">
+<link rel="stylesheet" href="viral.css?v=1798018699970">
 </head>
 <body>
 <button id="sideOpen" class="sideOpen" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -169,7 +169,7 @@
   </aside>
   <section id="preview">
     <div id="empty">Vyber projekt vlevo nebo založ nový reel / carousel.</div>
-    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1797947264849"></iframe></div>
+    <div id="frameWrap" hidden><iframe id="frame" src="stage.html?v=1798018699971"></iframe></div>
     <div id="controls" hidden>
       <button id="play" class="pill small">▶ Přehrát</button>
       <input id="scrub" type="range" min="0" max="1000" value="0">
@@ -285,6 +285,14 @@
     <p id="keyDiagOut" class="diag" hidden></p>
     <p class="muted small">Placené Gemini v aplikaci (Google One AI Pro/Ultra) ≠ placené API. Aby hlas a analýzy nenarážely na limity, zapni u projektu klíče placení: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> → „Set up billing“. Diagnostika ti řekne, na jaké úrovni klíč je.</p>
     <p class="muted small">Klíč se ukládá jen v tomhle prohlížeči a posílá se jen přímo Googlu. Na jiném počítači nebo prohlížeči ho zadej znovu.</p>
+    <h3>Výzva na konci videa</h3>
+    <label>Co videa po lidech chtějí
+      <select id="ctaMode">
+        <option value="native">Bez ManyChatu: pošli kámošovi, ulož si, odpověz v komentářích (doporučeno)</option>
+        <option value="manychat">ManyChat: napiš slovo a pošlu ti to do zpráv</option>
+      </select>
+    </label>
+    <p class="muted small">Platí pro nově vytvořené příspěvky. Sdílení a uložení algoritmus Instagramu i TikToku hodnotí nejvýš a nepotřebují žádnou automatizaci. Formát Los funguje jen s ManyChatem.</p>
   </div>
 </main>
 
@@ -376,8 +384,8 @@
   <div class="cmdFoot"><span><kbd>↑</kbd><kbd>↓</kbd> vybrat</span><span><kbd>↵</kbd> otevřít</span><span><kbd>Esc</kbd> zavřít</span></div>
 </div></div>
 <div id="toast"></div>
-<script src="viral.js?v=1797947264847"></script>
-<script type="module" src="local/local-api.js?v=1797947264847"></script>
-<script type="module" src="app.js?v=1797947264847"></script>
+<script src="viral.js?v=1798018699970"></script>
+<script type="module" src="local/local-api.js?v=1798018699970"></script>
+<script type="module" src="app.js?v=1798018699970"></script>
 </body>
 </html>

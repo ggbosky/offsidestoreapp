@@ -1,9 +1,9 @@
 // Renderer page. Reels: window.loadReel(spec, catalog, voice) → timeline, window.renderAt(t).
 // Carousels: window.loadSlides(spec, catalog) → count, window.showSlide(i).
 // Every frame is computed from t alone, so headless capture is deterministic.
-import { mascotSVG, poseMascot } from "./mascot.js?v=1797947264884";
-import { playerSVG, clueIcon } from "./player.js?v=1797947264884";
-import { sceneryHTML, fanSVG } from "./scenery.js?v=1797947264884";
+import { mascotSVG, poseMascot } from "./mascot.js?v=1798018699984";
+import { playerSVG, clueIcon } from "./player.js?v=1798018699984";
+import { sceneryHTML, fanSVG } from "./scenery.js?v=1798018699984";
 
 const stage = document.getElementById("stage");
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -16,6 +16,11 @@ const h = (html) => { const d = document.createElement("div"); d.innerHTML = htm
 const LOGO = `<svg viewBox="0 0 74 92" class="logo"><circle cx="10" cy="58" r="10" fill="#fff"/><rect x="30" y="0" width="14" height="92" rx="3" fill="#fff"/><circle cx="64" cy="20" r="10" fill="#E30613"/></svg>`;
 const PAT = Array(6).fill("OFFSIDE OFFSIDE OFFSIDE").join("<br>");
 const dark = () => `<div class="darkpat"><div class="pat">${PAT}</div></div>`;
+const PLANE = `<svg viewBox="0 0 24 24" width="66" height="66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M22 3 9.2 10.1M22 3l-6.6 18-3.4-7.7L3 10.6z"/></svg>`;
+const SAVE = `<svg viewBox="0 0 24 24" width="66" height="66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>`;
+const actsHTML = () => `<div class="abs vact" style="left:0;right:0;top:1200px"><span class="vab">${PLANE}<b>POŠLI</b></span><span class="vab">${SAVE}<b>ULOŽ</b></span></div>`;
+function drawActs(el, lt, t0 = 0.9) { el.querySelectorAll(".vab").forEach((b, i) => { const p = back((lt - t0 - i * 0.12) / 0.3); b.style.opacity = clamp((lt - t0 - i * 0.12) / 0.08);
+  b.style.transform = `translateY(${(1 - p) * 80}px) scale(${1 + (lt > t0 + 0.6 ? 0.06 * Math.max(0, Math.sin((lt - i * 0.35) * 6)) : 0)})`; }); }
 const studio = () => `<div class="studio"><div class="pat">${PAT}</div><div class="fade"></div></div>`;
 const CART = `<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#E30613" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.5l2.2 11h10.6l2-8H7"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>`;
 
@@ -285,10 +290,10 @@ const SCENES = {
     const P = s.preview || [];
     const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
       <div class="abs it t ksh" style="left:70px;top:320px;text-align:center">${wordsHTML(s.text)}</div>
-      <div class="abs lstack" style="left:150px;width:780px;top:700px">${P.map(([ic, tt], i) => `<div class="lrow" style="top:${i * 128}px"><span class="lno">${String(i + 1).padStart(2, "0")}</span><span class="lic">${esc(ic)}</span><span class="ltt">${esc(tt)}</span><span class="lok">✓</span></div>`).join("")}
-      <div class="lmore" style="top:${P.length * 128 + 10}px">+ DALŠÍ BODY ↓</div></div></div>`);
+      <div class="abs lstack" style="left:90px;width:900px;top:700px">${P.map(([ic, tt], i) => `<div class="lrow" style="top:${i * 158}px"><span class="lno">${String(i + 1).padStart(2, "0")}</span><span class="lic">${esc(ic)}</span><span class="ltt">${esc(tt)}</span><span class="lok">✓</span></div>`).join("")}
+      <div class="lmore" style="top:${P.length * 158 + 14}px">+ DALŠÍ BODY ↓</div></div></div>`);
     const R = [...el.querySelectorAll(".lrow")], more = el.querySelector(".lmore"), st = el.querySelector(".lstack");
-    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 300, 150); st.style.top = t.offsetTop + t.offsetHeight + 60 + "px"; el.querySelectorAll(".ltt").forEach((x) => { const n = x.textContent.length; x.style.fontSize = (n > 14 ? 40 : n > 10 ? 46 : 54) + "px"; }); },
+    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 300, 150); st.style.top = t.offsetTop + t.offsetHeight + 60 + "px"; el.querySelectorAll(".ltt").forEach((x) => { const n = x.textContent.length; x.style.fontSize = (n > 14 ? 50 : n > 10 ? 58 : 68) + "px"; }); },
       draw(lt) {
         el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.08) / 0.25); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.08) / 0.06); w.style.transform = `scale(${1.4 - 0.4 * p})`; });
         R.forEach((x, i) => { const t0 = 0.45 + i * 0.12, p = back((lt - t0) / 0.3); x.style.opacity = clamp((lt - t0) / 0.08); x.style.transform = `translateY(${(1 - p) * 90}px) rotate(${(i % 2 ? 1 : -1) * (1 - p) * 4}deg)`; });
@@ -308,15 +313,15 @@ const SCENES = {
     const n = String(s.num).padStart(2, "0"), hl = String(s.hl || "").toLowerCase();
     const title = esc(s.text);
     const el = h(`<div class="fill">${dark()}<div class="glow"></div>
-      <div class="abs lcnt" style="left:90px;top:300px"><span class="it lnum">${n}</span><span class="lof">z ${s.of}</span></div>
-      <div class="abs lico" style="left:790px;top:310px">${esc(s.icon || "✓")}</div>
-      <div class="abs lcard" style="left:110px;width:860px;top:560px">
+      <div class="abs lcnt" style="left:80px;top:290px"><span class="it lnum">${n}</span><span class="lof">z ${s.of}</span></div>
+      <div class="abs lico" style="left:770px;top:300px">${esc(s.icon || "✓")}</div>
+      <div class="abs lcard" style="left:70px;width:940px;top:580px">
         <div class="it lct">${title}</div>
         <div class="lbad"><b>✗</b><span>${esc(s.bad)}</span></div>
         <div class="lgood"><b>✓</b><span>${esc(s.good)}</span></div></div></div>`);
     const card = el.querySelector(".lcard"), bad = el.querySelector(".lbad"), good = el.querySelector(".lgood"), num = el.querySelector(".lcnt"), ico = el.querySelector(".lico");
     void hl;
-    return { el, after() { fit(el.querySelector(".lct"), 780, 140, 76, 44); el.querySelectorAll(".lbad span, .lgood span").forEach((x) => fit(x, 640, 70, 50, 30)); },
+    return { el, after() { fit(el.querySelector(".lct"), 800, 190, 110, 56); el.querySelectorAll(".lbad span, .lgood span").forEach((x) => fit(x, 680, 150, 68, 40)); },
       draw(lt, dur = 2.2) {
         const p = back(lt / 0.25); num.style.opacity = 1; num.style.transform = `scale(${1.5 - 0.5 * p})`;
         ico.style.transform = `scale(${back((lt - 0.08) / 0.3)}) rotate(${Math.sin(lt * 5) * 6}deg)`;
@@ -331,10 +336,10 @@ const SCENES = {
     const R = s.rows || [], two = R.length > 5, rows = two ? Math.ceil(R.length / 2) : R.length;
     const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
       <div class="abs it t ksh" style="left:70px;top:330px;text-align:center">${accent(s.text)}</div>
-      <div class="abs lrec" style="left:90px;width:900px;top:560px;height:${rows * 120}px">${R.map((x, i) => `<div class="lrr" style="left:${two && i >= rows ? 460 : 0}px;top:${(two ? i % rows : i) * 120}px;width:${two ? 440 : 900}px"><span class="lbx"></span><span class="lrt">${esc(x)}</span></div>`).join("")}
-        ${s.more ? `<div class="lrm" style="top:${rows * 120 + 10}px">+ ${s.more} DALŠÍCH BODŮ VE ZPRÁVÁCH 📩</div>` : ""}</div></div>`);
+      <div class="abs lrec" style="left:90px;width:900px;top:560px;height:${rows * 140}px">${R.map((x, i) => `<div class="lrr" style="left:${two && i >= rows ? 460 : 0}px;top:${(two ? i % rows : i) * 140}px;width:${two ? 440 : 900}px"><span class="lbx"></span><span class="lrt">${esc(x)}</span></div>`).join("")}
+        ${s.more || s.pill ? `<div class="lrm" style="top:${rows * 140 + 14}px">${esc(s.pill || `+ ${s.more} DALŠÍCH BODŮ VE ZPRÁVÁCH 📩`)}</div>` : ""}</div></div>`);
     const X = [...el.querySelectorAll(".lrr")], rec = el.querySelector(".lrec"), rm = el.querySelector(".lrm");
-    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 200, 120); rec.style.top = t.offsetTop + t.offsetHeight + 60 + "px"; el.querySelectorAll(".lrt").forEach((x) => fit(x, two ? 330 : 780, 60, 40, 24)); },
+    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 200, 120); rec.style.top = t.offsetTop + t.offsetHeight + 60 + "px"; el.querySelectorAll(".lrt").forEach((x) => fit(x, two ? 320 : 760, 70, 52, 28)); },
       draw(lt, dur = 2.6) { const step = Math.max(0.1, Math.min(0.16, (dur - 1.4) / Math.max(1, X.length)));
         X.forEach((x, i) => { const t0 = 0.2 + i * 0.06, p = back((lt - t0) / 0.3); x.style.opacity = clamp((lt - t0) / 0.08); x.style.transform = `translateX(${(1 - p) * -200}px)`;
           x.classList.toggle("on", lt >= 0.6 + i * step); });
@@ -364,14 +369,15 @@ const SCENES = {
     const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
       <div class="abs it t ksh" style="left:70px;top:${s.tag ? 420 : 520}px;text-align:center">${wordsHTML(s.text)}</div>
       ${s.tag ? `<div class="abs gcm" style="left:140px;width:800px;top:760px"><div class="gcmA">👤</div><div class="gcmB"><b>ty</b><span>${esc(s.tag)}</span></div><div class="gcmH">♡</div></div>` : ""}
-      <div class="abs vsub" style="left:0;right:0;top:900px;text-align:center"><span class="chip w kask" style="font-size:46px;white-space:normal;max-width:820px;line-height:1.15">${esc(s.sub || "")}</span></div></div>`);
-    const sub = el.querySelector(".vsub"), cm = el.querySelector(".gcm");
+      <div class="abs vsub" style="left:0;right:0;top:900px;text-align:center"><span class="chip w kask" style="font-size:46px;white-space:normal;max-width:820px;line-height:1.15">${esc(s.sub || "")}</span></div>${s.share ? actsHTML() : ""}</div>`);
+    const sub = el.querySelector(".vsub"), cm = el.querySelector(".gcm"), acts = el.querySelector(".vact");
     return { el, after() { const t = el.querySelector(".t"); fit(t, 940, s.tag ? 280 : 320, 170);
         if (cm) cm.style.top = t.offsetTop + t.offsetHeight + 60 + "px";
-        sub.style.top = (cm ? cm.offsetTop + cm.offsetHeight : t.offsetTop + t.offsetHeight) + 60 + "px"; },
+        sub.style.top = (cm ? cm.offsetTop + cm.offsetHeight : t.offsetTop + t.offsetHeight) + 60 + "px";
+        if (acts) acts.style.top = sub.offsetTop + sub.offsetHeight + 60 + "px"; },
       draw(lt) { el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = i === 0 ? 1 : clamp((lt - i * 0.1) / 0.08); w.style.transform = `scale(${1.5 - 0.5 * p})`; });
         if (cm) { const c = back((lt - 0.4) / 0.35); cm.style.opacity = clamp((lt - 0.4) / 0.1); cm.style.transform = `translateY(${(1 - c) * 120}px)`; }
-        const k = back((lt - 0.6) / 0.35); sub.style.opacity = clamp((lt - 0.6) / 0.1); sub.style.transform = `scale(${0.7 + 0.3 * k + 0.03 * Math.sin(lt * 8) * (lt > 1 ? 1 : 0)})`; } };
+        const k = back((lt - 0.6) / 0.35); sub.style.opacity = clamp((lt - 0.6) / 0.1); sub.style.transform = `scale(${0.7 + 0.3 * k + 0.03 * Math.sin(lt * 8) * (lt > 1 ? 1 : 0)})`; drawActs(el, lt); } };
   },
   // phone mockup cycling through club wallpapers (lead magnet "TAPETA")
   tphone(s) {
@@ -397,13 +403,15 @@ const SCENES = {
     const el = h(`<div class="fill">${dark()}<div class="glow on"></div>
       <div class="abs it t" style="left:70px;top:400px;text-align:center">${wordsHTML(s.text)}</div>
       <div class="abs gcm" style="left:140px;width:800px;top:760px"><div class="gcmA">👤</div><div class="gcmB"><b>ty</b><span>${esc(s.tag || "@kámoš tohle nedáš 😏")}</span></div><div class="gcmH">♡</div></div>
-      <div class="abs gsh" style="left:0;right:0;top:1060px;text-align:center"><span class="chip w" style="font-size:46px;white-space:normal;max-width:820px;line-height:1.15">${esc(s.sub || "")}</span></div></div>`);
-    const cm = el.querySelector(".gcm"), sh = el.querySelector(".gsh");
-    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 300, 150); cm.style.top = t.offsetTop + t.offsetHeight + 70 + "px"; sh.style.top = cm.offsetTop + cm.offsetHeight + 60 + "px"; },
+      <div class="abs gsh" style="left:0;right:0;top:1060px;text-align:center"><span class="chip w" style="font-size:46px;white-space:normal;max-width:820px;line-height:1.15">${esc(s.sub || "")}</span></div>${s.share ? actsHTML() : ""}</div>`);
+    const cm = el.querySelector(".gcm"), sh = el.querySelector(".gsh"), acts = el.querySelector(".vact");
+    return { el, after() { const t = el.querySelector(".t"); fit(t, 940, 300, 150); cm.style.top = t.offsetTop + t.offsetHeight + 70 + "px"; sh.style.top = cm.offsetTop + cm.offsetHeight + 60 + "px";
+        if (acts) acts.style.top = sh.offsetTop + sh.offsetHeight + 60 + "px"; },
       draw(lt) {
         el.querySelectorAll(".w").forEach((w, i) => { const p = back((lt - i * 0.1) / 0.28); w.style.opacity = clamp((lt - i * 0.1) / 0.08); w.style.transform = `scale(${1.4 - 0.4 * p})`; });
         const c = back((lt - 0.5) / 0.35); cm.style.opacity = clamp((lt - 0.5) / 0.1); cm.style.transform = `translateY(${(1 - c) * 120}px)`;
         const k = back((lt - 0.9) / 0.35); sh.style.opacity = clamp((lt - 0.9) / 0.1); sh.style.transform = `scale(${0.7 + 0.3 * k + 0.03 * Math.sin(lt * 8) * (lt > 1.3 ? 1 : 0)})`;
+        drawActs(el, lt, 1.2);
       } };
   },
   tseats(s) {
@@ -821,6 +829,68 @@ function safeWrap(el) { const box = safeLayer(); [...el.children].forEach((c) =>
 let fontsP = null;
 const fontsReady = () => (fontsP ||= Promise.all(["600 40px Montserrat", "700 40px Montserrat", "800 40px Montserrat", "800 italic 40px Montserrat", "900 italic 40px Montserrat", "700 40px Oswald"]
   .map((f) => document.fonts.load(f, "AÁČĎŽž09"))).then(() => document.fonts.ready));
+// ── Look: the bracelet is always on screen. Every scene that used the black OFFSIDE pattern gets a real product photo
+// behind it (scene 0 sharp = the product is visible in the very first frame; the rest blurred and darkened so text reads).
+// Photos rotate through the products of the video, so the background changes on every cut.
+function heroImages(spec) {
+  const ids = [];
+  const add = (id) => { const it = item(id); if (it.image && !ids.includes(it.image)) ids.push(it.image); };
+  if (spec.hero) add(spec.hero);
+  (spec.scenes || spec.slides || []).forEach((x) => { if (x.item) add(x.item); (x.items || []).forEach(add); });
+  const clubs = CAT.filter((i) => i.type === "naramek" && i.image);
+  let r = (spec.seed >>> 0) || 7; const rnd = () => (r = (r * 1103515245 + 12345) >>> 0) / 4294967296;
+  const pool = [...clubs].sort(() => rnd() - 0.5);
+  for (const it of pool) { if (ids.length >= 4) break; if (!ids.includes(it.image)) ids.push(it.image); }
+  return ids;
+}
+function photoBg(el, img, sharp) {
+  const dp = el.querySelector(":scope > .darkpat"); if (!dp || !img) return false;
+  dp.classList.add("herobg"); dp.innerHTML = `<div class="hph${sharp ? " sharp" : ""}" style="background-image:url('${img}')"></div><div class="hsh"></div>`;
+  el.classList.add("onphoto"); return true;
+}
+// ── Size: most scenes were designed top-heavy (content in the upper half, empty bottom). After layout, the foreground
+// is measured (ink, not boxes) and scaled up to 1.35× and centred in the safe area (scene 0: kept in the upper part
+// so the product photo stays visible below the hook). Scenes built around their own photo/scenery are left alone.
+const NOZOOM = new Set(["lstakes", "kscene", "kbeat", "kgoal", "kpledge", "kchoice", "kpromo", "kcand", "eprod", "product", "letters", "puckshot", "tseats", "tstar"]);
+function inkBox(root) {
+  // box of everything visible: element boxes (what the safe-zone audit checks) + text ink
+  const sr = stage.getBoundingClientRect(), k = stage.offsetWidth / sr.width; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const take = (r) => { if (r.width < 2 || r.height < 2) return; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); };
+  const walk = (n, top) => {
+    if (n.nodeType === 3) { if (n.textContent.trim()) { const rg = document.createRange(); rg.selectNodeContents(n); [...rg.getClientRects()].forEach(take); } return; }
+    if (n.nodeType !== 1) return; const cs = getComputedStyle(n); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity < 0.05) return;
+    if (!top) take(n.getBoundingClientRect());
+    if (!n.matches("svg")) [...n.childNodes].forEach((c) => walk(c, false));
+  };
+  walk(root, true); if (x0 > 1e8) return null;
+  const toD = (x, y) => [((x - sr.left) * k - SAFE.tx) / SAFE.s, ((y - sr.top) * k - SAFE.ty) / SAFE.s];
+  const [a, b] = toD(x0, y0), [c, d] = toD(x1, y1); return { x: a, y: b, w: c - a, h: d - b };
+}
+// design area of the safe layer: x 60–1020, y 230–1610 (= the IG/TikTok safe zone on screen)
+const AREA = { x0: 70, x1: 1010, y0: 236, y1: 1600 };
+function autofill(sc, i, dur, type) {
+  const safe = sc.el.querySelector(":scope > .safe"); sc.zoom = { k: 1, dx: 0, dy: 0 };
+  if (!safe || NOZOOM.has(type) || sc.el.querySelector(".photo, .scenery, .studio")) return;
+  const pre = i === 0 ? 1.2 : 0; sc.el.style.transform = "";
+  // measure the widest state of the scene (early pop-ins overshoot, late states add rows)
+  let b = null; for (const f of [0.35, 0.6, 0.92]) { sc.draw(dur * f + pre, dur + pre); const m = inkBox(safe);
+    if (m) b = b ? (() => { const x = Math.min(b.x, m.x), y = Math.min(b.y, m.y); return { x, y, w: Math.max(b.x + b.w, m.x + m.w) - x, h: Math.max(b.y + b.h, m.y + m.h) - y }; })() : m; }
+  if (!b || b.w < 50) return;
+  // already touching the edges: leave the scene exactly as designed
+  if (b.x < AREA.x0 || b.x + b.w > AREA.x1 || b.y < AREA.y0 || b.y + b.h > AREA.y1) return;
+  const top = 345, bot = i === 0 ? 1180 : AREA.y1 - 140; // below the logo (screen y ≈ 342); room for captions at the bottom
+  let k = Math.max(1, Math.min(1.3, (AREA.x1 - AREA.x0) / b.w, (bot - top) / b.h));
+  if (b.h * k > bot - top) k = 1;
+  const cy = i === 0 && b.h * k <= bot - top ? top + (b.h * k) / 2 : (top + bot) / 2;
+  let dx = 540 - (b.x + b.w / 2) * k, dy = cy - (b.y + b.h / 2) * k;
+  // clamp into the area (never move content out of the safe zone)
+  const nx0 = b.x * k + dx, nx1 = (b.x + b.w) * k + dx, ny0 = b.y * k + dy, ny1 = (b.y + b.h) * k + dy;
+  if (nx0 < AREA.x0) dx += AREA.x0 - nx0; if (nx1 > AREA.x1) dx -= nx1 - AREA.x1;
+  if (ny0 < Math.min(345, b.y)) dy += Math.min(345, b.y) - ny0; if (ny1 > AREA.y1) dy -= ny1 - AREA.y1;
+  if (k < 1.02 && Math.abs(dy) < 40 && Math.abs(dx) < 20) return;
+  const z = document.createElement("div"); z.className = "zoom"; [...safe.childNodes].forEach((n) => z.appendChild(n)); safe.appendChild(z);
+  z.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${k.toFixed(3)})`; sc.zoom = { k, dx, dy };
+}
 window.loadReel = async (spec, catalog, voice) => {
   CAT = catalog; SPEC = spec;
   stage.className = "";
@@ -836,7 +906,12 @@ window.loadReel = async (spec, catalog, voice) => {
   const bubble = h(`<div class="bubble" style="display:none"></div>`); fg.appendChild(bubble);
   const masc = makeMascot("sticker"); stage.appendChild(masc);
   if (!spec.mascot?.on) masc.style.display = "none";
-  scenes.forEach((sc) => { sc.el.style.display = ""; sc.after?.(); sc.el.style.display = "none"; });
+  const imgs = spec.bg === "dark" ? [] : heroImages(spec);
+  scenes.forEach((sc, i) => { sc.el.style.display = "";
+    if (imgs.length) photoBg(sc.el, imgs[i % imgs.length], i === 0); // before layout: the photo look changes text metrics
+    sc.after?.();
+    if (spec.fill !== false) autofill(sc, i, tl.scenes[i].end - tl.scenes[i].start, spec.scenes[i].type);
+    sc.el.style.display = "none"; });
   R = { spec, tl, scenes, cap, bubble, masc, voice, wipe, flash, last: -1 };
   return { total: tl.total, scenes: tl.scenes };
 };
@@ -863,7 +938,7 @@ function onScreen(s) {
 
 // captions never cover anything: find the free horizontal band nearest to the preferred spot
 // (layout boxes without animation transforms, so the caption does not jump while things fly in)
-const OBST = ".lrm, .lstack, .lcnt, .lico, .lcard, .lrec, .lbox, .lbig, .ldm, .pkst, .pkgoal, .pkgol, .pknet, .tph, .vgrid, .vsub, .vtab, .vrule, .vfin, .gcm, .gsh, .kown, .tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
+const OBST = ".vact, .lrm, .lstack, .lcnt, .lico, .lcard, .lrec, .lbox, .lbig, .ldm, .pkst, .pkgoal, .pkgol, .pknet, .tph, .vgrid, .vsub, .vtab, .vrule, .vfin, .gcm, .gsh, .kown, .tgrid, .tsub, .tbig, .tbl, .tnm, .tc1, .tc3, .tc4, .qgrid, .qs1, .qclubs, .qprz, .qslots, .qask2, .kcd, .qa, .qbox, .qlad, .qend, .qsub, .kph, .kcode, .kbub, .kprops, .kcast, .kbr, .kfans, .it, .sb, .chip, .gcard, .gfact, .shop, .ticket, .lace, .row, .pav, .gring, .big, .txt > *, .ch";
 function boxOf(el, root) {
   let x = 0, y = 0, e = el;
   while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
@@ -874,7 +949,7 @@ function placeCaption(cap, sceneEl, pref, key) {
   if (R.capKey === key) { cap.style.top = R.capTop + "px"; if (R.capTop < 0) cap.style.display = "none"; return; }
   const sr = stage.getBoundingClientRect(), k = stage.offsetWidth / sr.width;
   const obs = [...sceneEl.querySelectorAll(OBST)].filter((e) => !e.closest(".pat")).map((e) => {
-    if (e.offsetParent !== undefined) return e.offsetParent && e.offsetWidth ? boxOf(e, root) : null;
+    if (e.offsetParent !== undefined) { if (!e.offsetParent || !e.offsetWidth) return null; const b = boxOf(e, root), z = R.scenes.find((x) => x.el === sceneEl)?.zoom; return z && z.k !== 1 || z?.dy ? { x: b.x * z.k + z.dx, y: b.y * z.k + z.dy, w: b.w * z.k, h: b.h * z.k } : b; }
     const r = e.getBoundingClientRect(); if (!r.width) return null; // SVG: screen → design coordinates of the safe layer
     return { x: ((r.left - sr.left) * k - SAFE.tx) / SAFE.s, y: ((r.top - sr.top) * k - SAFE.ty) / SAFE.s, w: r.width * k / SAFE.s, h: r.height * k / SAFE.s };
   }).filter(Boolean);
@@ -912,6 +987,7 @@ window.renderAt = (t) => {
     else if (rem < 0.3) { scenes[i].el.style.opacity = ((rem - 0.15) / 0.15).toFixed(3); if (i !== 0) s0.style.display = "none"; }
     else { scenes[i].el.style.opacity = ""; s0.style.opacity = ""; if (i !== 0) s0.style.display = "none"; }
   }
+  const hph = scenes[i].el.querySelector(".hph"); if (hph) hph.style.transform = `scale(${(1.08 + 0.05 * clamp(lt / Math.max(1, dur))).toFixed(4)})`;
   const pat = scenes[i].el.querySelector(".pat"); if (pat) pat.style.transform = `rotate(-28deg) translateX(${-60 - t * 38}px)`;
   // transitions: each scene punches in, a red diagonal wipe covers the cut (±0.17 s)
   const hard = spec.cuts === "hard"; // cartoon stories: clean hard cuts, no wipe / flash / punch-in
@@ -1164,6 +1240,7 @@ window.showSlide = async (i) => {
   stage.innerHTML = "";
   const sl = (SLIDES[s.type] || SLIDES.cover)(s);
   stage.appendChild(sl.el);
+  if (C.spec.bg !== "dark" && C.spec.kind !== "story") { const imgs = C.imgs ||= heroImages(C.spec); if (imgs.length) photoBg(sl.el, imgs[i % imgs.length], i === 0); }
   if (C.spec.kind !== "story") stage.insertAdjacentHTML("beforeend", LOGO); // stories show the account avatar in the header anyway
   if (C.spec.mascot?.on && sl.extra) sl.extra().forEach((n) => stage.appendChild(n));
   sl.after?.();
